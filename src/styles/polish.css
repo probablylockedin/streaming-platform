@@ -497,3 +497,60 @@ table{border-collapse:collapse}tbody tr:last-child td{border-bottom:0}.episode-r
 .group-buy-contribute:disabled{opacity:.65;cursor:not-allowed}
 .group-buy-disclaimer{margin:17px 0 0;color:#727680;font-size:9px;line-height:1.7}
 @media(max-width:680px){.collection-landing,.group-buy-page{padding:106px 16px 54px}.collection-hero{padding:38px 20px}.group-buy-hero{padding:36px 22px}.group-buy-cards{grid-template-columns:1fr}.group-buy-section-heading{align-items:flex-start;flex-direction:column;gap:7px}}
+/* Keep Manga aligned with the existing Anime catalogue instead of a separate hero design. */
+.catalog-manga{max-width:1240px;margin:0 auto}
+.catalog-manga .poster-grid{max-width:1020px;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:0 auto}
+.catalog-manga .catalog-heading{margin-bottom:28px}
+.catalog-manga .catalog-heading h1{font-size:clamp(34px,5vw,48px)}
+.catalog-manga .catalog-tools{margin-bottom:24px}
+@media(max-width:760px){.catalog-manga .poster-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}}
+/* Simple Spotify-style library layout and fixed player bar. */
+.music-page{min-height:calc(100vh - 82px);padding:104px 22px 112px;color:#f4f4f4;background:#0b0c0e}
+.music-layout{display:grid;grid-template-columns:205px minmax(0,1fr);gap:18px;max-width:1320px;margin:0 auto}
+.music-sidebar,.music-main{min-width:0;border-radius:9px;background:#121416}
+.music-sidebar{padding:22px 13px}
+.music-side-brand{padding:0 10px 19px;color:#a7a9ac;font-size:9px;font-weight:800;letter-spacing:.14em}
+.music-side-item{display:flex;align-items:center;gap:11px;width:100%;padding:11px 10px;border:0;border-radius:5px;background:transparent;color:#b5b7ba;text-align:left;font-size:11px;cursor:pointer}
+.music-side-item.active,.music-side-item:hover{background:#24272a;color:#fff}
+.music-sidebar-note{margin:22px 10px 0;color:#777b80;font-size:9px;line-height:1.7}
+.music-main{min-height:540px;padding:30px clamp(18px,3vw,38px)}
+.music-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:27px}
+.music-heading .eyebrow{color:#aaaeb3;font-size:9px;font-weight:750;letter-spacing:.13em}
+.music-heading h1{margin:8px 0 4px;color:#f4f4f4;font-size:clamp(27px,4vw,36px);font-weight:750;letter-spacing:-.04em}
+.music-heading p{margin:0;color:#96999e;font-size:11px}
+.music-add{flex:none}
+.music-file-input{display:none}
+.music-library-panel{min-height:360px}
+.music-list-heading,.music-track{display:grid;grid-template-columns:34px minmax(0,1fr) 74px;align-items:center;gap:10px}
+.music-list-heading{padding:0 13px 11px;border-bottom:1px solid #292c30;color:#8d9298;font-size:9px}
+.music-track{width:100%;padding:12px 13px;border:0;border-radius:4px;background:transparent;color:#c4c7ca;text-align:left;cursor:pointer}
+.music-track:hover,.music-track.selected{background:#24272a}
+.music-track-number,.music-track-duration{color:#8d9298;font-size:10px}
+.music-track-name{display:flex;flex-direction:column;gap:4px;min-width:0}
+.music-track-name strong{overflow:hidden;color:#e9e9e9;font-size:11px;font-weight:550;text-overflow:ellipsis;white-space:nowrap}
+.music-track-name small{color:#8d9298;font-size:9px}
+.music-track-duration{text-align:right}
+.music-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:330px;padding:30px 16px;text-align:center}
+.music-empty-art{display:grid;place-items:center;width:56px;height:56px;margin-bottom:16px;border-radius:8px;background:#24272a;color:#d3d5d7}
+.music-empty h2{margin:0 0 8px;color:#f2f2f2;font-size:17px;font-weight:650}
+.music-empty p{max-width:370px;margin:0 0 18px;color:#92969b;font-size:10px;line-height:1.7}
+.music-empty .primary-button{min-height:36px;padding:0 14px}
+.music-player-bar{position:fixed;z-index:30;right:0;bottom:0;left:0;display:grid;grid-template-columns:minmax(160px,1fr) minmax(220px,1.5fr) minmax(100px,1fr);align-items:center;gap:20px;min-height:78px;padding:10px 22px;border-top:1px solid #2a2d31;background:#17191c}
+.music-now-playing{display:flex;align-items:center;gap:11px;min-width:0}
+.music-mini-art{display:grid;flex:none;place-items:center;width:42px;height:42px;border-radius:4px;background:#292d31;color:#c5c8cb}
+.music-now-playing>div:last-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.music-now-playing strong{overflow:hidden;color:#eee;font-size:10px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.music-now-playing span{color:#93979c;font-size:9px}
+.music-controls{width:100%;max-width:490px;margin:0 auto}
+.music-control-buttons{display:flex;align-items:center;justify-content:center;gap:19px;margin-bottom:8px}
+.music-control-buttons button{display:grid;place-items:center;padding:2px;border:0;background:transparent;color:#a7abb0;cursor:pointer}
+.music-control-buttons button:hover,.music-control-buttons button.enabled{color:#fff}
+.music-control-buttons button:disabled{opacity:.35;cursor:not-allowed}
+.music-control-buttons .music-play-button{width:30px;height:30px;border-radius:50%;background:#f4f4f4;color:#161719;font-size:12px}
+.music-control-buttons .music-play-button:hover{transform:scale(1.04);background:#fff;color:#161719}
+.music-seek-row{display:flex;align-items:center;gap:9px;color:#969a9f;font-size:8px}
+.music-seek-row input,.music-volume input{width:100%;height:3px;accent-color:#f0f0f0;cursor:pointer}
+.music-volume{display:flex;align-items:center;justify-content:flex-end;gap:9px;color:#a5a9ae}
+.music-volume input{max-width:105px}
+@media(max-width:700px){.music-page{padding:94px 12px 104px}.music-layout{grid-template-columns:1fr;gap:10px}.music-sidebar{display:flex;align-items:center;gap:6px;padding:8px}.music-side-brand{display:none}.music-side-item{width:auto;white-space:nowrap}.music-sidebar-note{display:none}.music-main{padding:22px 15px;min-height:460px}.music-player-bar{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;padding:9px 12px}.music-volume{display:none}.music-control-buttons{gap:14px}.music-now-playing{gap:8px}.music-mini-art{width:34px;height:34px}.music-now-playing strong{max-width:135px}}
+@media(max-width:390px){.music-now-playing span{display:none}.music-control-buttons{gap:10px}.music-seek-row{gap:5px}}

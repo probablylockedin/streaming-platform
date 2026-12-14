@@ -27,5 +27,11 @@ declare module "lucide-react" {
   export const Trash2: Icon;
   export const Tv: Icon;
   export const UserRound: Icon;
+  export const Volume2: Icon;
+  export const SkipBack: Icon;
+  export const SkipForward: Icon;
+  export const Shuffle: Icon;
+  export const Repeat: Icon;
+  export const ListMusic: Icon;
   export const X: Icon;
 }
