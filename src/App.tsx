@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
+import AdminDashboard from "./AdminDashboard";
 
 type User={id:number;name:string;email:string;role:"member"|"admin";displayName:string;avatar:string;disabled:number};
 type Title={id:number;slug:string;name:string;kind:"movie"|"series";year:number;genre:string;rating:string;duration:string;description:string;posterUrl:string;backdropUrl:string;trailerUrl:string;videoUrl:string;hasPlayback?:boolean;featured:boolean;status:"draft"|"published";inWatchlist?:boolean;createdAt?:string;episodeId?:number;progressSeconds?:number;durationSeconds?:number;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;castCrew?:string;rightsVerified?:number;playbackVerified?:number};
@@ -64,6 +65,7 @@ function AppRoutes(){
       <Route path="/title/:slug/episode/:episodeId" element={<EpisodeDetail onToggle={toggleList}/>}/>
       <Route path="/title/:slug" element={<TitleDetail user={user} onToggle={toggleList} onToast={setToast}/>}/>
       <Route path="/play/:slug" element={user?<PlayerPage/>:<Navigate to="/login"/>}/>
+      <Route path="/admin" element={user?.role==="admin"?<AdminDashboard currentUserId={user.id} onToast={setToast}/>:<Navigate to="/"/>}/>
       <Route path="/studio/*" element={user?.role==="admin"?<Studio onToast={setToast} onUpdated={loadTitles}/>:<Navigate to="/"/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>
@@ -83,7 +85,8 @@ function Header({user,onAuth,onSignOut,mobile,setMobile}:{user:User|null;onAuth:
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/movies" onClick={()=>setMobile(false)}>Movies</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/series" onClick={()=>setMobile(false)}>Series</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/list" onClick={()=>setMobile(false)}>My List</NavLink>
-      {user?.role==="admin"&&<NavLink className={({isActive})=>isActive?"nav-link selected admin-link":"nav-link admin-link"} to="/studio" onClick={()=>setMobile(false)}><Shield size={14}/>Studio</NavLink>}
+      {user?.role==="admin"&&<NavLink className={({isActive})=>isActive?"nav-link selected admin-link":"nav-link admin-link"} to="/admin" onClick={()=>setMobile(false)}><Shield size={14}/>Admin</NavLink>}
+      {user?.role==="admin"&&<NavLink className={({isActive})=>isActive?"nav-link selected admin-link":"nav-link admin-link"} to="/studio" onClick={()=>setMobile(false)}><Film size={14}/>Studio</NavLink>}
       {user&&<NavLink className={({isActive})=>isActive?"nav-link selected mobile-account-link":"nav-link mobile-account-link"} to="/account" onClick={()=>setMobile(false)}><Settings size={14}/>Account settings</NavLink>}
     </nav>
     <div className="top-actions">

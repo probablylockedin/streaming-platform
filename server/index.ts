@@ -417,7 +417,10 @@ app.get("/api/admin/summary",requireAdmin,(_req,res)=>{
     (SELECT COUNT(*) FROM titles WHERE kind='series') series,
     (SELECT COUNT(*) FROM seasons) seasons,
     (SELECT COUNT(*) FROM episodes) episodes,
-    (SELECT COUNT(*) FROM users WHERE role='member') members,
+    (SELECT COUNT(*) FROM users WHERE role='member' AND disabled=0) members,
+    (SELECT COUNT(*) FROM users) totalUsers,
+    (SELECT COUNT(*) FROM users WHERE role='admin') admins,
+    (SELECT COUNT(*) FROM users WHERE disabled=1) disabled,
     (SELECT COUNT(*) FROM titles WHERE status='published') published,
     (SELECT COUNT(*) FROM titles WHERE status='draft') drafts`).get();
   res.json({ok:true,counts});
