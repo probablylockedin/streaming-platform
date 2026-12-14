@@ -90,6 +90,11 @@ test("health and catalog search",async()=>{
   const search=await request("/api/titles?q=Test");assert.ok(search.body.titles.some(t=>t.name==="Test Licensed Film"));
   const exactSearch=await request("/api/titles?q=Test%20Licensed%20Film");assert.equal(exactSearch.body.titles[0].name,"Test Licensed Film");
   assert.deepEqual((await request("/api/genres")).body.genres,["Anime","Documentary"]);
+  const animeCatalog=await request("/api/titles?genre=Anime&sort=alphabetical");
+  assert.equal(animeCatalog.status,200);
+  assert.equal(animeCatalog.body.total,2);
+  assert.deepEqual(animeCatalog.body.titles.map(title=>title.slug),["kobu-tori-jiisan-1929","namakura-gatana-1917"]);
+  assert.ok(animeCatalog.body.titles.every(title=>title.kind==="movie"&&title.hasPlayback));
   const publicTitle=await request("/api/titles/test-film");
   assert.equal("videoUrl" in publicTitle.body.title,false);
   assert.equal("playbackUrl" in publicTitle.body.title,false);
