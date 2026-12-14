@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Film, Shield, UserRound, Search } from "lucide-react";
+import { ArrowUpRight, Film, Plus, Shield, Target, UserRound, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type AdminMember = { id:number; name:string; displayName?:string; email:string; role:"member"|"admin"; disabled:number; createdAt:string };
@@ -9,6 +9,32 @@ async function request<T>(url:string, init?:RequestInit):Promise<T>{
   const response=await fetch(url,{...init,headers:{"Content-Type":"application/json",...init?.headers},credentials:"same-origin"});
   if(!response.ok){const body=await response.json().catch(()=>({error:"Something went wrong."}));throw new Error(body.error??"Something went wrong.");}
   return response.status===204?undefined as T:response.json();
+}
+
+type GroupBuyAdminItem={id:number;title:string;description:string;contentTarget:string;goalCents:number;currency:string;deadline:string|null;status:string;raisedCents:number};
+function AdminGroupBuys({onToast}:{onToast:(message:string)=>void}){
+  const [items,setItems]=useState<GroupBuyAdminItem[]>([]);
+  const [title,setTitle]=useState(""),[description,setDescription]=useState(""),[target,setTarget]=useState(""),[goal,setGoal]=useState(""),[deadline,setDeadline]=useState("");
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  const load=()=>request<{groupBuys:GroupBuyAdminItem[]}>("/api/admin/group-buys").then(data=>setItems(data.groupBuys)).catch(reason=>setError(reason instanceof Error?reason.message:"Unable to load group buys"));
+  useEffect(()=>{void load()},[]);
+  const create=async(event:React.FormEvent)=>{event.preventDefault();setBusy(true);setError("");try{await request("/api/admin/group-buys",{method:"POST",body:JSON.stringify({title,description,contentTarget:target,goal:Number(goal),deadline})});setTitle("");setDescription("");setTarget("");setGoal("");setDeadline("");await load();onToast("Group buy created and published");}catch(reason){setError(reason instanceof Error?reason.message:"Unable to create group buy")}finally{setBusy(false)}};
+  return <section className="admin-group-buys">
+    <div className="admin-group-buy-heading"><div><span className="eyebrow"><Target size={13}/> COMMUNITY FUNDING</span><h2>Group buys</h2><p>Create funding campaigns for new content licenses and library additions.</p></div><span className="admin-count">{items.length} total</span></div>
+    <div className="admin-group-buy-layout">
+      <form className="admin-group-buy-form" onSubmit={create}>
+        <div className="admin-group-buy-form-title"><Plus size={17}/><strong>Start a new group buy</strong></div>
+        <label>Campaign title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="e.g. Expand the anime collection" required/></label>
+        <label>Content or license target<input value={target} onChange={e=>setTarget(e.target.value)} maxLength={180} placeholder="What will the funds help purchase?"/></label>
+        <label>Campaign description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={1600} rows={4} placeholder="Explain what is being funded and why…" required/></label>
+        <div className="admin-group-buy-form-row"><label>Funding goal (USD)<input type="number" min="1" max="10000000" step="0.01" value={goal} onChange={e=>setGoal(e.target.value)} placeholder="250.00" required/></label><label>Target close date<input type="date" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label></div>
+        <p className="admin-group-buy-note">Creating a campaign publishes it to the member Group Buy page. Contributions remain disabled until secure payment checkout is connected.</p>
+        {error&&<p className="admin-group-buy-error" role="alert">{error}</p>}
+        <button className="primary-button" type="submit" disabled={busy}>{busy?"Creating…":"Create group buy"}<ArrowUpRight size={15}/></button>
+      </form>
+      <div className="admin-group-buy-list"><h3>Campaign overview</h3>{items.length===0?<p className="admin-group-buy-empty">No campaigns have been created yet.</p>:items.map(item=><article className="admin-group-buy-item" key={item.id}><div><strong>{item.title}</strong><span>{item.contentTarget||"General library funding"}</span></div><span className={item.status==="open"?"admin-status active":"admin-status disabled"}>{item.status}</span><small>{new Intl.NumberFormat("en-US",{style:"currency",currency:item.currency}).format(item.goalCents/100)} goal · {new Intl.NumberFormat("en-US",{style:"currency",currency:item.currency}).format(item.raisedCents/100)} raised</small></article>)}</div>
+    </div>
+  </section>;
 }
 
 export default function AdminDashboard({currentUserId,onToast}:{currentUserId:number;onToast:(message:string)=>void}){
@@ -61,6 +87,7 @@ export default function AdminDashboard({currentUserId,onToast}:{currentUserId:nu
       </tbody></table></div>}
       <div className="admin-panel-footer"><span>Account access changes take effect immediately.</span><button type="button" onClick={()=>{setSearch("");setError("");}}><ArrowUpRight size={13}/> Reset search</button></div>
     </section>
+    <AdminGroupBuys onToast={onToast}/>
     <section className="admin-shortcuts">
       <Link to="/studio"><span className="admin-shortcut-icon"><Film size={18}/></span><span><strong>Content Studio</strong><small>Manage titles, episodes, imports, and the library.</small></span><ArrowUpRight size={16}/></Link>
       <Link to="/account/overview"><span className="admin-shortcut-icon"><UserRound size={18}/></span><span><strong>Your account</strong><small>Review your own account and security settings.</small></span><ArrowUpRight size={16}/></Link>

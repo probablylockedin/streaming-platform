@@ -5,6 +5,7 @@ declare module "lucide-react" {
   export const ArrowRight: Icon;
   export const ArrowUpRight: Icon;
   export const Bookmark: Icon;
+  export const BookOpen: Icon;
   export const Check: Icon;
   export const ChevronDown: Icon;
   export const ChevronLeft: Icon;
@@ -16,11 +17,13 @@ declare module "lucide-react" {
   export const Info: Icon;
   export const LogOut: Icon;
   export const Menu: Icon;
+  export const Music2: Icon;
   export const Play: Icon;
   export const Plus: Icon;
   export const Search: Icon;
   export const Settings: Icon;
   export const Shield: Icon;
+  export const Target: Icon;
   export const Trash2: Icon;
   export const Tv: Icon;
   export const UserRound: Icon;
