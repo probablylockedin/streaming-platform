@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="forest" x2="0" y2="1"><stop stop-color="#101c25"/><stop offset=".52" stop-color="#3c6551"/><stop offset="1" stop-color="#a1ad7c"/></linearGradient>
+    <radialGradient id="sun"><stop stop-color="#f7db9b"/><stop offset="1" stop-color="#f7db9b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#forest)"/>
+  <circle cx="604" cy="333" r="266" fill="url(#sun)" opacity=".58"/>
+  <path d="M0 456q152-152 316-15 156 131 302-8 154-145 291-24 154 136 291 13v378H0Z" fill="#263e35"/>
+  <path d="M0 553q155-132 301-9 136 114 277-21 139-134 275-7 169 157 347 5v279H0Z" fill="#192f29"/>
+  <path d="M0 668q192-121 382 1 173 110 359-4 196-120 459-7v142H0Z" fill="#12251f"/>
+  <path d="M566 800q9-133 51-224 41-90 22-204 83 108 88 199 5 103-59 229Z" fill="#a5a675" opacity=".56"/>
+  <g fill="#dce8b6" opacity=".62"><circle cx="170" cy="206" r="4"/><circle cx="264" cy="343" r="3"/><circle cx="952" cy="218" r="4"/><circle cx="1035" cy="375" r="3"/><circle cx="825" cy="146" r="2.5"/></g>
+  <path d="M134 800q35-162 102-249 57 131 61 249Zm737 0q28-179 97-284 73 111 78 284Z" fill="#101f1b" opacity=".85"/>
+</svg>
