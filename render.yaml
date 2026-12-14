@@ -1,15 +1,11 @@
 services:
   - type: web
-    name: lumen-streaming
+    name: lumen-prototype
     runtime: node
     # Render dashboard build-command overrides take precedence over this Blueprint value.
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    disk:
-      name: lumen-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -17,5 +13,5 @@ services:
         value: 22
       - key: SESSION_SECRET
         generateValue: true
-      - key: DATABASE_FILE
-        value: /var/data/lumen.sqlite
+      - key: DATABASE_URL
+        sync: false

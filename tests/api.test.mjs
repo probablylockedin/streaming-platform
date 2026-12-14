@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import test from "node:test";
 import fs from "node:fs";
-import Database from "better-sqlite3";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
 
-const database="/tmp/lumen-api-tests.sqlite";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const database=path.join(os.tmpdir(),"lumen-api-tests.sqlite");
 for (const suffix of ["","-shm","-wal"]) fs.rmSync(database+suffix,{force:true});
 const serverBootstrap=`
   const nativeFetch=globalThis.fetch.bind(globalThis);
@@ -36,7 +40,7 @@ const serverBootstrap=`
   import("./server/index.ts").catch(error=>{console.error(error);process.exitCode=1});
 `;
 const server=spawn(process.execPath,["node_modules/tsx/dist/cli.mjs","-e",serverBootstrap],{
-  cwd:new URL("..",import.meta.url).pathname,
+  cwd:root,
   env:{...process.env,PORT:"3101",NODE_ENV:"development",SESSION_SECRET:"test-secret-at-least-32-characters",DATABASE_FILE:database,ADMIN_EMAIL:"admin@lumen.test",ADMIN_PASSWORD:"TestAdminPass123"},
   stdio:["ignore","pipe","pipe"],
 });
@@ -63,8 +67,8 @@ test.before(async()=>{
   for(let i=0;i<40;i++){
     try{await request("/api/health");break}catch{await new Promise(r=>setTimeout(r,100));}
   }
-  if(!(await fetch("http://127.0.0.1:3101/api/health").then(response=>response.ok).catch(()=>false)))throw new Error("Test server did not start");
-  fixtureDb=new Database(database);
+  if(!(await fetch("http://127.0.0.1:3101/api/health").then(response=>response.ok).catch(()=>false)))throw new Error(`Test server did not start. Server output: ${serverOutput}`);
+  fixtureDb=new DatabaseSync(database);
   fixtureDb.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,status,
     source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,video_url)
     VALUES(?,?,?,?,?,?,?,?,?,?,'published','commons','test-movie','https://commons.wikimedia.org/wiki/File:Test','file',
@@ -149,7 +153,7 @@ test("administrator authorization and member data",async()=>{
     posterUrl:"https://archive.org/services/img/fixture-film",rightsConfirmed:true,playbackConfirmed:true,
     completenessConfirmed:true,artworkConfirmed:true})});
   assert.equal(archiveImport.status,201);
-  const importedArchive=fixtureDb.prepare("SELECT name,duration,status,rights_verified,playback_verified,video_url FROM titles WHERE id=?").get(archiveImport.body.id);
+  const importedArchive={...fixtureDb.prepare("SELECT name,duration,status,rights_verified,playback_verified,video_url FROM titles WHERE id=?").get(archiveImport.body.id)};
   assert.deepEqual(importedArchive,{name:"Fixture Film",duration:"1h 32m",status:"draft",rights_verified:1,playback_verified:1,video_url:"https://archive.org/download/fixture-film/film.mp4"});
   assert.equal((await request(`/api/titles/${fixtureDb.prepare("SELECT slug FROM titles WHERE id=?").get(archiveImport.body.id).slug}`)).status,404);
   const seriesSeason=seasonId;
@@ -179,7 +183,7 @@ test("administrator authorization and member data",async()=>{
     seasonId:seriesSeason,episodeNumber:5,name:"Official Episode",duration:"22m",rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true,
     completenessConfirmed:true,artworkConfirmed:true})});
   assert.equal(youtubeEpisode.status,201);
-  assert.deepEqual(fixtureDb.prepare("SELECT runtime,status,thumbnail_url FROM episodes WHERE id=?").get(youtubeEpisode.body.id),
+  assert.deepEqual({...fixtureDb.prepare("SELECT runtime,status,thumbnail_url FROM episodes WHERE id=?").get(youtubeEpisode.body.id)},
     {runtime:"22m",status:"draft",thumbnail_url:"https://i.ytimg.com/vi/zyxwvutsrqp/hqdefault.jpg"});
   assert.equal((await request("/api/admin/members/1",{method:"PATCH",body:JSON.stringify({disabled:true})})).status,400);
   assert.equal((await request(`/api/admin/seasons/${seasonId}`,{method:"PUT",body:JSON.stringify({seasonNumber:1,title:"Season One",artworkUrl:"javascript:alert(1)"})})).status,400);
