@@ -33,6 +33,7 @@ test.after(()=>server.kill("SIGTERM"));
 
 test("health and catalog search",async()=>{
   const health=await request("/api/health");assert.equal(health.status,200);assert.equal(health.body.database,true);
+  assert.equal(health.body.databasePathConfigured,true);assert.equal("storage" in health.body,false);
   const movies=await request("/api/titles?kind=movie&sort=alphabetical");assert.equal(movies.status,200);assert.ok(movies.body.titles.length>=3);
   const search=await request("/api/titles?q=Blue");assert.ok(search.body.titles.some(t=>t.name==="Blue Hour"));
   const publicTitle=await request("/api/titles/the-last-light");

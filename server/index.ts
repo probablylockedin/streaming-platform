@@ -152,7 +152,7 @@ const serializeTitle=(row:unknown)=>{
 
 app.get("/api/health",(_req,res)=>{
   const dbOk=db.prepare("PRAGMA quick_check").get() as {quick_check:string};
-  res.json({ok:true,status:"healthy",database:dbOk.quick_check==="ok",persistentStorageConfigured:Boolean(process.env.DATABASE_FILE)});
+  res.json({ok:true,status:"healthy",database:dbOk.quick_check==="ok",databasePathConfigured:Boolean(process.env.DATABASE_FILE)});
 });
 app.get("/api/me",(req,res)=>res.json({ok:true,user:currentUser(req)??null}));
 
@@ -316,17 +316,29 @@ app.put("/api/progress",requireUser,(req:AuthRequest,res)=>{
     WHERE e.id=? AND s.series_id=? AND e.status='published'`).get(episodeId,titleId);if(!episode||title.kind!=="series")return res.status(404).json({ok:false,error:"Episode not found for this series.",code:"NOT_FOUND"});
   }
   const completed=duration>0&&position/duration>=0.92?1:0;
-  db.prepare(`INSERT INTO playback_progress(user_id,title_id,episode_id,position_seconds,duration_seconds,completed,updated_at)
-    VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)
-    ON CONFLICT DO UPDATE SET position_seconds=excluded.position_seconds,duration_seconds=excluded.duration_seconds,completed=excluded.completed,updated_at=CURRENT_TIMESTAMP`)
-    .run(req.user!.id,titleId,episodeId,position,duration,completed);
+  db.transaction(()=>{
+    const existing=db.prepare(`SELECT rowid FROM playback_progress
+      WHERE user_id=? AND title_id=? AND episode_id IS ?
+      ORDER BY updated_at DESC,rowid DESC LIMIT 1`).get(req.user!.id,titleId,episodeId) as {rowid:number}|undefined;
+    if(existing) {
+      db.prepare(`UPDATE playback_progress SET position_seconds=?,duration_seconds=?,completed=?,updated_at=CURRENT_TIMESTAMP
+        WHERE rowid=?`).run(position,duration,completed,existing.rowid);
+    } else {
+      db.prepare(`INSERT INTO playback_progress(user_id,title_id,episode_id,position_seconds,duration_seconds,completed,updated_at)
+        VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)`).run(req.user!.id,titleId,episodeId,position,duration,completed);
+    }
+  })();
   res.json({ok:true,progress:{titleId,episodeId,positionSeconds:position,durationSeconds:duration,completed:Boolean(completed)}});
 });
 app.get("/api/progress/continue",requireUser,(req:AuthRequest,res)=>{
   const rows=db.prepare(`SELECT pp.*,titles.name,titles.slug,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.kind,
     episodes.title AS episodeTitle,episodes.id AS episodeId FROM playback_progress pp
     JOIN titles ON titles.id=pp.title_id LEFT JOIN episodes ON episodes.id=pp.episode_id
-    WHERE pp.user_id=? AND pp.completed=0 ORDER BY pp.updated_at DESC LIMIT 20`).all(req.user!.id) as Record<string,unknown>[];
+    WHERE pp.user_id=? AND pp.completed=0
+      AND pp.rowid=(SELECT latest.rowid FROM playback_progress latest
+        WHERE latest.user_id=pp.user_id AND latest.title_id=pp.title_id AND latest.episode_id IS pp.episode_id
+        ORDER BY latest.updated_at DESC,latest.rowid DESC LIMIT 1)
+    ORDER BY pp.updated_at DESC LIMIT 20`).all(req.user!.id) as Record<string,unknown>[];
   res.json({ok:true,titles:rows});
 });
 app.get("/api/history",requireUser,(req:AuthRequest,res)=>{

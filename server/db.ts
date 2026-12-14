@@ -115,8 +115,6 @@ export function openDatabase(databaseFile: string) {
       CREATE INDEX IF NOT EXISTS idx_watchlist_user ON watchlist(user_id);
       CREATE INDEX IF NOT EXISTS idx_progress_user ON playback_progress(user_id,updated_at);
       CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires);
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_progress_unique_episode
-        ON playback_progress(user_id,title_id,COALESCE(episode_id,0));
     `);
     migration.run(1);
   })();
@@ -145,6 +143,9 @@ export function openDatabase(databaseFile: string) {
   if (migration.run(3).changes) {
     db.prepare("UPDATE reset_tokens SET used=1").run();
   }
+
+  db.exec("DROP INDEX IF EXISTS idx_progress_unique_episode");
+  migration.run(4);
 
   return db;
 }
