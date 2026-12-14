@@ -104,3 +104,37 @@
   .premium-action { align-items:stretch; }
   .danger-card { align-items:flex-start;flex-direction:column; }
 }
+/* Final responsive safeguards for the account center. */
+.account-layout,.account-content,.account-panel-stack { width:100%;min-width:0; }
+.account-page { overflow-wrap:anywhere; }
+.account-heading>div { min-width:0; }
+.account-heading h1 { line-height:1.08; }
+.account-sidebar { min-width:0; }
+.settings-card form { min-width:0; }
+.settings-card button { max-width:100%; }
+.settings-card input { min-width:0;max-width:100%; }
+.billing-summary { min-width:0;flex-wrap:wrap; }
+.billing-summary>div { min-width:130px; }
+@media (max-width:700px) {
+  .account-page { padding:88px 5% 48px; }
+  .account-heading { align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:22px; }
+  .account-heading h1 { font-size:clamp(29px,8vw,36px); }
+  .account-heading p { max-width:38ch;line-height:1.55; }
+  .account-signout { margin-left:auto;flex:none; }
+  .account-layout { grid-template-columns:minmax(0,1fr);gap:15px; }
+  .account-sidebar { display:grid;grid-template-columns:repeat(5,minmax(76px,1fr));width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none; }
+  .account-sidebar::-webkit-scrollbar { display:none; }
+  .account-tab { white-space:nowrap;min-height:58px;font-size:9px; }
+  .account-panel-heading h2 { font-size:26px;overflow-wrap:anywhere; }
+  .membership-banner { gap:11px; }
+  .membership-banner>.plan-status { margin-left:0; }
+  .billing-details { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:390px) {
+  .account-page { padding-left:4%;padding-right:4%; }
+  .account-signout { font-size:10px; }
+  .settings-card { padding:16px; }
+  .billing-summary .plan-status { margin-left:0; }
+  .billing-details { gap:12px; }
+  .identity-row>.plan-status { margin-left:auto; }
+}
