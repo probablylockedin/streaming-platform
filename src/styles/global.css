@@ -1,0 +1,57 @@
+/* Global tokens, resets, and document defaults. */
+:root {
+  font-family: "DM Sans", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  color: #f3f4f6;
+  background: #090b10;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --bg: #090b10;
+  --surface: #11141b;
+  --surface-2: #171a22;
+  --muted: #898e9b;
+  --line: rgba(255,255,255,.09);
+  --lime: #d7f36a;
+  --font-display: "Manrope", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+}
+
+
+* { box-sizing: border-box; }
+
+body { margin: 0; min-width: 320px; background: var(--bg); }
+
+button, input, textarea, select { font: inherit; }
+
+h1,h2,h3,p { margin-top:0; }
+
+@keyframes rise { from { opacity:0;transform:translateY(12px); } to { opacity:1;transform:translateY(0); } }
+
+@keyframes fade { from { opacity:0; } to { opacity:1; } }
+
+@keyframes slideIn { from { transform:translateX(24px);opacity:.5; } to { transform:translateX(0);opacity:1; } }
+
+@keyframes shimmer { to { background-position:-200% 0 } }
+
+@keyframes spin { to { transform:rotate(360deg) } }
+
+
+/* Cinematic product system */
+:root {
+  color-scheme: dark;
+  --bg: #08090d;
+  --surface: #111318;
+  --surface-2: #191b21;
+  --muted: #a4a5ab;
+  --line: rgba(235,231,222,.12);
+  --lime: #c6a878;
+  --font-display: "Manrope", "Avenir Next", Avenir, "Segoe UI", sans-serif;
+}
+
+
+html { background:var(--bg);scroll-behavior:smooth; }
+
+body { color:#f4f2ee;background:var(--bg);font-size:14px; }
+
+button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
+
+::selection { color:#111;background:#c6a878; }
