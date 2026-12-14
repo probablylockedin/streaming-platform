@@ -1,0 +1,49 @@
+/* Catalog component styles. */
+
+.search-page,.catalog-page { padding:130px 6.1% 0; min-height:calc(100vh - 106px); }
+
+.catalog-heading,.section-heading { display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:34px; }
+
+.catalog-heading h1,.section-heading h1 { font:800 43px var(--font-display);letter-spacing:-2.7px;margin:10px 0 5px; }
+
+.catalog-heading p,.section-heading p { color:var(--muted);font-size:12px;margin:0; }
+
+.sort-control { min-width:110px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;color:#b9bbc2;font-size:10px;display:flex;justify-content:space-between;align-items:center; }
+
+.poster-grid { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px 15px; }
+
+.catalog-tools { display:flex;align-items:center;gap:10px;margin:-12px 0 26px }
+
+.catalog-tools select,.season-select { height:38px;border:1px solid var(--line);border-radius:4px;background:#11141b;color:#dfe1e5;padding:0 10px;font-size:10px }
+
+.catalog-tools>span { margin-left:auto;color:#858a95;font-size:9px }
+
+.catalog-search { width:min(280px,30vw);height:38px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;gap:8px;padding:0 10px;color:#858a95 }
+
+.catalog-search input { flex:1;min-width:0;border:0;background:transparent;color:#fff;outline:0;font-size:10px }
+
+
+.catalog-page,.search-page { max-width:1600px;margin:0 auto;padding:145px clamp(24px,6.4vw,112px) 80px; }
+
+.catalog-heading,.section-heading { align-items:flex-end;margin-bottom:35px; }
+
+.catalog-heading h1,.section-heading h1 { color:#f6f3ed;font-size:clamp(38px,4.2vw,58px);letter-spacing:-.06em;margin:12px 0 8px; }
+
+.catalog-heading p,.section-heading p { color:#a5a29c;font-size:13px; }
+
+.catalog-tools { flex-wrap:wrap;gap:12px;margin:0 0 30px; }
+
+.catalog-tools select,.season-select {
+  height:43px;border-color:rgba(255,255,255,.15);border-radius:5px;
+  background:#141519;color:#e7e4de;padding:0 13px;font-size:11px;
+}
+
+.catalog-tools select:focus,.season-select:focus { border-color:#c6a878; }
+
+.catalog-tools>span { color:#aaa7a1;font-size:11px; }
+
+.catalog-search { width:min(340px,38vw);height:43px;border-color:rgba(255,255,255,.15);border-radius:5px;padding:0 13px; }
+
+.catalog-search input { font-size:11px; }
+
+.poster-grid { grid-template-columns:repeat(5,minmax(0,1fr));gap:26px 18px; }

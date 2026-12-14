@@ -1,0 +1,198 @@
+/* Shared component styles. */
+
+button { color: inherit; cursor: pointer; }
+
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+
+.app-shell { min-height: 100vh; overflow: hidden; }
+
+.icon-button { padding:5px; background:transparent; border:0; display:grid; place-items:center; }
+
+.clear-search { color:#a0a4ad; }
+
+.lumen-dot { display:inline-block; width:6px; height:6px; background:var(--lime); border-radius:50%; box-shadow:0 0 15px var(--lime); }
+
+.kicker-line { height:1px; width:34px; background:rgba(215,243,106,.55); }
+
+.title-meta { display:flex; align-items:center; gap:12px; color:#c3c4ca; font-size:10px; }
+
+.match { color:var(--lime); display:inline-flex; align-items:center; gap:4px; font-weight:700; }
+
+.rating-badge { border:1px solid rgba(255,255,255,.32); border-radius:2px; padding:2px 5px; font-size:9px; }
+
+.genre-pill { border:1px solid rgba(255,255,255,.2); color:#d5d5d9; padding:4px 8px; border-radius:20px; font-size:9px; }
+
+.primary-button,.glass-button,.outline-button { min-height:42px; border:0; border-radius:4px; padding:0 17px; display:inline-flex; align-items:center; justify-content:center; gap:9px; font-size:11px; font-weight:700; transition:transform .18s,background .18s; }
+
+.primary-button { background:var(--lime); color:#12160c; }
+
+.primary-button:hover { background:#e5ff83; transform:translateY(-1px); }
+
+.primary-button:disabled { opacity:.62; cursor:wait; }
+
+.glass-button { background:rgba(236,238,245,.14); color:#fff; backdrop-filter:blur(10px); }
+
+.glass-button:hover { background:rgba(236,238,245,.22); }
+
+.circle-button { width:42px;height:42px; border:1px solid rgba(255,255,255,.4); background:rgba(4,5,7,.16); backdrop-filter:blur(8px); display:grid;place-items:center; border-radius:50%; }
+
+.circle-button:hover { border-color:var(--lime); color:var(--lime); }
+
+.note-line { display:inline-block;width:29px;height:1px;background:var(--lime); }
+
+.welcome-divider { height:17px;width:1px;background:var(--line); }
+
+.eyebrow { color:var(--lime);display:inline-flex;align-items:center;gap:6px;letter-spacing:1.7px;font-size:8px;font-weight:700; }
+
+.video-player { display:block;width:100%;max-height:380px;background:#000; }
+
+.panel-action { display:flex;align-items:center;gap:10px;width:100%;padding:14px 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;text-align:left;font-size:11px; }
+
+.panel-action svg:first-child { color:#9fa4ad; }
+
+.panel-action svg:last-child { margin-left:auto;color:#7a7f8a; }
+
+.signout-button { margin-top:22px;display:flex;align-items:center;gap:9px;color:#d4d5da;background:transparent;border:0;padding:7px 0;font-size:10px; }
+
+.signout-button:hover { color:#ff9898; }
+
+.outline-button { min-height:32px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.03);border-radius:4px;font-size:9px;padding:0 11px; }
+
+.outline-button:hover { border-color:var(--lime);color:var(--lime); }
+
+table { width:100%;border-collapse:collapse;min-width:700px;text-align:left; }
+
+th { padding:10px 15px;color:#727782;border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.06);font-size:7px;letter-spacing:1px;font-weight:600; }
+
+th:first-child,td:first-child { padding-left:20px; }
+
+td { padding:9px 15px;border-bottom:1px solid rgba(255,255,255,.045);font-size:9px;color:#afb1b9; }
+
+tr:last-child td { border-bottom:0; }
+
+.type-chip { border:1px solid rgba(255,255,255,.12);border-radius:3px;padding:4px 6px;font-size:8px;color:#b6b9c1; }
+
+.published { display:flex;align-items:center;gap:6px;color:#a9c790;font-size:8px; }
+
+.published span { width:5px;height:5px; }
+
+.row-menu { display:flex;justify-content:flex-end;gap:4px; }
+
+.row-menu button { width:27px;height:27px;border:1px solid transparent;border-radius:4px;color:#777c88;background:transparent;display:grid;place-items:center; }
+
+.row-menu button:hover { border-color:var(--line);color:var(--lime); }
+
+.row-menu button:last-child:hover { color:#ff9898; }
+
+.tip-icon { width:30px;height:30px;display:grid;place-items:center;color:var(--lime);background:rgba(215,243,106,.1);border-radius:50%; }
+
+.featured-check>input { accent-color:#d7f36a;width:14px;height:14px;flex:none; }
+
+.featured-check span { display:flex;flex-direction:column;gap:3px; }
+
+.featured-check strong { color:#dfe0e3;font-size:9px; }
+
+.featured-check small { color:#838893;font-size:8px;font-weight:400; }
+
+.optional { color:#727782;font-weight:400; }
+
+.video-player:focus { outline:none; }
+
+.season-select { min-width:140px }
+
+.native-player { width:100%;height:100%;background:#000 }
+
+.text-button { margin:15px auto 0;border:0;background:transparent;color:#aeb2b9;font-size:10px;display:block }
+
+.text-button:hover { color:var(--lime) }
+
+.danger-card { border-color:rgba(255,150,150,.15) }
+
+.danger-card p { color:#9296a0;font-size:10px;line-height:1.6 }
+
+.danger-button { min-height:38px;border:1px solid rgba(255,150,150,.25);border-radius:4px;background:rgba(255,120,120,.06);color:#ffaaa5;padding:0 12px;display:flex;align-items:center;gap:7px;font-size:10px }
+
+.draft-status { color:#d3b06e;border:1px solid rgba(211,176,110,.2);border-radius:3px;padding:4px 6px;font-size:8px }
+
+.episode-table { padding:10px 20px }
+
+.danger-action { color:#ffaaa5!important }
+
+.cast-crew { color:#d5d6da!important;font-size:11px!important }
+
+.cast-crew strong { color:var(--lime);margin-right:8px }
+
+.rights-line { display:block;max-width:210px;color:#8f949d;font-size:7px;line-height:1.4;margin-top:4px }
+
+.load-more { display:flex;margin:24px auto 35px }
+
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:2px solid #d5bd98;outline-offset:3px;
+}
+
+.app-shell { min-height:100vh;background:radial-gradient(ellipse at 50% -20%,rgba(83,73,60,.13),transparent 44%),var(--bg); }
+
+.lumen-dot { width:5px;height:5px;background:#c6a878;box-shadow:0 0 12px rgba(198,168,120,.65); }
+
+.kicker-line { background:rgba(198,168,120,.55); }
+
+.title-meta { gap:13px;color:#dad7d1;font-size:11px; }
+
+.rating-badge { border-color:rgba(255,255,255,.4);border-radius:3px;padding:3px 7px;font-size:10px; }
+
+.genre-pill { border-color:rgba(255,255,255,.22);color:#e0ddd7;padding:5px 10px;font-size:10px; }
+
+.primary-button,.glass-button,.outline-button {
+  min-height:46px;border-radius:5px;padding:0 20px;font-size:12px;font-weight:650;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease;
+}
+
+.primary-button { background:#e9e4db;color:#171614; }
+
+.primary-button:hover { background:#fffaf0;color:#171614;transform:translateY(-2px);box-shadow:0 8px 26px rgba(255,250,240,.12); }
+
+.glass-button { border:1px solid rgba(255,255,255,.2);background:rgba(15,16,19,.58);color:#f5f3ee;backdrop-filter:blur(14px); }
+
+.glass-button:hover { border-color:rgba(255,255,255,.48);background:rgba(255,255,255,.12); }
+
+.circle-button { width:46px;height:46px;border-color:rgba(255,255,255,.45);color:#f5f3ee;background:rgba(10,11,14,.34); }
+
+.circle-button:hover { border-color:#e4cba3;color:#e4cba3; }
+
+.note-line { background:#c6a878; }
+
+.eyebrow { color:#d3bb96;font-size:9px;letter-spacing:2px; }
+
+.cast-crew { color:#e0ddd6!important;font-size:12px!important; }
+
+.cast-crew strong { color:#d8c09b; }
+
+.native-player { object-fit:contain; }
+
+.outline-button { min-height:39px;border-color:rgba(255,255,255,.19);background:rgba(255,255,255,.035);color:#e9e6df; }
+
+.outline-button:hover { border-color:#c6a878;color:#e0c8a1; }
+
+.text-button { color:#c0bdb7;font-size:11px; }
+
+.text-button:hover { color:#e0c8a1; }
+
+.danger-card { border-color:rgba(211,135,125,.22); }
+
+.danger-button { min-height:41px;border-radius:5px;font-size:11px; }
+
+.signout-button { color:#dedbd5;font-size:11px; }
+
+table { min-width:760px; }
+
+th { padding:13px 16px;color:#999791;font-size:9px;letter-spacing:1.1px; }
+
+td { padding:12px 16px;border-bottom-color:rgba(255,255,255,.07);color:#cfccc6;font-size:11px; }
+
+.published { color:#b5c3a2;font-size:10px; }
+
+.draft-status { border-color:rgba(198,168,120,.3);color:#dbc39d;font-size:9px; }
+
+.row-menu button { width:32px;height:32px;color:#aaa7a1; }
+
+.row-menu button:hover { color:#e0c8a1; }

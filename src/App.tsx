@@ -117,18 +117,18 @@ function Home({titles,user,onToggle}:{titles:Title[];user:User|null;onToggle:(t:
   const current=(items:Title[])=>items.map(item=>({...item,...titles.find(title=>title.id===item.id)}));
   const feature=discovery.featured.length?discovery.featured:titles.filter(t=>t.featured);const hero=feature[featuredIndex%Math.max(feature.length,1)]??titles[0];
   if(!titles.length)return <main className="catalog-page"><SkeletonHero/><EmptyState title="The library is getting ready" detail="Add your first title in Studio."/></main>
-  if(query)return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">DISCOVER</span><h1>Search results</h1><p>{searchPage.total} title{searchPage.total===1?"":"s"} for "{rawQuery}"</p></div></div>{searchError?<p className="provider-error" role="alert">{searchError}</p>:searchLoading?<div className="poster-grid">{[1,2,3,4,5,6].map(i=><div className="skeleton-card" key={i}/>)}</div>:searchResults.length?<><div className="poster-grid">{searchResults.map(t=><PosterCard key={t.id} title={t} onToggle={onToggle}/>)}</div>{searchPage.page<searchPage.pages&&<button className="outline-button load-more" onClick={()=>void loadMoreSearch()} disabled={loadingMore}>{loadingMore?"Loading...":"Load more titles"}</button>}</>:<EmptyState title="No stories found" detail="Try another title, genre, or keyword"/>}</main>
+  if(query)return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">DISCOVER</span><h1>Search results</h1><p>{searchPage.total} title{searchPage.total===1?"":"s"} for "{rawQuery}"</p></div></div>{searchError?<p className="provider-error" role="alert">{searchError}</p>:searchLoading?<div className="poster-grid">{[1,2,3,4,5,6].map(i=><div className="skeleton-card" key={i}/>)}</div>:searchResults.length?<><div className="poster-grid">{searchResults.map(t=><PosterCard key={t.id} title={t} onToggle={onToggle}/>)}</div>{searchPage.page<searchPage.pages&&<button className="outline-button load-more" onClick={()=>void loadMoreSearch()} disabled={loadingMore}>{loadingMore?"Loading...":"Load more titles"}</button>}</>:<EmptyState title="No titles found" detail="Try another title, genre, or keyword"/>}</main>
   return <>
     {hero&&<Hero title={hero} onToggle={onToggle} onPrevious={()=>setFeaturedIndex(v=>v<=0?feature.length-1:v-1)} onNext={()=>setFeaturedIndex(v=>(v+1)%feature.length)} index={feature.length>1?featuredIndex%feature.length:-1}/>}
     <main className="home-content">
       <ContentRow title="Continue Watching" subtitle="Pick up where you left off" titles={current(discovery.continueWatching)} onToggle={onToggle}/>
       <ContentRow title="Trending Movies" subtitle="Popular with Lumen members" titles={current(discovery.movies.filter(t=>t.kind==="movie"))} onToggle={onToggle} more="/movies"/>
-      <ContentRow title="Popular TV Series" subtitle="Stories members are watching" titles={current(discovery.series)} onToggle={onToggle} more="/series"/>
-      <ContentRow title="Recently Added" subtitle="Newly verified stories in the library" titles={current(discovery.recent)} onToggle={onToggle}/>
+      <ContentRow title="Popular TV Series" subtitle="Popular with Lumen viewers" titles={current(discovery.series)} onToggle={onToggle} more="/series"/>
+      <ContentRow title="Recently Added" subtitle="Newly verified titles in the Lumen library" titles={current(discovery.recent)} onToggle={onToggle}/>
       {discovery.recommended.length>0&&<ContentRow title="Recommended for You" subtitle="Picked from your interests and viewing" titles={current(discovery.recommended)} onToggle={onToggle}/>}
       {discovery.recentlyWatched.length>0&&<ContentRow title="Recently Watched" subtitle="Your latest viewing activity" titles={current(discovery.recentlyWatched)} onToggle={onToggle}/>}
       {user&&<ContentRow title="My List" subtitle="Saved for whenever you're ready" titles={titles.filter(t=>t.inWatchlist)} onToggle={onToggle} more="/list"/>}
-      {discovery.genres.map(genre=><ContentRow key={genre} title={genre} subtitle={`Licensed ${genre.toLowerCase()} stories`} titles={titles.filter(t=>t.genre===genre)} onToggle={onToggle}/>)}
+      {discovery.genres.map(genre=><ContentRow key={genre} title={genre} subtitle={`Licensed ${genre.toLowerCase()} titles`} titles={titles.filter(t=>t.genre===genre)} onToggle={onToggle}/>)}
     </main><Footer/>
   </>
 }
@@ -165,14 +165,14 @@ function Catalog({kind,titles,onToggle}:{kind:"movie"|"series"|"watchlist";title
     return()=>{active=false;clearTimeout(timer)}
   },[kind,query,genre,sort,page]);
   const toggleCatalogTitle=async(title:Title)=>{if(!await onToggle(title))return false;if(kind==="watchlist")setRows(current=>current.filter(t=>t.id!==title.id));else setRows(current=>current.map(t=>t.id===title.id?{...t,inWatchlist:!t.inWatchlist}:t));return true};
-  return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">{kind==="watchlist"?"YOUR COLLECTION":"THE LUMEN LIBRARY"}</span><h1>{kind==="movie"?"Movies":kind==="series"?"Series":"My List"}</h1><p>{kind==="watchlist"?"Saved for whenever you're ready":"Find a story that stays with you"}</p></div></div>
+  return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">{kind==="watchlist"?"YOUR COLLECTION":"THE LUMEN LIBRARY"}</span><h1>{kind==="movie"?"Movies":kind==="series"?"Series":"My List"}</h1><p>{kind==="watchlist"?"Saved for whenever you're ready":"Find something worth watching"}</p></div></div>
     {kind!=="watchlist"&&<div className="catalog-tools"><label className="catalog-search"><Search size={16}/><input value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="Search this library" aria-label="Search catalog"/></label><select value={genre} onChange={e=>{setGenre(e.target.value);setPage(1)}} aria-label="Filter by genre"><option value="">All genres</option>{genres.map(g=><option key={g}>{g}</option>)}</select><select value={sort} onChange={e=>{setSort(e.target.value);setPage(1)}} aria-label="Sort titles"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="alphabetical">Alphabetical</option><option value="year">Release year</option></select><span>{total} results</span></div>}
     {error?<p className="provider-error" role="alert">{error}</p>:loading&&page===1 ? (
       <div className="poster-grid">{[1,2,3,4,5,6].map(i=><div className="skeleton-card" key={i}/>)}</div>
     ) : rows.length ? (
       <div className="poster-grid">{rows.map(t=><PosterCard key={t.id} title={t} onToggle={toggleCatalogTitle}/>)}</div>
     ) : (
-      <EmptyState title={kind==="watchlist"?"Your list is waiting":"No stories found"} detail={kind==="watchlist"?"Save a title and it’ll appear here":"Try clearing filters or searching another keyword"}/>
+      <EmptyState title={kind==="watchlist"?"Your list is waiting":"No titles found"} detail={kind==="watchlist"?"Save a title and it’ll appear here":"Try clearing filters or searching another keyword"}/>
     )}
     {!loading&&page<pages&&<button className="outline-button load-more" onClick={()=>setPage(value=>value+1)}>Load more titles</button>}
   </main>
@@ -187,7 +187,7 @@ function TitleDetail({onToggle}:{user:User|null;onToggle:(t:Title)=>Promise<bool
   if(!title)return <NotFound/>
   return <main className="detail-page"><section className="detail-hero" style={{backgroundImage:`linear-gradient(90deg,#090b10 3%,rgba(9,11,16,.84) 43%,rgba(9,11,16,.15)),linear-gradient(0deg,#090b10 0%,transparent 50%),url("${title.backdropUrl}")`}}><div className="detail-copy"><span className="eyebrow">{title.kind==="movie"?"FEATURE FILM":"LUMEN SERIES"}</span><h1>{title.name}</h1><div className="title-meta"><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div><p>{title.description}</p>{title.castCrew&&<p className="cast-crew"><strong>Cast &amp; crew</strong> {title.castCrew}</p>}<div className="hero-actions">{title.kind==="movie"&&title.hasPlayback?<button className="primary-button" onClick={()=>navigate(`/play/${title.slug}?type=movie&id=${title.id}`)}><Play size={16} fill="currentColor"/>Play</button>:title.trailerUrl?<a className="glass-button" href={title.trailerUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={16}/>Trailer</a>:null}<button className="glass-button" onClick={async()=>{if(await onToggle(title))setTitle(current=>current?{...current,inWatchlist:!current.inWatchlist}:current)}}>{title.inWatchlist?<Check size={17}/>:<Plus size={17}/>}My List</button></div>{title.attribution&&<p className="media-credit">Source: <a href={title.sourceUrl} target="_blank" rel="noreferrer">{title.sourceProvider==="youtube"?"Official YouTube embed":title.sourceProvider==="commons"?"Wikimedia Commons":"Internet Archive"}</a> · {title.attribution}{title.licenseUrl&&<> · <a href={title.licenseUrl} target="_blank" rel="noreferrer">{title.licenseName||"License"}</a></>}</p>}</div></section>
     {title.kind==="series"&&<section className="episode-section"><div className="row-header"><div><h2>Episodes</h2><p>Choose a season and start watching</p></div><select className="season-select" value={selectedSeason} onChange={e=>setSelectedSeason(Number(e.target.value))} aria-label="Choose season">{title.seasons.map(s=><option value={s.id} key={s.id}>{s.title||`Season ${s.seasonNumber}`}</option>)}</select></div>{episodes.length?<div className="episode-list">{episodes.map(ep=><Link className={`episode-card ${ep.hasPlayback?"":"unavailable"}`} key={ep.id} to={`/title/${title.slug}/episode/${ep.id}`} aria-disabled={!ep.hasPlayback} onClick={event=>{if(!ep.hasPlayback)event.preventDefault()}}><div className="episode-thumb" style={{backgroundImage:`linear-gradient(0deg,#11141a,transparent),url("${ep.thumbnailUrl||title.backdropUrl}")`}}><span>{ep.hasPlayback?<Play size={14} fill="currentColor"/>:<Info size={14}/>}</span></div><div><span>{ep.episodeNumber}</span><strong>{ep.title}</strong><p>{ep.description}</p>{ep.attribution&&<small>Source: {ep.attribution} · {ep.licenseName}</small>}</div><small>{ep.runtime}</small></Link>)}</div>:<EmptyState title="No episodes published" detail="Episodes will appear when they’re published in Studio"/>}</section>}
-    {related.length>0&&<section className="related-section"><div className="row-header"><div><h2>More like this</h2><p>More licensed stories in {title.genre}</p></div></div><div className="poster-row">{related.map(item=><PosterCard key={item.id} title={item} onToggle={onToggle}/>)}</div></section>}
+    {related.length>0&&<section className="related-section"><div className="row-header"><div><h2>More like this</h2><p>More licensed titles in {title.genre}</p></div></div><div className="poster-row">{related.map(item=><PosterCard key={item.id} title={item} onToggle={onToggle}/>)}</div></section>}
   </main>
 }
 function EpisodeDetail({onToggle}:{onToggle:(t:Title)=>Promise<boolean>}){
@@ -273,7 +273,7 @@ function PlayerPage(){
   const previous=index>0?episodes[index-1]:undefined,next=index>=0?episodes[index+1]:undefined;
   return <main className="player-page">
     <Link className="player-back" to={`/title/${slug}`}><ArrowLeft size={17}/>Back to details</Link>
-    <div className="player-heading"><div><span className="eyebrow">{episode?"NOW PLAYING":"FEATURE FILM"}</span><h1>{episode?episode.title:title?.name||"Loading story"}</h1></div>
+    <div className="player-heading"><div><span className="eyebrow">{episode?"NOW PLAYING":"FEATURE FILM"}</span><h1>{episode?episode.title:title?.name||"Loading title"}</h1></div>
       {playback?.sourceUrl&&<a href={playback.sourceUrl} target="_blank" rel="noreferrer">Source: {playback.sourceProvider==="youtube"?"Official YouTube embed":playback.sourceProvider==="commons"?"Wikimedia Commons":"Internet Archive"}<ArrowUpRight size={13}/></a>}
     </div>
     <div className="player-shell">
@@ -320,7 +320,7 @@ function AuthModal({mode,setMode,close,setUser,onToast}:{mode:"login"|"register"
       <button className="modal-close" onClick={close} aria-label="Close"><X size={19}/></button>
       <div className="auth-logo"><span className="brand-mark"><span/></span></div>
       <span className="eyebrow">{mode==="login"?"WELCOME BACK":"MAKE YOURSELF AT HOME"}</span>
-      <h2>{mode==="login"?"Stories missed you":"A better kind of watchlist"}</h2>
+      <h2>{mode==="login"?"Lumen missed you":"A better kind of watchlist"}</h2>
       <form onSubmit={submit}>
         {mode==="register"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2} maxLength={50}/></label>}
         <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
@@ -338,7 +338,7 @@ function AuthPage({mode,setUser,onToast}:{mode:"login"|"register";setUser:(u:Use
   return <main className="auth-page">
     <div className="auth-modal auth-page-card">
       <span className="eyebrow">{mode==="login"?"WELCOME BACK":"MAKE YOURSELF AT HOME"}</span>
-      <h2>{mode==="login"?"Stories missed you":"Create your profile"}</h2>
+      <h2>{mode==="login"?"Lumen missed you":"Create your profile"}</h2>
       <form onSubmit={submit}>
         {mode==="register"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></label>}
         <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
@@ -376,7 +376,7 @@ function Studio({onToast,onUpdated}:{onToast:(v:string)=>void;onUpdated:()=>Prom
   const submit=async(e:React.FormEvent)=>{e.preventDefault();try{await api(`/api/admin/titles${editing?`/${editing.id}`:""}`,{method:editing?"PUT":"POST",body:JSON.stringify(form)});setFormOpen(false);await Promise.all([load(),onUpdated()]);onToast(editing?"Title updated":form.status==="published"?"Title published":"Title saved as a draft")}catch(error){onToast(error instanceof Error?error.message:"Unable to save title")}};
   const remove=async(title:Title)=>{if(!confirm(`Delete "${title.name}"?`))return;try{await api(`/api/admin/titles/${title.id}`,{method:"DELETE"});await Promise.all([load(),onUpdated()]);onToast("Title deleted")}catch(error){onToast(error instanceof Error?error.message:"Unable to delete title")}};
   const filtered=titles.filter(t=>`${t.name} ${t.genre} ${t.kind}`.toLowerCase().includes(filter.toLowerCase()));
-  return <main className="studio"><div className="studio-heading"><div><span className="eyebrow"><Shield size={13}/>LUMEN STUDIO</span><h1>Good stories start here.</h1><p>Manage the complete Lumen library.</p></div><button className="primary-button" onClick={()=>open()}><Plus size={17}/>Add a title</button></div>
+  return <main className="studio"><div className="studio-heading"><div><span className="eyebrow"><Shield size={13}/>LUMEN STUDIO</span><h1>Welcome to Lumen Studio.</h1><p>Manage the complete Lumen library.</p></div><button className="primary-button" onClick={()=>open()}><Plus size={17}/>Add a title</button></div>
     <div className="stat-grid">{[
       ["Total titles",counts.titles],["Movies",counts.movies],["Series",counts.series],["Seasons",counts.seasons],["Episodes",counts.episodes],["Members",counts.members],["Published",counts.published],["Drafts",counts.drafts]
     ].map(([label,value])=><div className="stat-card" key={String(label)}><span>{label}</span><strong>{Number(value||0).toLocaleString()}</strong></div>)}</div>
@@ -538,5 +538,5 @@ function SeriesManager({series,onToast}:{series:Title[];onToast:(v:string)=>void
 
 function SkeletonHero(){return <div className="skeleton-hero"/>}
 function EmptyState({title,detail}:{title:string;detail:string}){return <div className="empty-state"><span className="empty-mark"><Bookmark size={21}/></span><h2>{title}</h2><p>{detail}</p></div>}
-function NotFound(){return <main className="not-found"><span className="eyebrow">404 · LOST STORY</span><h1>This scene isn’t here.</h1><p>The title or page may have moved.</p><Link className="primary-button" to="/">Return home<ArrowRight size={16}/></Link></main>}
-function Footer(){return <footer className="footer"><Link className="footer-brand" to="/"><span className="brand-mark"><span/></span><span>lumen</span></Link><span>Stories worth staying up for.</span><div>© 2026 Lumen</div></footer>}
+function NotFound(){return <main className="not-found"><span className="eyebrow">404 · LUMEN</span><h1>This scene isn’t here.</h1><p>The title or page may have moved.</p><Link className="primary-button" to="/">Return home<ArrowRight size={16}/></Link></main>}
+function Footer(){return <footer className="footer"><Link className="footer-brand" to="/"><span className="brand-mark"><span/></span><span>lumen</span></Link><span>Movies and series worth watching.</span><div>© 2026 Lumen</div></footer>}

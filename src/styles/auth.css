@@ -1,0 +1,65 @@
+/* Auth component styles. */
+
+.title-modal,.auth-modal,.title-form-modal { position:relative;width:min(680px,100%);background:#12151c;border:1px solid rgba(255,255,255,.1);border-radius:9px;overflow:hidden;box-shadow:0 30px 100px rgba(0,0,0,.55);animation:rise .25s ease; }
+
+.auth-backdrop { z-index:60; }
+
+.auth-modal { width:min(415px,100%);padding:36px 39px 28px;text-align:center; }
+
+.auth-modal .modal-close { top:13px;right:13px; }
+
+.auth-logo { display:flex;justify-content:center;margin:0 0 18px; }
+
+.auth-modal h2 { font:800 26px var(--font-display);letter-spacing:-1px;margin:11px 0 7px; }
+
+.auth-modal>p { color:#9296a0;font-size:11px;line-height:1.6;margin:0 auto 23px;max-width:285px; }
+
+.auth-modal form { text-align:left; }
+
+.auth-modal label,.profile-edit label { display:flex;flex-direction:column;gap:7px;margin-bottom:14px;color:#c5c6cb;text-align:left;font-size:10px;font-weight:600; }
+
+.auth-modal input,.profile-edit input { height:41px;border-radius:4px;border:1px solid rgba(255,255,255,.12);background:#0d1016;color:#f2f3f5;padding:0 12px;font-size:11px;outline:0; }
+
+.auth-modal input:focus,.profile-edit input:focus { border-color:rgba(215,243,106,.6); }
+
+.auth-modal input::placeholder { color:#646975; }
+
+.auth-submit { width:100%;margin-top:5px; }
+
+.auth-switch { padding-top:20px;color:#9296a0;font-size:10px; }
+
+.auth-switch button { background:none;border:0;padding:0 0 0 4px;color:var(--lime);font-weight:600;font-size:10px; }
+
+.auth-terms { color:#626671;font-size:8px;line-height:1.6;margin-top:22px; }
+
+.auth-page { min-height:100vh;padding:120px 20px 60px;display:grid;place-items:center;background:radial-gradient(circle at 50% 20%,rgba(215,243,106,.07),transparent 28%),#090b10 }
+
+.auth-page-card { width:min(415px,100%) }
+
+
+.auth-page {
+  padding:132px 20px 70px;
+  background:radial-gradient(ellipse at 50% 28%,rgba(126,103,71,.16),transparent 34%),#08090d;
+}
+
+.auth-modal,.title-modal,.title-form-modal {
+  border-color:rgba(255,255,255,.13);border-radius:10px;background:#141519;
+  box-shadow:0 32px 100px rgba(0,0,0,.52);
+}
+
+.auth-modal { padding:42px 42px 32px; }
+
+.auth-modal h2 { color:#f4f1eb;font-size:29px;letter-spacing:-.045em; }
+
+.auth-modal label,.profile-edit label { color:#d0cdc7;font-size:11px; }
+
+.auth-modal input,.profile-edit input {
+  height:46px;border-color:rgba(255,255,255,.15);border-radius:5px;background:#0d0e12;
+  font-size:12px;transition:border-color .2s;
+}
+
+.auth-modal input:focus,.profile-edit input:focus { border-color:#c6a878; }
+
+.auth-switch { color:#aaa7a1;font-size:11px; }
+
+.auth-switch button { color:#dfc59c;font-size:11px; }
