@@ -142,7 +142,8 @@ const validUrl=(value:string,allowRelative=true)=>{
 };
 const titleSelect=`SELECT titles.id,titles.slug,titles.name,titles.kind,titles.year,titles.genre,titles.rating,titles.duration,
   titles.description,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.trailer_url AS trailerUrl,
-  titles.video_url AS videoUrl,titles.featured,titles.status,titles.created_at AS createdAt,titles.updated_at AS updatedAt
+  CASE WHEN titles.video_url!='' THEN 1 ELSE 0 END AS hasPlayback,
+  titles.featured,titles.status,titles.created_at AS createdAt,titles.updated_at AS updatedAt
   FROM titles`;
 const serializeTitle=(row:unknown)=>{
   const title=row as Record<string,unknown>&{featured:number;status:string};
@@ -151,7 +152,7 @@ const serializeTitle=(row:unknown)=>{
 
 app.get("/api/health",(_req,res)=>{
   const dbOk=db.prepare("PRAGMA quick_check").get() as {quick_check:string};
-  res.json({ok:true,status:"healthy",database:dbOk.quick_check==="ok",storage:databaseFile});
+  res.json({ok:true,status:"healthy",database:dbOk.quick_check==="ok",persistentStorageConfigured:Boolean(process.env.DATABASE_FILE)});
 });
 app.get("/api/me",(req,res)=>res.json({ok:true,user:currentUser(req)??null}));
 
@@ -204,17 +205,8 @@ app.post("/api/auth/logout",(req,res)=>{
   });
 });
 
-app.post("/api/auth/password-reset/request",rateLimit(5,15*60*1000),(req,res)=>{
-  const email=text(req.body,"email",254,3)?.toLowerCase();
-  const user=email?db.prepare("SELECT id FROM users WHERE email=?").get(email) as {id:number}|undefined:undefined;
-  let prototypeToken:string|undefined;
-  if(user) {
-    const raw=crypto.randomBytes(32).toString("hex"),hash=crypto.createHash("sha256").update(raw).digest("hex");
-    db.prepare("UPDATE reset_tokens SET used=1 WHERE user_id=?").run(user.id);
-    db.prepare("INSERT INTO reset_tokens(user_id,token_hash,expires_at) VALUES(?,?,?)").run(user.id,hash,Date.now()+60*60*1000);
-    prototypeToken=raw;
-  }
-  res.json({ok:true,message:"If the account exists, a reset is available in this prototype.",prototypeToken});
+app.post("/api/auth/password-reset/request",rateLimit(5,15*60*1000),(_req,res)=>{
+  res.json({ok:true,message:"Password reset delivery is not configured. No reset email has been sent."});
 });
 app.post("/api/auth/password-reset/confirm",(req,res)=>{
   const token=typeof req.body.token==="string"?req.body.token:"",password=typeof req.body.password==="string"?req.body.password:"";
@@ -280,9 +272,24 @@ app.get("/api/seasons/:id/episodes",(req,res)=>{
   const season=db.prepare(`SELECT s.id,s.season_number AS seasonNumber,s.title,s.description,s.artwork_url AS artworkUrl,
     t.id AS seriesId,t.slug AS seriesSlug,t.name AS seriesName FROM seasons s JOIN titles t ON t.id=s.series_id WHERE s.id=? AND t.status='published'`).get(seasonId);
   if(!season) return res.status(404).json({ok:false,error:"Season not found.",code:"NOT_FOUND"});
-  const episodes=db.prepare(`SELECT id,episode_number AS episodeNumber,title,description,runtime,thumbnail_url AS thumbnailUrl,playback_url AS playbackUrl,status,release_date AS releaseDate
+  const episodes=db.prepare(`SELECT id,episode_number AS episodeNumber,title,description,runtime,thumbnail_url AS thumbnailUrl,
+    CASE WHEN playback_url!='' THEN 1 ELSE 0 END AS hasPlayback,status,release_date AS releaseDate
     FROM episodes WHERE season_id=? AND status='published' ORDER BY episode_number`).all(seasonId);
   res.json({ok:true,season,episodes});
+});
+app.get("/api/playback/title/:slug",requireUser,(req,res)=>{
+  const row=db.prepare("SELECT id,video_url AS playbackUrl,kind FROM titles WHERE slug=? AND status='published'").get(req.params.slug) as {id:number;playbackUrl:string;kind:string}|undefined;
+  if(!row)return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
+  if(!row.playbackUrl)return res.status(404).json({ok:false,error:"Playback is not configured for this title.",code:"NO_PLAYBACK"});
+  res.json({ok:true,playbackUrl:row.playbackUrl});
+});
+app.get("/api/playback/episodes/:id",requireUser,(req,res)=>{
+  const row=db.prepare(`SELECT e.playback_url AS playbackUrl FROM episodes e JOIN seasons s ON s.id=e.season_id
+    JOIN titles t ON t.id=s.series_id WHERE e.id=? AND e.status='published' AND t.status='published'`)
+    .get(Number(req.params.id)) as {playbackUrl:string}|undefined;
+  if(!row)return res.status(404).json({ok:false,error:"Episode not found.",code:"NOT_FOUND"});
+  if(!row.playbackUrl)return res.status(404).json({ok:false,error:"Playback is not configured for this episode.",code:"NO_PLAYBACK"});
+  res.json({ok:true,playbackUrl:row.playbackUrl});
 });
 
 app.get("/api/watchlist",requireUser,(req:AuthRequest,res)=>{
@@ -304,13 +311,14 @@ app.put("/api/progress",requireUser,(req:AuthRequest,res)=>{
   const titleId=Number(req.body.titleId),episodeId=req.body.episodeId?Number(req.body.episodeId):null;
   const position=Math.max(0,Number(req.body.positionSeconds)||0),duration=Math.max(0,Number(req.body.durationSeconds)||0);
   if(!Number.isInteger(titleId)) return res.status(400).json({ok:false,error:"A valid title is required.",code:"VALIDATION"});
-  const title=db.prepare("SELECT id FROM titles WHERE id=?").get(titleId); if(!title)return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
-  if(episodeId){const episode=db.prepare("SELECT id FROM episodes WHERE id=?").get(episodeId);if(!episode)return res.status(404).json({ok:false,error:"Episode not found.",code:"NOT_FOUND"});
+  const title=db.prepare("SELECT id,kind FROM titles WHERE id=? AND status='published'").get(titleId) as {id:number;kind:string}|undefined; if(!title)return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
+  if(episodeId){const episode=db.prepare(`SELECT e.id FROM episodes e JOIN seasons s ON s.id=e.season_id
+    WHERE e.id=? AND s.series_id=? AND e.status='published'`).get(episodeId,titleId);if(!episode||title.kind!=="series")return res.status(404).json({ok:false,error:"Episode not found for this series.",code:"NOT_FOUND"});
   }
   const completed=duration>0&&position/duration>=0.92?1:0;
   db.prepare(`INSERT INTO playback_progress(user_id,title_id,episode_id,position_seconds,duration_seconds,completed,updated_at)
     VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)
-    ON CONFLICT(user_id,title_id,episode_id) DO UPDATE SET position_seconds=excluded.position_seconds,duration_seconds=excluded.duration_seconds,completed=excluded.completed,updated_at=CURRENT_TIMESTAMP`)
+    ON CONFLICT DO UPDATE SET position_seconds=excluded.position_seconds,duration_seconds=excluded.duration_seconds,completed=excluded.completed,updated_at=CURRENT_TIMESTAMP`)
     .run(req.user!.id,titleId,episodeId,position,duration,completed);
   res.json({ok:true,progress:{titleId,episodeId,positionSeconds:position,durationSeconds:duration,completed:Boolean(completed)}});
 });
@@ -354,7 +362,10 @@ app.get("/api/admin/summary",requireAdmin,(_req,res)=>{
   res.json({ok:true,counts});
 });
 app.get("/api/admin/titles",requireAdmin,(_req,res)=>{
-  const rows=db.prepare(`${titleSelect} ORDER BY titles.updated_at DESC`).all() as Record<string,unknown>[];
+  const rows=db.prepare(`SELECT titles.id,titles.slug,titles.name,titles.kind,titles.year,titles.genre,titles.rating,titles.duration,
+    titles.description,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.trailer_url AS trailerUrl,
+    titles.video_url AS videoUrl,titles.featured,titles.status,titles.created_at AS createdAt,titles.updated_at AS updatedAt
+    FROM titles ORDER BY titles.updated_at DESC`).all() as Record<string,unknown>[];
   res.json({ok:true,titles:rows.map(serializeTitle)});
 });
 app.get("/api/admin/members",requireAdmin,(req,res)=>{
@@ -368,6 +379,7 @@ app.get("/api/admin/members",requireAdmin,(req,res)=>{
 app.patch("/api/admin/members/:id",requireAdmin,(req:AuthRequest,res)=>{
   const id=Number(req.params.id),user=db.prepare("SELECT id,role FROM users WHERE id=?").get(id) as {id:number;role:string}|undefined;
   if(!user)return res.status(404).json({ok:false,error:"Member not found.",code:"NOT_FOUND"});
+  if(req.user?.id===id)return res.status(400).json({ok:false,error:"You cannot disable your own administrator account.",code:"VALIDATION"});
   if(user.role==="admin"&&req.user?.id!==id)return res.status(400).json({ok:false,error:"Another administrator cannot be modified here.",code:"VALIDATION"});
   if(typeof req.body.disabled!=="boolean")return res.status(400).json({ok:false,error:"Disabled status is required.",code:"VALIDATION"});
   db.prepare("UPDATE users SET disabled=? WHERE id=?").run(req.body.disabled?1:0,id);

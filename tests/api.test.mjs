@@ -35,15 +35,33 @@ test("health and catalog search",async()=>{
   const health=await request("/api/health");assert.equal(health.status,200);assert.equal(health.body.database,true);
   const movies=await request("/api/titles?kind=movie&sort=alphabetical");assert.equal(movies.status,200);assert.ok(movies.body.titles.length>=3);
   const search=await request("/api/titles?q=Blue");assert.ok(search.body.titles.some(t=>t.name==="Blue Hour"));
+  const publicTitle=await request("/api/titles/the-last-light");
+  assert.equal("videoUrl" in publicTitle.body.title,false);
+  assert.equal("playbackUrl" in publicTitle.body.title,false);
+  assert.equal((await request("/api/auth/password-reset/request",{method:"POST",body:JSON.stringify({email:"member@lumen.test"})})).body.prototypeToken,undefined);
 });
 
 test("registration, watchlist privacy and progress",async()=>{
   const registration=await request("/api/auth/register",{method:"POST",body:JSON.stringify({name:"Test Member",email:"member@lumen.test",password:"lumenpass123"})});
   assert.equal(registration.status,201);assert.equal(registration.body.user.role,"member");
+  assert.equal((await request("/api/auth/register",{method:"POST",body:JSON.stringify({name:"Duplicate",email:"member@lumen.test",password:"lumenpass123"})})).status,409);
   assert.equal((await request("/api/watchlist/1",{method:"POST"})).status,204);
   const watchlist=await request("/api/watchlist");assert.ok(watchlist.body.titles.some(t=>t.id===1));
-  const progress=await request("/api/progress",{method:"PUT",body:JSON.stringify({titleId:1,positionSeconds:32,durationSeconds:100})});assert.equal(progress.status,200);
-  const continueWatching=await request("/api/progress/continue");assert.ok(continueWatching.body.titles.some(t=>t.title_id===1));
+  await request("/api/progress",{method:"PUT",body:JSON.stringify({titleId:1,positionSeconds:32,durationSeconds:100})});
+  await request("/api/progress",{method:"PUT",body:JSON.stringify({titleId:1,positionSeconds:52,durationSeconds:100})});
+  const continueWatching=await request("/api/progress/continue");
+  assert.equal(continueWatching.body.titles.filter(t=>t.title_id===1).length,1);
+  assert.equal(continueWatching.body.titles.find(t=>t.title_id===1).position_seconds,52);
+  const profile=await request("/api/account/profile",{method:"PATCH",body:JSON.stringify({displayName:"Updated Member",avatar:"moon"})});
+  assert.equal(profile.body.user.displayName,"Updated Member");
+  assert.equal((await request("/api/account/password",{method:"PATCH",body:JSON.stringify({currentPassword:"lumenpass123",newPassword:"changedpass123"})})).status,200);
+  assert.equal((await request("/api/account/email",{method:"PATCH",body:JSON.stringify({email:"updated@lumen.test"})})).status,200);
+  assert.equal((await request("/api/auth/logout",{method:"POST"})).status,204);
+  assert.equal((await request("/api/me")).body.user,null);
+  cookie="";
+  assert.equal((await request("/api/auth/login",{method:"POST",body:JSON.stringify({email:"updated@lumen.test",password:"changedpass123"})})).status,200);
+  assert.equal((await request("/api/account",{method:"DELETE"})).status,204);
+  assert.equal((await request("/api/watchlist")).status,401);
 });
 
 test("administrator authorization and member data",async()=>{
@@ -52,6 +70,17 @@ test("administrator authorization and member data",async()=>{
   assert.equal(login.status,200);
   assert.equal(login.body.user.role,"admin");
   const summary=await request("/api/admin/summary");assert.equal(summary.status,200);
+  assert.equal((await request("/api/admin/members/1",{method:"PATCH",body:JSON.stringify({disabled:true})})).status,400);
+  const season=await request("/api/admin/titles/2/seasons",{method:"POST",body:JSON.stringify({seasonNumber:1,title:"Season One",artworkUrl:"/art/blue-hour.svg"})});
+  assert.equal(season.status,201);
+  const seasonId=season.body.season.id;
+  const episode=await request(`/api/admin/seasons/${seasonId}/episodes`,{method:"POST",body:JSON.stringify({episodeNumber:1,title:"Pilot",playbackUrl:"https://media.example.test/pilot.mp4",status:"published"})});
+  assert.equal(episode.status,201);
+  const publicEpisodes=await request(`/api/seasons/${seasonId}/episodes`);
+  assert.equal("playbackUrl" in publicEpisodes.body.episodes[0],false);
+  assert.equal(publicEpisodes.body.episodes[0].hasPlayback,1);
+  assert.equal((await request(`/api/playback/episodes/${episode.body.episodeId}`)).status,200);
   cookie="";
+  assert.equal((await request(`/api/playback/episodes/${episode.body.episodeId}`)).status,401);
   const unauthorized=await request("/api/admin/summary");assert.equal(unauthorized.status,401);
 });

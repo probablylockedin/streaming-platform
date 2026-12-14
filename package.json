@@ -8,7 +8,7 @@
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:web\"",
     "dev:server": "tsx watch server/index.ts",
     "dev:web": "vite",
-    "build": "npm install --include=dev && npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build",
     "start": "tsx server/index.ts",
     "typecheck": "tsc --noEmit --pretty",
     "test": "node --test tests/*.test.mjs"

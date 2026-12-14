@@ -110,14 +110,13 @@ export function openDatabase(databaseFile: string) {
         sess TEXT NOT NULL,
         expires INTEGER NOT NULL
       );
-      CREATE INDEX IF NOT EXISTS idx_titles_kind_status ON titles(kind,status);
-      CREATE INDEX IF NOT EXISTS idx_titles_featured ON titles(featured,status);
-      CREATE INDEX IF NOT EXISTS idx_titles_created ON titles(created_at);
       CREATE INDEX IF NOT EXISTS idx_seasons_series ON seasons(series_id,season_number);
       CREATE INDEX IF NOT EXISTS idx_episodes_season ON episodes(season_id,episode_number);
       CREATE INDEX IF NOT EXISTS idx_watchlist_user ON watchlist(user_id);
       CREATE INDEX IF NOT EXISTS idx_progress_user ON playback_progress(user_id,updated_at);
       CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires);
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_progress_unique_episode
+        ON playback_progress(user_id,title_id,COALESCE(episode_id,0));
     `);
     migration.run(1);
   })();
@@ -130,10 +129,22 @@ export function openDatabase(databaseFile: string) {
   };
   addColumn("titles", "trailer_url", "TEXT NOT NULL DEFAULT ''");
   addColumn("titles", "status", "TEXT NOT NULL DEFAULT 'published'");
-  addColumn("titles", "updated_at", "TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP");
+  addColumn("titles", "updated_at", "TEXT NOT NULL DEFAULT ''");
   addColumn("users", "disabled", "INTEGER NOT NULL DEFAULT 0");
   addColumn("users", "avatar", "TEXT NOT NULL DEFAULT 'spark'");
-  addColumn("users", "updated_at", "TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP");
+  addColumn("users", "updated_at", "TEXT NOT NULL DEFAULT ''");
+  db.exec("UPDATE titles SET updated_at=created_at WHERE updated_at=''");
+  db.exec("UPDATE users SET updated_at=created_at WHERE updated_at=''");
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_titles_kind_status ON titles(kind,status);
+    CREATE INDEX IF NOT EXISTS idx_titles_featured ON titles(featured,status);
+    CREATE INDEX IF NOT EXISTS idx_titles_created ON titles(created_at);
+  `);
+  migration.run(2);
+
+  if (migration.run(3).changes) {
+    db.prepare("UPDATE reset_tokens SET used=1").run();
+  }
 
   return db;
 }
