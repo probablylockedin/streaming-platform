@@ -61,7 +61,7 @@ function Header({user,onAuth,onSignOut,mobile,setMobile}:{user:User|null;onAuth:
   useEffect(()=>{setMobile(false);setProfileOpen(false)},[location.pathname]);
   const submit=(e:React.FormEvent)=>{e.preventDefault();navigate(search.trim()?"/?q="+encodeURIComponent(search.trim()):"/");setMobile(false)};
   return <header className="topbar">
-    <Link className="brand" to="/" aria-label="Lumen home"><span className="brand-mark"><span/></span><span className="brand-word">lumen</span></Link>
+    <Link className="brand" to="/" aria-label="Lumen home"><img className="brand-mark-image" src="/lumen-mark.svg" alt="" /><span className="brand-word">lumen</span></Link>
     <nav id="primary-navigation" className={"main-nav "+(mobile?"mobile-open":"")} aria-label="Main navigation">
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/" end onClick={()=>setMobile(false)}>Home</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/movies" onClick={()=>setMobile(false)}>Movies</NavLink>
@@ -540,23 +540,24 @@ function NotFound(){return <main className="not-found"><span className="eyebrow"
 function Footer({user}:{user:User|null}){return <footer className="footer">
   <div className="footer-main">
     <div className="footer-identity">
-      <Link className="footer-brand" to="/"><span className="brand-mark"><span/></span><span>lumen</span></Link>
-      <p>Your own place for the stories you love.</p>
+      <Link className="footer-brand" to="/"><img className="brand-mark-image" src="/lumen-mark.svg" alt="" /><span>lumen</span></Link>
+      <p>A home for the films, series, animation, and music you love.</p>
       <span className="footer-private"><span/> Your personal library</span>
     </div>
-    <nav className="footer-column" aria-label="Explore Lumen">
-      <h3>Explore</h3>
+    <nav className="footer-column" aria-label="Discover">
+      <h3>Discover</h3>
       <Link to="/">Home</Link><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link><Link to="/manga">Manga</Link><Link to="/music">Music</Link>
     </nav>
     <nav className="footer-column" aria-label="Your library">
       <h3>Your library</h3>
-      <Link to="/list">My List</Link><Link to="/account/overview">Account settings</Link>{user?.role==="admin"&&<Link to="/admin">Admin</Link>}
+      <Link to="/list">My List</Link>
+      {user&&<Link to="/group-buy">Group buys</Link>}
     </nav>
-    <div className="footer-note">
-      <span className="footer-note-kicker">MADE FOR YOUR SCREEN</span>
-      <p>A thoughtfully organized library, with playback right here in Lumen.</p>
-      <Link className="footer-back-top" to="/">Back to the beginning <ArrowUpRight size={14}/></Link>
-    </div>
+    <nav className="footer-column" aria-label="Account">
+      <h3>Account</h3>
+      {user?<Link to="/account/overview">Account settings</Link>:<Link to="/login">Sign in</Link>}
+      {user?.role==="admin"&&<Link to="/admin">Administration</Link>}
+    </nav>
   </div>
   <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching.</span><Link to="/">Back home</Link></div>
 </footer>}
