@@ -5,6 +5,7 @@ export type MediaCandidate = {
   title: string;
   description: string;
   year: number | null;
+  duration: string;
   genre: string;
   posterUrl: string;
   sourceUrl: string;
@@ -15,10 +16,18 @@ export type MediaCandidate = {
   attribution: string;
   eligible: boolean;
 };
+export type MediaSearchPage = { results: MediaCandidate[]; page: number; total: number | null; hasMore: boolean; skipped: number; warnings: string[] };
+type SearchOptions = { limit?: number; page?: number; fetcher?: typeof fetch };
+export class MediaProviderError extends Error {}
 
 const request = async (url: string, fetcher: typeof fetch): Promise<unknown> => {
-  const response = await fetcher(url, { signal: AbortSignal.timeout(12_000), headers: { "User-Agent": "LumenStreamingPrototype/1.0 (metadata lookup)" } });
-  if (!response.ok) throw new Error(`Media provider returned HTTP ${response.status}.`);
+  let response:Response;
+  try{
+    response=await fetcher(url,{signal:AbortSignal.timeout(12_000),headers:{"User-Agent":"LumenStreamingPrototype/1.0 (metadata lookup)"}});
+  }catch(error){
+    throw new MediaProviderError(error instanceof Error&&error.name==="TimeoutError"?"Media provider request timed out.":"Media provider network request failed.");
+  }
+  if (!response.ok) throw new MediaProviderError(`Media provider returned HTTP ${response.status}.`);
   return response.json();
 };
 
@@ -31,6 +40,21 @@ const text = (value: unknown): string => {
 const yearFrom = (value: unknown): number | null => {
   const match = text(value).match(/\b(18|19|20)\d{2}\b/);
   return match ? Number(match[0]) : null;
+};
+const durationFrom = (value: unknown): string => {
+  const raw = text(value);
+  if (!raw) return "";
+  const clock = raw.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:\.\d+)?$/);
+  if (clock) {
+    const hours = Number(clock[1] ?? 0), minutes = Number(clock[2]);
+    return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+  }
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    const minutes = Math.round(seconds / 60);
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+  }
+  return raw.slice(0, 30);
 };
 
 export function isApprovedLicense(url: string): boolean {
@@ -79,6 +103,7 @@ async function archiveCandidate(item: Record<string, unknown>, fetcher: typeof f
     title: text(metadataItem.title || item.title) || sourceId,
     description: text(metadataItem.description || item.description),
     year: yearFrom(metadataItem.year || item.year || metadataItem.date),
+    duration: durationFrom(metadataItem.runtime || item.runtime),
     genre: subjects.split(",")[0]?.trim() || "Film",
     posterUrl: `https://archive.org/services/img/${encodeURIComponent(sourceId)}`,
     sourceUrl: `https://archive.org/details/${encodeURIComponent(sourceId)}`,
@@ -91,28 +116,30 @@ async function archiveCandidate(item: Record<string, unknown>, fetcher: typeof f
   };
 }
 
-async function searchArchive(query: string, limit: number, fetcher: typeof fetch): Promise<MediaCandidate[]> {
+async function searchArchive(query: string, limit: number, page: number, fetcher: typeof fetch): Promise<MediaSearchPage> {
   const phrase = `"${query.replace(/["\\]/g, " ").trim()}"`;
   const search = new URL("https://archive.org/advancedsearch.php");
   search.searchParams.set("q", `mediatype:movies AND title:${phrase}`);
   for (const field of ["identifier", "title", "description", "year", "subject", "creator", "licenseurl", "license"]) {
     search.searchParams.append("fl[]", field);
   }
-  search.searchParams.set("rows", String(Math.min(limit * 3, 24)));
+  search.searchParams.set("rows", String(limit));
+  search.searchParams.set("page", String(page));
   search.searchParams.set("output", "json");
-  const response = await request(search.toString(), fetcher) as { response?: { docs?: Record<string, unknown>[] } };
+  const response = await request(search.toString(), fetcher) as { response?: { docs?: Record<string, unknown>[]; numFound?: number } };
   const docs = response.response?.docs ?? [];
-  const results: MediaCandidate[] = [];
-  for (const doc of docs) {
-    try {
-      const candidate = await archiveCandidate(doc, fetcher);
-      if (candidate) results.push(candidate);
-      if (results.length >= limit) break;
-    } catch (error) {
-      if (error instanceof Error && error.name === "TimeoutError") continue;
+  const results: (MediaCandidate | null)[] = Array(docs.length).fill(null);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(3, docs.length) }, async () => {
+    while (next < docs.length) {
+      const index = next++;
+      try { results[index] = await archiveCandidate(docs[index], fetcher); }
+      catch { results[index] = null; }
     }
-  }
-  return results;
+  }));
+  const total = Number(response.response?.numFound ?? docs.length);
+  return { results: results.filter((candidate): candidate is MediaCandidate => candidate !== null), page, total,
+    hasMore: page * limit < total, skipped: docs.length - results.filter(Boolean).length, warnings: [] };
 }
 
 function extMetadata(value: unknown): Record<string, string> {
@@ -138,6 +165,7 @@ async function commonsCandidate(page: Record<string, unknown>): Promise<MediaCan
     title: metadata.ObjectName || title.slice(5),
     description: metadata.ImageDescription || "",
     year: yearFrom(metadata.DateTimeOriginal || metadata.DateTime),
+    duration: durationFrom(metadata.Duration || metadata.Length),
     genre: "Film",
     posterUrl: text(imageInfo.thumburl) || playbackUrl,
     sourceUrl: text(imageInfo.descriptionurl) || `https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`,
@@ -150,19 +178,20 @@ async function commonsCandidate(page: Record<string, unknown>): Promise<MediaCan
   };
 }
 
-async function searchCommons(query: string, limit: number, fetcher: typeof fetch): Promise<MediaCandidate[]> {
+async function searchCommons(query: string, limit: number, page: number, fetcher: typeof fetch): Promise<MediaSearchPage> {
   const url = new URL("https://commons.wikimedia.org/w/api.php");
   url.searchParams.set("action", "query");
   url.searchParams.set("generator", "search");
   url.searchParams.set("gsrsearch", `filetype:video ${query}`);
   url.searchParams.set("gsrnamespace", "6");
   url.searchParams.set("gsrlimit", String(limit));
+  url.searchParams.set("gsroffset", String((page - 1) * limit));
   url.searchParams.set("prop", "imageinfo");
   url.searchParams.set("iiprop", "url|mime|extmetadata");
   url.searchParams.set("iiurlwidth", "480");
   url.searchParams.set("format", "json");
   url.searchParams.set("origin", "*");
-  const response = await request(url.toString(), fetcher) as { query?: { pages?: Record<string, Record<string, unknown>> } };
+  const response = await request(url.toString(), fetcher) as { query?: { pages?: Record<string, Record<string, unknown>> }; continue?: Record<string, unknown> };
   const pages = Object.values(response.query?.pages ?? {});
   const results: MediaCandidate[] = [];
   for (const page of pages) {
@@ -173,21 +202,52 @@ async function searchCommons(query: string, limit: number, fetcher: typeof fetch
       continue;
     }
   }
-  return results;
+  return { results, page, total: null, hasMore: Boolean(response.continue) || pages.length === limit, skipped: pages.length - results.length, warnings: [] };
 }
 
 export async function searchMediaProvider(
   provider: MediaProvider,
   query: string,
-  limit = 8,
-  fetcher: typeof fetch = fetch,
-): Promise<MediaCandidate[]> {
+  { limit = 8, page = 1, fetcher = fetch }: SearchOptions = {},
+): Promise<MediaSearchPage> {
   const normalized = query.trim().replace(/\s+/g, " ");
   if (normalized.length < 2 || normalized.length > 100) throw new Error("Search terms must be 2–100 characters.");
   if (!Number.isInteger(limit) || limit < 1 || limit > 12) throw new Error("Result limit must be between 1 and 12.");
+  if (!Number.isInteger(page) || page < 1 || page > 1000) throw new Error("Page must be between 1 and 1000.");
   return provider === "archive"
-    ? searchArchive(normalized, limit, fetcher)
-    : searchCommons(normalized, limit, fetcher);
+    ? searchArchive(normalized, limit, page, fetcher)
+    : searchCommons(normalized, limit, page, fetcher);
+}
+
+export async function searchAllMediaProviders(query: string, options: SearchOptions = {}): Promise<MediaSearchPage> {
+  const [archiveResult, commonsResult] = await Promise.allSettled([
+    searchMediaProvider("archive", query, options),
+    searchMediaProvider("commons", query, options),
+  ]);
+  const archive=archiveResult.status==="fulfilled"?archiveResult.value:null;
+  const commons=commonsResult.status==="fulfilled"?commonsResult.value:null;
+  if(!archive&&!commons)throw new MediaProviderError("All configured providers are unavailable.");
+  const unique = new Map<string, MediaCandidate>();
+  for (const candidate of [...(archive?.results??[]), ...(commons?.results??[])]) {
+    const key = `${candidate.title.toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}|${candidate.year ?? ""}`;
+    const existing = unique.get(key);
+    if (!existing || Number(candidate.eligible) > Number(existing.eligible)
+      || (candidate.eligible === existing.eligible && candidate.description.length > existing.description.length)) {
+      unique.set(key, candidate);
+    }
+  }
+  const results = [...unique.values()];
+  return {
+    results,
+    page: archive?.page??commons!.page,
+    total: !archive||!commons||archive.total===null||commons.total===null?null:archive.total+commons.total,
+    hasMore: Boolean(archive?.hasMore||commons?.hasMore),
+    skipped: (archive?.skipped??0)+(commons?.skipped??0)+(archive?.results.length??0)+(commons?.results.length??0)-results.length,
+    warnings: [
+      ...(!archive?["Internet Archive is temporarily unavailable."]:[]),
+      ...(!commons?["Wikimedia Commons is temporarily unavailable."]:[]),
+    ],
+  };
 }
 
 export async function getProviderMedia(

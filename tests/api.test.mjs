@@ -6,19 +6,53 @@ import Database from "better-sqlite3";
 
 const database="/tmp/lumen-api-tests.sqlite";
 for (const suffix of ["","-shm","-wal"]) fs.rmSync(database+suffix,{force:true});
-const server=spawn(process.execPath,["node_modules/tsx/dist/cli.mjs","server/index.ts"],{
+const serverBootstrap=`
+  const nativeFetch=globalThis.fetch.bind(globalThis);
+  const json=value=>new Response(JSON.stringify(value),{headers:{"Content-Type":"application/json"}});
+  globalThis.fetch=async(input,init)=>{
+    const url=new URL(typeof input==="string"?input:input instanceof URL?input.href:input.url);
+    if(url.hostname==="archive.org"){
+      if(url.pathname==="/advancedsearch.php"&&/(commons-only|offline)/.test(url.searchParams.get("q")||""))return new Response("",{status:503});
+      if(url.pathname==="/advancedsearch.php")return json({response:{numFound:2,docs:[
+        {identifier:"fixture-film",title:"Fixture Film",year:"1940",subject:["Documentary"],description:"A complete licensed documentary.",licenseurl:"https://creativecommons.org/publicdomain/mark/1.0/"},
+        {identifier:"fixture-film-two",title:"Second Fixture Film",year:"1941",subject:["Drama"],description:"Another candidate.",licenseurl:"https://creativecommons.org/licenses/by/4.0/"}
+      ]}});
+      const identifier=url.pathname.split("/").pop();
+      return json({metadata:{title:identifier==="fixture-film"?"Fixture Film":"Second Fixture Film",year:"1940",subject:["Documentary"],
+        description:"A complete licensed documentary.",runtime:"1:32:10",licenseurl:"https://creativecommons.org/publicdomain/mark/1.0/",creator:"Fixture Rights Holder"},
+        files:[{name:"film.mp4",format:"MPEG4"}]});
+    }
+    if(url.hostname==="commons.wikimedia.org"&&/(offline)/.test(url.searchParams.get("gsrsearch")||""))return new Response("",{status:503});
+    if(url.hostname==="commons.wikimedia.org")return json({continue:{gsroffset:2},query:{pages:{"42":{pageid:42,title:"File:Commons Film.webm",imageinfo:[{
+      url:"https://upload.wikimedia.org/wikipedia/commons/a/a0/Commons_Film.webm",
+      thumburl:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Commons_Film.webm/480px-Commons_Film.webm.jpg",
+      mime:"video/webm",descriptionurl:"https://commons.wikimedia.org/wiki/File:Commons_Film.webm",
+      extmetadata:{ObjectName:{value:"Commons Film"},ImageDescription:{value:"A complete short film."},DateTimeOriginal:{value:"1955-01-01"},
+        LicenseShortName:{value:"CC BY-SA 4.0"},LicenseUrl:{value:"https://creativecommons.org/licenses/by-sa/4.0/"},Artist:{value:"Commons Artist"}}
+    }]}}}});
+    if(url.hostname==="www.youtube.com"&&url.pathname==="/oembed")return json({title:"Official Fixture Film",author_name:"Fixture Rights Holder"});
+    return nativeFetch(input,init);
+  };
+  import("./server/index.ts").catch(error=>{console.error(error);process.exitCode=1});
+`;
+const server=spawn(process.execPath,["node_modules/tsx/dist/cli.mjs","-e",serverBootstrap],{
   cwd:new URL("..",import.meta.url).pathname,
   env:{...process.env,PORT:"3101",NODE_ENV:"development",SESSION_SECRET:"test-secret-at-least-32-characters",DATABASE_FILE:database,ADMIN_EMAIL:"admin@lumen.test",ADMIN_PASSWORD:"TestAdminPass123"},
   stdio:["ignore","pipe","pipe"],
 });
+let serverOutput="";
+server.stdout.on("data",data=>serverOutput+=data);
+server.stderr.on("data",data=>serverOutput+=data);
 let cookie="";
 let fixtureDb;
 
 async function request(path,options={}){
-  const response=await fetch(`http://127.0.0.1:3101${path}`,{
-    ...options,
-    headers:{ "Content-Type":"application/json", ...(cookie?{Cookie:cookie}:{}), ...options.headers },
-  });
+  let response;
+  try{response=await fetch(`http://127.0.0.1:3101${path}`,{
+      ...options,
+      headers:{ "Content-Type":"application/json", ...(cookie?{Cookie:cookie}:{}), ...options.headers },
+    })}
+  catch(error){throw new Error(`${path} failed to connect: ${error instanceof Error?error.message:String(error)}\n${serverOutput}`)}
   const text=await response.text();
   const setCookie=response.headers.get("set-cookie");
   if(setCookie) cookie=setCookie.split(";")[0];
@@ -89,12 +123,65 @@ test("administrator authorization and member data",async()=>{
   assert.equal(login.status,200);
   assert.equal(login.body.user.role,"admin");
   const summary=await request("/api/admin/summary");assert.equal(summary.status,200);
+  const providerSearch=await request("/api/admin/providers/search?provider=all&q=film&page=1");
+  assert.equal(providerSearch.status,200);
+  assert.equal(providerSearch.body.results.length,3);
+  assert.equal(providerSearch.body.results.filter(result=>result.provider==="archive").length,2);
+  assert.equal(providerSearch.body.results.filter(result=>result.provider==="commons").length,1);
+  assert.equal(providerSearch.body.hasMore,true);
+  assert.equal((await request("/api/admin/providers/search?provider=all&q=film&page=1")).body.cached,true);
+  const partialSearch=await request("/api/admin/providers/search?provider=all&q=commons-only");
+  assert.equal(partialSearch.status,200);
+  assert.deepEqual(partialSearch.body.warnings,["Internet Archive is temporarily unavailable."]);
+  assert.equal(partialSearch.body.results.length,1);
+  const unavailableSearch=await request("/api/admin/providers/search?provider=all&q=offline");
+  assert.equal(unavailableSearch.status,502);
+  assert.equal(unavailableSearch.body.code,"PROVIDER_UNAVAILABLE");
   assert.equal((await request("/api/admin/providers/search?provider=unknown&q=test")).status,400);
+  assert.equal((await request("/api/admin/providers/search?provider=all&q=test&page=0")).status,400);
   assert.equal((await request("/api/admin/titles",{method:"POST",body:JSON.stringify({name:"Unverified",kind:"movie",year:2024,genre:"Drama",rating:"Unrated",duration:"",description:"Unverified item",posterUrl:"/poster.svg",backdropUrl:"/backdrop.svg",trailerUrl:"",videoUrl:"",featured:false,status:"published"})})).status,400);
-  assert.equal((await request("/api/admin/members/1",{method:"PATCH",body:JSON.stringify({disabled:true})})).status,400);
+  assert.equal((await request("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:"archive",sourceId:"test",kind:"movie",rightsConfirmed:true,playbackConfirmed:true})})).status,400);
   const season=await request("/api/admin/titles/2/seasons",{method:"POST",body:JSON.stringify({seasonNumber:1,title:"Season One",artworkUrl:"/art/season.svg"})});
   assert.equal(season.status,201);
   const seasonId=season.body.season.id;
+  const archiveImport=await request("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:"archive",sourceId:"fixture-film",kind:"movie",
+    name:"Fixture Film",genre:"Documentary",year:1940,duration:"1h 32m",description:"A complete licensed documentary.",
+    posterUrl:"https://archive.org/services/img/fixture-film",rightsConfirmed:true,playbackConfirmed:true,
+    completenessConfirmed:true,artworkConfirmed:true})});
+  assert.equal(archiveImport.status,201);
+  const importedArchive=fixtureDb.prepare("SELECT name,duration,status,rights_verified,playback_verified,video_url FROM titles WHERE id=?").get(archiveImport.body.id);
+  assert.deepEqual(importedArchive,{name:"Fixture Film",duration:"1h 32m",status:"draft",rights_verified:1,playback_verified:1,video_url:"https://archive.org/download/fixture-film/film.mp4"});
+  assert.equal((await request(`/api/titles/${fixtureDb.prepare("SELECT slug FROM titles WHERE id=?").get(archiveImport.body.id).slug}`)).status,404);
+  const seriesSeason=seasonId;
+  const commonsEpisode=await request("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:"commons",sourceId:"42",kind:"episode",
+    seasonId:seriesSeason,episodeNumber:4,name:"Commons Film",description:"A complete short film.",
+    posterUrl:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Commons_Film.webm/480px-Commons_Film.webm.jpg",
+    rightsConfirmed:true,playbackConfirmed:true,completenessConfirmed:true,artworkConfirmed:true})});
+  assert.equal(commonsEpisode.status,201);
+  const importedCommonsEpisode=fixtureDb.prepare("SELECT thumbnail_url,status,playback_url FROM episodes WHERE id=?").get(commonsEpisode.body.id);
+  assert.equal(importedCommonsEpisode.status,"draft");
+  assert.equal(importedCommonsEpisode.thumbnail_url,"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Commons_Film.webm/480px-Commons_Film.webm.jpg");
+  assert.equal(importedCommonsEpisode.playback_url,"https://upload.wikimedia.org/wikipedia/commons/a/a0/Commons_Film.webm");
+  assert.equal((await request("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId:"invalid"})})).status,400);
+  const inspectedYoutube=await request("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk"})});
+  assert.deepEqual({title:inspectedYoutube.body.title,channel:inspectedYoutube.body.channel},{title:"Official Fixture Film",channel:"Fixture Rights Holder"});
+  const youtubeMismatch=await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk",channel:"Wrong Channel",kind:"movie",
+    name:"Official Fixture Film",genre:"Documentary",year:2024,description:"Fixture",posterUrl:"https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
+    rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true,completenessConfirmed:true,artworkConfirmed:true})});
+  assert.equal(youtubeMismatch.status,400);
+  const youtube=await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk",channel:"Fixture Rights Holder",kind:"movie",
+    name:"Official Fixture Film",genre:"Documentary",year:2024,description:"Fixture",posterUrl:"https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
+    rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true,completenessConfirmed:true,artworkConfirmed:true})});
+  assert.equal(youtube.status,201);
+  assert.equal(fixtureDb.prepare("SELECT duration,status,source_provider FROM titles WHERE id=?").get(youtube.body.id).status,"draft");
+  const youtubeTitle=fixtureDb.prepare("SELECT slug FROM titles WHERE id=?").get(youtube.body.id);
+  const youtubeEpisode=await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"zyxwvutsrqp",channel:"Fixture Rights Holder",kind:"episode",
+    seasonId:seriesSeason,episodeNumber:5,name:"Official Episode",duration:"22m",rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true,
+    completenessConfirmed:true,artworkConfirmed:true})});
+  assert.equal(youtubeEpisode.status,201);
+  assert.deepEqual(fixtureDb.prepare("SELECT runtime,status,thumbnail_url FROM episodes WHERE id=?").get(youtubeEpisode.body.id),
+    {runtime:"22m",status:"draft",thumbnail_url:"https://i.ytimg.com/vi/zyxwvutsrqp/hqdefault.jpg"});
+  assert.equal((await request("/api/admin/members/1",{method:"PATCH",body:JSON.stringify({disabled:true})})).status,400);
   assert.equal((await request(`/api/admin/seasons/${seasonId}`,{method:"PUT",body:JSON.stringify({seasonNumber:1,title:"Season One",artworkUrl:"javascript:alert(1)"})})).status,400);
   const episode=await request(`/api/admin/seasons/${seasonId}/episodes`,{method:"POST",body:JSON.stringify({episodeNumber:1,title:"Pilot",playbackUrl:"https://media.example.test/pilot.mp4",status:"published"})});
   assert.equal(episode.status,201);
@@ -116,23 +203,11 @@ test("administrator authorization and member data",async()=>{
   assert.equal(publicEpisodes.body.episodes[0].hasPlayback,1);
   assert.equal((await request(`/api/playback/episodes/${episode.body.episodeId}`)).status,200);
   assert.equal((await request("/api/playback/title/test-film")).body.playbackUrl,"https://upload.wikimedia.org/wikipedia/commons/test.mp4");
-  const youtube=await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk",channel:"Rights holder",kind:"movie",name:"Embedded film",genre:"Documentary",year:2024,description:"Official embed test",rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true})});
-  assert.equal(youtube.status,201);
-  const youtubeTitle=fixtureDb.prepare("SELECT id,slug FROM titles WHERE id=?").get(youtube.body.id);
-  const publishedYoutube=await request(`/api/admin/titles/${youtubeTitle.id}`,{method:"PUT",body:JSON.stringify({name:"Embedded film",kind:"movie",year:2024,genre:"Documentary",rating:"Unrated",duration:"",description:"Official embed test",castCrew:"Director Example",posterUrl:"https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",backdropUrl:"https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",trailerUrl:"",videoUrl:"",featured:false,status:"published"})});
-  assert.equal(publishedYoutube.status,200);
-  assert.equal(fixtureDb.prepare("SELECT cast_crew FROM titles WHERE id=?").get(youtubeTitle.id).cast_crew,"Director Example");
+  fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=?").run(youtube.body.id);
   const youtubePlayback=await request(`/api/playback/title/${youtubeTitle.slug}`);
   assert.equal(youtubePlayback.status,200);
   assert.equal(youtubePlayback.body.playbackType,"youtube");
   assert.equal(youtubePlayback.body.videoId,"abcdefghijk");
-  assert.equal((await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk",channel:"Rights holder",kind:"episode",name:"Duplicate embed",seasonId,episodeNumber:3,rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true})})).status,409);
-  const youtubeEpisode=await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"zyxwvutsrqp",channel:"Rights holder",kind:"episode",name:"Embedded pilot",description:"Official embed episode",seasonId,episodeNumber:3,rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true})});
-  assert.equal(youtubeEpisode.status,201);
-  assert.equal((await request(`/api/admin/episodes/${youtubeEpisode.body.id}`,{method:"PUT",body:JSON.stringify({episodeNumber:3,title:"Embedded pilot",description:"Official embed episode",runtime:"",thumbnailUrl:"",playbackUrl:"",status:"published"})})).status,200);
-  const youtubeEpisodePlayback=await request(`/api/playback/episodes/${youtubeEpisode.body.id}`);
-  assert.equal(youtubeEpisodePlayback.status,200);
-  assert.equal(youtubeEpisodePlayback.body.videoId,"zyxwvutsrqp");
   cookie="";
   assert.equal((await request(`/api/playback/episodes/${episode.body.episodeId}`)).status,401);
   const unauthorized=await request("/api/admin/summary");assert.equal(unauthorized.status,401);

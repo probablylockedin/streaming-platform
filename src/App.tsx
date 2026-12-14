@@ -8,7 +8,8 @@ type Season={id:number;seasonNumber:number;title:string;description:string;artwo
 type Episode={id:number;episodeNumber:number;title:string;description:string;runtime:string;thumbnailUrl:string;playbackUrl?:string;hasPlayback:boolean;status:"draft"|"published";releaseDate:string|null;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;rightsVerified?:number;playbackVerified?:number};
 type Discovery={featured:Title[];recent:Title[];movies:Title[];series:Title[];genres:string[];recentlyWatched:Title[];continueWatching:(Title&{episodeId?:number;progressSeconds?:number;durationSeconds?:number})[];recommended:Title[]};
 type Playback={playbackUrl:string;playbackType:"file"|"hls"|"youtube";videoId:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string};
-type ProviderCandidate={provider:"archive"|"commons";sourceId:string;title:string;description:string;year:number|null;genre:string;posterUrl:string;sourceUrl:string;playbackUrl:string;playbackType:"file"|"hls";licenseName:string;licenseUrl:string;attribution:string;eligible:boolean};
+type ProviderCandidate={provider:"archive"|"commons";sourceId:string;title:string;description:string;year:number|null;duration:string;genre:string;posterUrl:string;sourceUrl:string;playbackUrl:string;playbackType:"file"|"hls";licenseName:string;licenseUrl:string;attribution:string;eligible:boolean};
+type ProviderSearchResponse={results:ProviderCandidate[];page:number;total:number|null;hasMore:boolean;skipped:number;warnings:string[];cached:boolean};
 type RecentImport={id:number;kind:"movie"|"episode";name:string;sourceProvider:string;sourceId:string;sourceUrl:string;playbackUrl:string;playbackType:string;videoId:string;licenseName:string;licenseUrl:string;attribution:string;rightsVerified:number;playbackVerified:number;status:string;createdAt:string};
 type YoutubePlayer={getCurrentTime:()=>number;getDuration:()=>number;seekTo:(seconds:number,allowSeekAhead:boolean)=>void;destroy:()=>void};
 type YoutubeEvent={target:YoutubePlayer;data:number};
@@ -388,12 +389,14 @@ function Studio({onToast,onUpdated}:{onToast:(v:string)=>void;onUpdated:()=>Prom
   </main>
 }
 function ProviderImport({series,onToast,onImported}:{series:Title[];onToast:(v:string)=>void;onImported:()=>Promise<void>}){
-  const [provider,setProvider]=useState<"archive"|"commons"|"youtube">("archive"),[query,setQuery]=useState(""),[results,setResults]=useState<ProviderCandidate[]>([]);
+  const [provider,setProvider]=useState<"all"|"archive"|"commons"|"youtube">("all"),[query,setQuery]=useState(""),[searchedQuery,setSearchedQuery]=useState(""),[results,setResults]=useState<ProviderCandidate[]>([]);
+  const [page,setPage]=useState(1),[hasMore,setHasMore]=useState(false),[skipped,setSkipped]=useState(0),[total,setTotal]=useState<number|null>(null),[cached,setCached]=useState(false),[warnings,setWarnings]=useState<string[]>([]);
   const [selected,setSelected]=useState<ProviderCandidate|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  const [previewPlayed,setPreviewPlayed]=useState(false),[rightsConfirmed,setRightsConfirmed]=useState(false),[kind,setKind]=useState<"movie"|"episode">("movie");
-  const [name,setName]=useState(""),[genre,setGenre]=useState(""),[year,setYear]=useState(""),[description,setDescription]=useState(""),[posterUrl,setPosterUrl]=useState("");
+  const [previewPlayed,setPreviewPlayed]=useState(false),[rightsConfirmed,setRightsConfirmed]=useState(false),[completenessConfirmed,setCompletenessConfirmed]=useState(false),[artworkConfirmed,setArtworkConfirmed]=useState(false),[kind,setKind]=useState<"movie"|"episode">("movie");
+  const [name,setName]=useState(""),[genre,setGenre]=useState(""),[year,setYear]=useState(""),[duration,setDuration]=useState(""),[description,setDescription]=useState(""),[posterUrl,setPosterUrl]=useState("");
   const [seriesId,setSeriesId]=useState(0),[seasons,setSeasons]=useState<Season[]>([]),[seasonId,setSeasonId]=useState(0),[episodeNumber,setEpisodeNumber]=useState("1");
   const [youtubeId,setYoutubeId]=useState(""),[youtubeChannel,setYoutubeChannel]=useState(""),[youtubeEmbedConfirmed,setYoutubeEmbedConfirmed]=useState(false);
+  const [youtubeInfo,setYoutubeInfo]=useState<{videoId:string;title:string;channel:string;sourceUrl:string}|null>(null);
   const [imports,setImports]=useState<RecentImport[]>([]),[reviewing,setReviewing]=useState<RecentImport|null>(null),[reviewPlayed,setReviewPlayed]=useState(false),[reviewRights,setReviewRights]=useState(false);
   const youtubeMedia:Playback={playbackUrl:"",playbackType:"youtube",videoId:youtubeId,sourceProvider:"youtube",sourceUrl:`https://www.youtube.com/watch?v=${youtubeId}`,licenseName:"YouTube official embed",licenseUrl:"https://www.youtube.com/t/terms",attribution:youtubeChannel};
   const loadImports=async()=>{try{const data=await api<{imports:RecentImport[]}>("/api/admin/imports/recent");setImports(data.imports);return data.imports}catch(loadError){onToast(loadError instanceof Error?loadError.message:"Unable to load recent imports");return []}};
@@ -402,33 +405,47 @@ function ProviderImport({series,onToast,onImported}:{series:Title[];onToast:(v:s
     if(!seriesId){setSeasons([]);setSeasonId(0);return}
     api<{seasons:Season[]}>(`/api/admin/titles/${seriesId}/seasons`).then(data=>{setSeasons(data.seasons);setSeasonId(data.seasons[0]?.id??0)}).catch(loadError=>onToast(loadError instanceof Error?loadError.message:"Unable to load seasons"));
   },[seriesId]);
-  const search=async(event:React.FormEvent)=>{
-    event.preventDefault();setError("");setResults([]);setSelected(null);setBusy(true);
-    try{const data=await api<{results:ProviderCandidate[]}>(`/api/admin/providers/search?provider=${provider}&q=${encodeURIComponent(query)}`);setResults(data.results)}
-    catch(searchError){setError(searchError instanceof Error?searchError.message:"Provider search failed. Try again later.")}
+  const searchPage=async(searchTerm:string,targetPage:number,refresh=false)=>{
+    setError("");setSelected(null);setBusy(true);
+    if(targetPage===1)setResults([]);
+    try{
+      const params=new URLSearchParams({provider,q:searchTerm,page:String(targetPage)});
+      if(refresh)params.set("refresh","1");
+      const data=await api<ProviderSearchResponse>(`/api/admin/providers/search?${params}`);
+      setResults(data.results);setPage(data.page);setHasMore(data.hasMore);setSkipped(data.skipped);setTotal(data.total);setCached(data.cached);setWarnings(data.warnings);setSearchedQuery(searchTerm);
+    }catch(searchError){setError(searchError instanceof Error?searchError.message:"Provider search failed. Try again later.")}
     finally{setBusy(false)}
   };
+  const search=async(event:React.FormEvent)=>{event.preventDefault();await searchPage(query.trim(),1)};
   const choose=(candidate:ProviderCandidate)=>{
-    setError("");setSelected(candidate);setPreviewPlayed(false);setRightsConfirmed(false);setName(candidate.title);setGenre(candidate.genre||"");setYear(candidate.year?String(candidate.year):"");
+    setError("");setSelected(candidate);setPreviewPlayed(false);setRightsConfirmed(false);setCompletenessConfirmed(false);setArtworkConfirmed(false);setName(candidate.title);setGenre(candidate.genre||"");setYear(candidate.year?String(candidate.year):"");setDuration(candidate.duration||"");
     setDescription(candidate.description);setPosterUrl(candidate.posterUrl);
   };
   const importSelected=async()=>{
     setError("");setBusy(true);
     try{
       if(provider==="youtube"){
-        await api("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:youtubeId,channel:youtubeChannel,kind,name,genre,year:Number(year),description,posterUrl,seasonId,episodeNumber:Number(episodeNumber),rightsConfirmed,embeddingConfirmed:youtubeEmbedConfirmed,playbackConfirmed:previewPlayed})});
+        await api("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:youtubeId,channel:youtubeChannel,kind,name,genre,year:Number(year),duration,description,posterUrl,seasonId,episodeNumber:Number(episodeNumber),rightsConfirmed,embeddingConfirmed:youtubeEmbedConfirmed,playbackConfirmed:previewPlayed,completenessConfirmed,artworkConfirmed})});
       }else if(selected){
-        await api("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider,sourceId:selected.sourceId,kind,name,genre,year:Number(year),description,posterUrl,seasonId,episodeNumber:Number(episodeNumber),rightsConfirmed,playbackConfirmed:previewPlayed})});
+        await api("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:selected.provider,sourceId:selected.sourceId,kind,name,genre,year:Number(year),duration,description,posterUrl,seasonId,episodeNumber:Number(episodeNumber),rightsConfirmed,playbackConfirmed:previewPlayed,completenessConfirmed,artworkConfirmed})});
       }
       onToast("Imported as a draft. Review it in Library before publishing.");
-      setSelected(null);setResults([]);setPreviewPlayed(false);setRightsConfirmed(false);setYoutubeId("");await Promise.all([onImported(),loadImports()]);
+      setSelected(null);setResults([]);setPreviewPlayed(false);setRightsConfirmed(false);setCompletenessConfirmed(false);setArtworkConfirmed(false);setYoutubeId("");setYoutubeInfo(null);await Promise.all([onImported(),loadImports()]);
     }catch(importError){setError(importError instanceof Error?importError.message:"Could not import this source")}
     finally{setBusy(false)}
   };
   const youtubeIdValid=/^[A-Za-z0-9_-]{11}$/.test(youtubeId);
-  const selectedEligible=provider==="youtube"?youtubeIdValid&&youtubeChannel.trim().length>1:Boolean(selected?.eligible);
+  const selectedEligible=provider==="youtube"?youtubeIdValid&&youtubeInfo?.videoId===youtubeId&&youtubeChannel.trim().toLocaleLowerCase()===youtubeInfo.channel.trim().toLocaleLowerCase():Boolean(selected?.eligible);
   const completeFields=kind==="episode"?Boolean(seasonId&&Number(episodeNumber)>0&&name.trim()):Boolean(name.trim()&&genre.trim()&&description.trim()&&Number(year)>=1888&&posterUrl.trim());
-  const canImport=selectedEligible&&rightsConfirmed&&previewPlayed&&completeFields&&(provider!=="youtube"||youtubeEmbedConfirmed)&&!busy;
+  const canImport=selectedEligible&&rightsConfirmed&&completenessConfirmed&&artworkConfirmed&&previewPlayed&&completeFields&&(provider!=="youtube"||youtubeEmbedConfirmed)&&!busy;
+  const inspectYouTube=async()=>{
+    setError("");setYoutubeInfo(null);setBusy(true);
+    try{
+      const info=await api<{title:string;channel:string;sourceUrl:string}>("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId:youtubeId})});
+      setYoutubeInfo({videoId:youtubeId,...info});setName(info.title);setYoutubeChannel(info.channel);setPosterUrl(`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`);
+    }catch(inspectError){setError(inspectError instanceof Error?inspectError.message:"Unable to verify this YouTube video")}
+    finally{setBusy(false)}
+  };
   const refreshSource=async(item:RecentImport)=>{
     if(item.status==="published"&&!confirm(`Refresh "${item.name}"? This will unpublish it until it is previewed again.`))return;
     setError("");setBusy(true);
@@ -447,14 +464,16 @@ function ProviderImport({series,onToast,onImported}:{series:Title[];onToast:(v:s
       <p className="provider-policy">Internet Archive and Commons imports are limited to public-domain and CC BY / CC BY-SA licenses. YouTube embeds require an explicit rights-holder and embed check.</p>
     </div>
     <div className="provider-search-panel">
-      <div className="provider-toolbar"><label>Provider<select value={provider} onChange={event=>{setProvider(event.target.value as typeof provider);setSelected(null);setResults([]);setPreviewPlayed(false);setRightsConfirmed(false);setError("")}}><option value="archive">Internet Archive</option><option value="commons">Wikimedia Commons</option><option value="youtube">Official YouTube embed</option></select></label>
-        {provider!=="youtube"&&<form onSubmit={search}><label>Search titles<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Title or topic" minLength={2} maxLength={100} required/></label><button className="primary-button" disabled={busy||query.trim().length<2}><Search size={15}/>{busy?"Searching...":"Search provider"}</button></form>}
+      <div className="provider-toolbar"><label>Provider<select value={provider} onChange={event=>{setProvider(event.target.value as typeof provider);setSelected(null);setResults([]);setSearchedQuery("");setPage(1);setHasMore(false);setPreviewPlayed(false);setRightsConfirmed(false);setCompletenessConfirmed(false);setArtworkConfirmed(false);setYoutubeInfo(null);setError("")}}><option value="all">All free sources</option><option value="archive">Internet Archive</option><option value="commons">Wikimedia Commons</option><option value="youtube">Official YouTube embed</option></select></label>
+        {provider!=="youtube"&&<form onSubmit={search}><label>Search titles<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Title or topic" minLength={2} maxLength={100} required/></label><button className="primary-button" disabled={busy||query.trim().length<2}><Search size={15}/>{busy?"Searching...":"Search sources"}</button></form>}
       </div>
-      {provider==="youtube"&&<div className="youtube-source-form"><label>YouTube video ID<input value={youtubeId} onChange={event=>{const id=event.target.value.trim();setYoutubeId(id);setPosterUrl(/^[A-Za-z0-9_-]{11}$/.test(id)?`https://i.ytimg.com/vi/${id}/hqdefault.jpg`:"");setPreviewPlayed(false)}} placeholder="11-character video ID" maxLength={11}/></label><label>Official rights-holder channel<input value={youtubeChannel} onChange={event=>setYoutubeChannel(event.target.value)} placeholder="Channel name and rights evidence"/></label></div>}
+      {provider==="youtube"&&<div className="youtube-source-form"><label>YouTube video ID<input value={youtubeId} onChange={event=>{const id=event.target.value.trim();setYoutubeId(id);setYoutubeInfo(null);setYoutubeChannel("");setPosterUrl("");setPreviewPlayed(false);setRightsConfirmed(false);setCompletenessConfirmed(false);setArtworkConfirmed(false);setYoutubeEmbedConfirmed(false)}} placeholder="11-character video ID" maxLength={11}/></label><button className="outline-button" type="button" onClick={()=>void inspectYouTube()} disabled={!youtubeIdValid||busy}>Load video details</button>{youtubeInfo&&<p className="youtube-inspection">Official video metadata: {youtubeInfo.title} · {youtubeInfo.channel} · <a href={youtubeInfo.sourceUrl} target="_blank" rel="noreferrer">Source video</a></p>}</div>}
       {error&&<p className="provider-error" role="alert">{error}</p>}
+      {warnings.map(warning=><p className="provider-warning" key={warning} role="status">{warning} Other source results are still available.</p>)}
       {provider==="youtube"?<div className="youtube-preview">{youtubeIdValid?<YouTubePlayback media={youtubeMedia} titleId={0} onProgress={()=>{}} onError={setError} onEnded={()=>{}} onStarted={()=>setPreviewPlayed(true)}/>:<p>Enter a valid video ID to preview the official embed.</p>}</div>
-        :results.length>0&&<div className="provider-results">{results.map(candidate=><button type="button" className={`provider-result ${selected?.sourceId===candidate.sourceId?"selected":""}`} key={`${candidate.provider}:${candidate.sourceId}`} onClick={()=>choose(candidate)}><img src={candidate.posterUrl} alt=""/><span><strong>{candidate.title}</strong><small>{candidate.year||"Year not listed"} · {candidate.provider==="archive"?"Internet Archive":"Wikimedia Commons"}</small><small className={candidate.eligible?"license-allowed":"license-blocked"}>{candidate.licenseName||"No clear license"}{candidate.eligible?" · review required":" · not importable"}</small></span><ChevronRight size={17}/></button>)}</div>}
-      {provider==="youtube"&&<div className="youtube-metadata"><label>Title<input value={name} onChange={event=>setName(event.target.value)} maxLength={100}/></label><label>Genre<input value={genre} onChange={event=>setGenre(event.target.value)} maxLength={50}/></label><label>Release year<input type="number" value={year} onChange={event=>setYear(event.target.value)} min="1888" max={new Date().getFullYear()+2}/></label><label>Description<textarea value={description} onChange={event=>setDescription(event.target.value)} maxLength={1200}/></label></div>}
+        :results.length>0&&<div className="provider-results">{results.map(candidate=><button type="button" className={`provider-result ${selected?.provider===candidate.provider&&selected.sourceId===candidate.sourceId?"selected":""}`} key={`${candidate.provider}:${candidate.sourceId}`} onClick={()=>choose(candidate)}><img src={candidate.posterUrl} alt=""/><span><strong>{candidate.title}</strong><small>{candidate.year||"Year not listed"}{candidate.duration?` · ${candidate.duration}`:""} · {candidate.provider==="archive"?"Internet Archive":"Wikimedia Commons"}</small><small className={candidate.eligible?"license-allowed":"license-blocked"}>{candidate.licenseName||"No clear license"}{candidate.eligible?" · rights review required":" · not importable"}</small></span><ChevronRight size={17}/></button>)}</div>}
+      {provider!=="youtube"&&searchedQuery&&<div className="provider-page-controls"><span>Page {page}{total!==null?` · ${total} provider items`:""} · {results.length} playable candidates{skipped?` · ${skipped} unsupported/duplicate items skipped`:""}{cached?" · cached":""}</span><div><button className="outline-button" onClick={()=>void searchPage(searchedQuery,page,true)} disabled={busy}>Refresh results</button><button className="outline-button" onClick={()=>void searchPage(searchedQuery,Math.max(1,page-1))} disabled={busy||page===1}>Previous</button><button className="outline-button" onClick={()=>void searchPage(searchedQuery,page+1)} disabled={busy||!hasMore}>Next</button></div></div>}
+      {provider==="youtube"&&<div className="youtube-metadata"><label>Title<input value={name} onChange={event=>setName(event.target.value)} maxLength={100}/></label><label>Genre<input value={genre} onChange={event=>setGenre(event.target.value)} maxLength={50}/></label><label>Release year<input type="number" value={year} onChange={event=>setYear(event.target.value)} min="1888" max={new Date().getFullYear()+2}/></label><label>Runtime<input value={duration} onChange={event=>setDuration(event.target.value)} placeholder="Optional"/></label><label>Description<textarea value={description} onChange={event=>setDescription(event.target.value)} maxLength={1200}/></label></div>}
     </div>
     {selected&&provider!=="youtube"&&<div className="provider-review">
       <div className="provider-video-preview"><video controls playsInline preload="metadata" src={selected.playbackUrl} onPlaying={()=>setPreviewPlayed(true)} onError={()=>{setPreviewPlayed(false);setError("The provider video failed to play in this browser.")}}/><div><strong>{selected.title}</strong><span>Preview the content before importing.</span></div></div>
@@ -463,10 +482,13 @@ function ProviderImport({series,onToast,onImported}:{series:Title[];onToast:(v:s
     {(selected||provider==="youtube")&&<div className="provider-import-fields">
       <label>Import as<select value={kind} onChange={event=>setKind(event.target.value as typeof kind)}><option value="movie">Movie</option><option value="episode">Episode in an existing series</option></select></label>
       {kind==="episode"?<><label>Series<select value={seriesId} onChange={event=>setSeriesId(Number(event.target.value))}><option value={0}>Choose series</option>{series.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Season<select value={seasonId} onChange={event=>setSeasonId(Number(event.target.value))}><option value={0}>Choose season</option>{seasons.map(item=><option key={item.id} value={item.id}>{item.title||`Season ${item.seasonNumber}`}</option>)}</select></label><label>Episode number<input type="number" value={episodeNumber} onChange={event=>setEpisodeNumber(event.target.value)} min="1"/></label></>
-        :<><label>Title<input value={name} onChange={event=>setName(event.target.value)} maxLength={100}/></label><label>Genre<input value={genre} onChange={event=>setGenre(event.target.value)} maxLength={50}/></label><label>Release year<input type="number" value={year} onChange={event=>setYear(event.target.value)} min="1888" max={new Date().getFullYear()+2}/></label><label>Poster URL<input value={posterUrl} onChange={event=>setPosterUrl(event.target.value)} maxLength={500}/></label><label className="provider-description">Description<textarea value={description} onChange={event=>setDescription(event.target.value)} maxLength={1200}/></label></>}
+        :<><label>Title<input value={name} onChange={event=>setName(event.target.value)} maxLength={100}/></label><label>Genre<input value={genre} onChange={event=>setGenre(event.target.value)} maxLength={50}/></label><label>Release year<input type="number" value={year} onChange={event=>setYear(event.target.value)} min="1888" max={new Date().getFullYear()+2}/></label><label>Runtime<input value={duration} onChange={event=>setDuration(event.target.value)} placeholder="e.g. 1h 30m"/></label><label>Poster URL<input value={posterUrl} onChange={event=>setPosterUrl(event.target.value)} maxLength={500}/></label><label className="provider-description">Description<textarea value={description} onChange={event=>setDescription(event.target.value)} maxLength={1200}/></label></>}
+      {kind==="episode"&&<label>Runtime<input value={duration} onChange={event=>setDuration(event.target.value)} placeholder="Optional"/></label>}
       {provider==="youtube"&&<label className="provider-confirm"><input type="checkbox" checked={youtubeEmbedConfirmed} onChange={event=>setYoutubeEmbedConfirmed(event.target.checked)}/><span>I confirmed embedding is enabled and this is the official rights-holder channel.</span></label>}
       {provider!=="youtube"&&<label className="provider-confirm"><input type="checkbox" checked={rightsConfirmed} onChange={event=>setRightsConfirmed(event.target.checked)}/><span>I reviewed this exact item’s license and confirm it permits the intended streaming use.</span></label>}
       {provider==="youtube"&&<label className="provider-confirm"><input type="checkbox" checked={rightsConfirmed} onChange={event=>setRightsConfirmed(event.target.checked)}/><span>I verified the rights-holder authorized this video for embedding in this service.</span></label>}
+      <label className="provider-confirm"><input type="checkbox" checked={completenessConfirmed} onChange={event=>setCompletenessConfirmed(event.target.checked)}/><span>I confirmed this is the complete film/episode, not a trailer, clip, or excerpt.</span></label>
+      <label className="provider-confirm"><input type="checkbox" checked={artworkConfirmed} onChange={event=>setArtworkConfirmed(event.target.checked)}/><span>I reviewed the poster and confirmed it depicts this title.</span></label>
       <div className="provider-import-footer"><span>{previewPlayed?"Preview started successfully.":"Start playback in the preview to verify availability."} Imported content is always a draft.</span><button className="primary-button" onClick={()=>void importSelected()} disabled={!canImport}><Plus size={15}/>{busy?"Importing...":"Import as draft"}</button></div>
     </div>}
       <div className="recent-imports"><div className="row-header"><div><h2>Recent imports</h2><p>Unverified or unavailable sources stay out of the public catalog.</p></div></div>
@@ -474,7 +496,7 @@ function ProviderImport({series,onToast,onImported}:{series:Title[];onToast:(v:s
         {reviewing&&<div className="source-review-modal"><div className="source-review-card"><button className="modal-close" onClick={()=>setReviewing(null)} aria-label="Close preview"><X size={18}/></button><span className="eyebrow">SOURCE REVIEW</span><h3>{reviewing.name}</h3>{reviewing.playbackType==="youtube"?<YouTubePlayback media={{playbackUrl:"",playbackType:"youtube",videoId:reviewing.videoId,sourceProvider:"youtube",sourceUrl:reviewing.sourceUrl,licenseName:reviewing.licenseName,licenseUrl:reviewing.licenseUrl,attribution:reviewing.attribution}} titleId={reviewing.id} onProgress={()=>{}} onError={setError} onEnded={()=>{}} onStarted={()=>setReviewPlayed(true)}/>:<video controls playsInline preload="metadata" src={reviewing.playbackUrl} onPlaying={()=>setReviewPlayed(true)} onError={()=>{setReviewPlayed(false);setError("This source could not be played.")}}/>}
           <p><a href={reviewing.sourceUrl} target="_blank" rel="noreferrer">Source item</a> · {reviewing.licenseName} · {reviewing.attribution}</p><label className="provider-confirm"><input type="checkbox" checked={reviewRights} onChange={event=>setReviewRights(event.target.checked)}/><span>I re-reviewed the source rights and confirmed they still permit streaming.</span></label><div className="provider-import-footer"><span>{reviewPlayed?"Preview played.":"Play the video to verify current availability."}</span><button className="primary-button" onClick={()=>void reverify()} disabled={!reviewPlayed||!reviewRights||busy}>Re-verify source</button></div></div></div>}
       </div>
-    {!results.length&&!selected&&provider!=="youtube"&&!busy&&<EmptyState title="Search a provider" detail="Results are reviewed individually and never published automatically."/>}
+    {!results.length&&!selected&&provider!=="youtube"&&!busy&&<EmptyState title={searchedQuery?"No playable matches":"Search free providers"} detail={searchedQuery?`${skipped} source items were unsupported or duplicates. Try another query, provider, or refresh.`:"Search Internet Archive and Wikimedia Commons together, then review each item before importing."}/>}
   </section>
 }
 function TitleForm({title,editing,busy,setTitle,close,submit}:{title:Title;editing:boolean;busy:boolean;setTitle:(v:Title)=>void;close:()=>void;submit:(e:React.FormEvent)=>void}){

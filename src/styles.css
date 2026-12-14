@@ -896,6 +896,11 @@ td { padding:12px 16px;border-bottom-color:rgba(255,255,255,.07);color:#cfccc6;f
 .provider-confirm input { accent-color:#c6a878; }
 .provider-import-footer { color:#aaa7a1;font-size:10px; }
 .provider-error { border-color:rgba(220,140,130,.26);border-radius:5px;background:rgba(140,46,42,.12);color:#f0b3ac;font-size:11px;line-height:1.5; }
+.provider-warning { margin:12px 0 0;padding:10px 12px;border:1px solid rgba(220,198,161,.2);border-radius:5px;background:rgba(198,168,120,.06);color:#d8c09b;font-size:10px;line-height:1.5; }
+.provider-page-controls { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:#aaa7a1;font-size:10px; }
+.provider-page-controls>div { display:flex;flex-wrap:wrap;gap:7px; }
+.provider-page-controls .outline-button { min-height:34px;padding:0 10px;font-size:9px; }
+.youtube-source-form .youtube-inspection { grid-column:1/-1;margin:0;color:#d4c2a3;font-size:10px;line-height:1.5;overflow-wrap:anywhere; }
 .recent-import-row { border-top-color:rgba(255,255,255,.09);padding:14px 0; }
 .recent-import-row strong { color:#f1eee8;font-size:11px; }
 .recent-import-row small { color:#a5a29c;font-size:9px; }
@@ -1059,6 +1064,7 @@ td { padding:12px 16px;border-bottom-color:rgba(255,255,255,.07);color:#cfccc6;f
   .provider-toolbar>label,.provider-toolbar form { width:100%; }
   .provider-toolbar form { flex-wrap:wrap; }
   .provider-toolbar form label { flex-basis:100%; }
+  .provider-page-controls { align-items:flex-start;flex-direction:column; }
   .youtube-source-form,.youtube-metadata,.provider-import-fields { grid-template-columns:1fr; }
   .provider-import-fields .provider-description { grid-column:auto; }
   .provider-import-footer { align-items:flex-start;flex-direction:column; }

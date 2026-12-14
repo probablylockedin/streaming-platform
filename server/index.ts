@@ -6,7 +6,7 @@ import session from "express-session";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDatabase } from "./db";
-import { getProviderMedia, getYouTubeEmbedInfo, isApprovedLicense, searchMediaProvider, type MediaProvider } from "./mediaProviders";
+import { getProviderMedia, getYouTubeEmbedInfo, isApprovedLicense, MediaProviderError, searchAllMediaProviders, searchMediaProvider, type MediaProvider, type MediaSearchPage } from "./mediaProviders";
 
 declare module "express-session" {
   interface SessionData { userId?: number; csrf?: string }
@@ -146,7 +146,7 @@ const playableTitlePredicate=`((titles.kind='movie' AND titles.source_provider!=
     WHERE ps.series_id=titles.id AND pe.status='published' AND pe.source_provider!=''
       AND pe.rights_verified=1 AND pe.playback_verified=1
   )))`;
-const providerSearchCache=new Map<string,{expires:number;results:Awaited<ReturnType<typeof searchMediaProvider>>}>();
+const providerSearchCache=new Map<string,{expires:number;result:MediaSearchPage}>();
 
 app.get("/api/health",(_req,res)=>{
   const dbOk=db.prepare("PRAGMA quick_check").get() as {quick_check:string};
@@ -442,23 +442,28 @@ app.get("/api/admin/members",requireAdmin,(req,res)=>{
 });
 app.get("/api/admin/providers/search",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
   const provider=req.query.provider,query=typeof req.query.q==="string"?req.query.q.trim():"";
-  if(provider!=="archive"&&provider!=="commons")return res.status(400).json({ok:false,error:"Choose Internet Archive or Wikimedia Commons.",code:"VALIDATION"});
+  const page=Number(req.query.page??1);
+  if(provider!=="archive"&&provider!=="commons"&&provider!=="all")return res.status(400).json({ok:false,error:"Choose Internet Archive, Wikimedia Commons, or all sources.",code:"VALIDATION"});
   if(query.length<2||query.length>100)return res.status(400).json({ok:false,error:"Search terms must be 2–100 characters.",code:"VALIDATION"});
-  const key=`${provider}:${query.toLowerCase()}`,cached=providerSearchCache.get(key);
-  if(cached&&cached.expires>Date.now())return res.json({ok:true,results:cached.results,cached:true});
+  if(!Number.isInteger(page)||page<1||page>1000)return res.status(400).json({ok:false,error:"Page must be between 1 and 1000.",code:"VALIDATION"});
+  const refresh=req.query.refresh==="1";
+  const key=`${provider}:${query.toLowerCase()}:${page}`,cached=providerSearchCache.get(key);
+  if(!refresh&&cached&&cached.expires>Date.now())return res.json({ok:true,...cached.result,cached:true});
   try{
-    const results=await searchMediaProvider(provider as MediaProvider,query,8);
+    const result=provider==="all"
+      ?await searchAllMediaProviders(query,{limit:8,page})
+      :await searchMediaProvider(provider as MediaProvider,query,{limit:8,page});
     if(providerSearchCache.size>=100)providerSearchCache.delete(providerSearchCache.keys().next().value as string);
-    providerSearchCache.set(key,{expires:Date.now()+5*60*1000,results});
-    res.json({ok:true,results,cached:false});
+    providerSearchCache.set(key,{expires:Date.now()+5*60*1000,result});
+    res.json({ok:true,...result,cached:false});
   }catch(error){providerFailure(res,next,error)}
 });
-app.post("/api/admin/providers/import",requireAdmin,async(req:AuthRequest,res,next)=>{
+app.post("/api/admin/providers/import",requireAdmin,rateLimit(12,60*1000),async(req:AuthRequest,res,next)=>{
   const provider=req.body.provider,sourceId=text(req.body,"sourceId",100,1),kind=req.body.kind;
   if((provider!=="archive"&&provider!=="commons")||!sourceId||!["movie","episode"].includes(String(kind)))
     return res.status(400).json({ok:false,error:"Provider, source ID, and content type are required.",code:"VALIDATION"});
-  if(req.body.rightsConfirmed!==true||req.body.playbackConfirmed!==true)
-    return res.status(400).json({ok:false,error:"Review the license and preview playback before importing.",code:"REVIEW_REQUIRED"});
+  if(req.body.rightsConfirmed!==true||req.body.playbackConfirmed!==true||req.body.completenessConfirmed!==true)
+    return res.status(400).json({ok:false,error:"Review the item license, confirm it is a complete work, and preview playback before importing.",code:"REVIEW_REQUIRED"});
   try{
     const candidate=await getProviderMedia(provider as MediaProvider,sourceId);
     if(!candidate)return res.status(404).json({ok:false,error:"This provider item has no supported public video file.",code:"NOT_PLAYABLE"});
@@ -467,18 +472,22 @@ app.post("/api/admin/providers/import",requireAdmin,async(req:AuthRequest,res,ne
     const duplicate=db.prepare(`SELECT 1 FROM titles WHERE source_provider=? AND source_id=?
       UNION ALL SELECT 1 FROM episodes WHERE source_provider=? AND source_id=? LIMIT 1`).get(provider,sourceId,provider,sourceId);
     if(duplicate)return res.status(409).json({ok:false,error:"This source item is already in the library.",code:"CONFLICT"});
+    const posterUrl=text(req.body,"posterUrl",500,1)??candidate.posterUrl;
+    if(req.body.artworkConfirmed!==true||posterUrl!==candidate.posterUrl)
+      return res.status(400).json({ok:false,error:"Review and confirm the provider artwork before importing.",code:"ARTWORK_REVIEW_REQUIRED"});
     const sourceValues=[provider,sourceId,candidate.sourceUrl,candidate.licenseName,candidate.licenseUrl,candidate.attribution];
     if(kind==="movie"){
       const name=text(req.body,"name",100,1)??candidate.title,genre=text(req.body,"genre",50,1),description=text(req.body,"description",1200,1)??candidate.description;
-      const year=Number(req.body.year??candidate.year),posterUrl=text(req.body,"posterUrl",500,1)??candidate.posterUrl;
+      const year=Number(req.body.year??candidate.year);
+      const duration=text(req.body,"duration",30,0)??candidate.duration;
       if(!genre||!description||!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2||!validUrl(posterUrl))
         return res.status(400).json({ok:false,error:"Add a valid genre, description, year, and artwork URL before importing.",code:"VALIDATION"});
       const create=db.transaction(()=>{
         const result=db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,
           video_url,featured,status,source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,
           rights_verified,playback_verified,metadata_refreshed_at)
-          VALUES(?,?,'movie',?,?, 'Unrated','',?,?,? ,?,0,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP)`)
-          .run(uniqueSlug(name),name,year,genre,description,posterUrl,posterUrl,candidate.playbackUrl,...sourceValues.slice(0,2),sourceValues[2],candidate.playbackType,...sourceValues.slice(3));
+          VALUES(?,?,'movie',?,?, 'Unrated',?,?,?,? ,?,0,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP)`)
+          .run(uniqueSlug(name),name,year,genre,duration,description,posterUrl,posterUrl,candidate.playbackUrl,...sourceValues.slice(0,2),sourceValues[2],candidate.playbackType,...sourceValues.slice(3));
         return Number(result.lastInsertRowid);
       });
       const titleId=create();
@@ -487,49 +496,67 @@ app.post("/api/admin/providers/import",requireAdmin,async(req:AuthRequest,res,ne
     const seasonId=Number(req.body.seasonId),episodeNumber=Number(req.body.episodeNumber);
     const season=db.prepare("SELECT id FROM seasons WHERE id=?").get(seasonId);
     const episodeTitle=text(req.body,"name",100,1)??candidate.title,description=text(req.body,"description",1200,0)??candidate.description;
+    const runtime=text(req.body,"duration",30,0)??candidate.duration;
     if(!season||!Number.isInteger(episodeNumber)||episodeNumber<1)
       return res.status(400).json({ok:false,error:"Choose a series season and positive episode number.",code:"VALIDATION"});
-    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,playback_url,status,source_provider,
+    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,runtime,thumbnail_url,playback_url,status,source_provider,
       source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,metadata_refreshed_at)
-      VALUES(?,?,?,?,?,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP)`)
-      .run(seasonId,episodeNumber,episodeTitle,description,candidate.playbackUrl,...sourceValues.slice(0,3),candidate.playbackType,...sourceValues.slice(3));
+      VALUES(?,?,?,?,?,?,?,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP)`)
+      .run(seasonId,episodeNumber,episodeTitle,description,runtime,posterUrl,candidate.playbackUrl,...sourceValues.slice(0,3),candidate.playbackType,...sourceValues.slice(3));
     res.status(201).json({ok:true,kind:"episode",id:Number(result.lastInsertRowid),status:"draft"});
   }catch(error){providerFailure(res,next,error)}
 });
-app.post("/api/admin/providers/youtube",requireAdmin,(req,res)=>{
+app.post("/api/admin/providers/youtube/inspect",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
+  const videoId=text(req.body,"videoId",11,11);
+  if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId))
+    return res.status(400).json({ok:false,error:"Enter a valid YouTube video ID.",code:"VALIDATION"});
+  try{
+    const video=await getYouTubeEmbedInfo(videoId);
+    res.json({ok:true,...video});
+  }catch(error){providerFailure(res,next,error)}
+});
+app.post("/api/admin/providers/youtube",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
   const videoId=text(req.body,"videoId",11,11),channel=text(req.body,"channel",120,2),kind=req.body.kind;
   if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId)||!channel||!["movie","episode"].includes(String(kind)))
     return res.status(400).json({ok:false,error:"Enter a valid YouTube video ID, channel, and content type.",code:"VALIDATION"});
-  if(req.body.rightsConfirmed!==true||req.body.embeddingConfirmed!==true||req.body.playbackConfirmed!==true)
-    return res.status(400).json({ok:false,error:"Confirm the official rights-holder channel, enabled embedding, and successful preview.",code:"REVIEW_REQUIRED"});
+  if(req.body.rightsConfirmed!==true||req.body.embeddingConfirmed!==true||req.body.playbackConfirmed!==true||req.body.completenessConfirmed!==true||req.body.artworkConfirmed!==true)
+    return res.status(400).json({ok:false,error:"Confirm the rights-holder channel, enabled embedding, complete work, relevant artwork, and successful preview.",code:"REVIEW_REQUIRED"});
+  let embed:{title:string;channel:string;sourceUrl:string};
+  try{embed=await getYouTubeEmbedInfo(videoId)}
+  catch(error){return providerFailure(res,next,error)}
+  if(channel.trim().toLocaleLowerCase()!==embed.channel.trim().toLocaleLowerCase())
+    return res.status(400).json({ok:false,error:`The video belongs to the YouTube channel "${embed.channel}". Verify this is the rights holder before importing.`,code:"CHANNEL_MISMATCH"});
   const duplicate=db.prepare(`SELECT 1 FROM titles WHERE source_provider='youtube' AND source_id=?
     UNION ALL SELECT 1 FROM episodes WHERE source_provider='youtube' AND source_id=? LIMIT 1`).get(videoId,videoId);
   if(duplicate)return res.status(409).json({ok:false,error:"This YouTube video is already in the library.",code:"CONFLICT"});
-  const sourceUrl=`https://www.youtube.com/watch?v=${videoId}`;
-  const sourceValues=["youtube",videoId,sourceUrl,"YouTube official embed (rights-holder verification required)","https://www.youtube.com/t/terms",channel];
+  const sourceUrl=embed.sourceUrl;
+  const sourceValues=["youtube",videoId,sourceUrl,"YouTube official embed (rights-holder verification required)","https://www.youtube.com/t/terms",embed.channel];
   if(kind==="movie"){
     const name=text(req.body,"name",100,1),genre=text(req.body,"genre",50,1),description=text(req.body,"description",1200,1);
     const year=Number(req.body.year),posterUrl=text(req.body,"posterUrl",500,1)??`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-    if(!name||!genre||!description||!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2||!validUrl(posterUrl))
+    if(!name||!genre||!description||!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2||posterUrl!==`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`)
       return res.status(400).json({ok:false,error:"Add a title, description, valid release year, genre, and artwork URL.",code:"VALIDATION"});
     try{
+      const duration=text(req.body,"duration",30,0)??"";
       const result=db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,
         featured,status,source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,
         rights_verified,playback_verified,metadata_refreshed_at,youtube_video_id)
-        VALUES(?,?,'movie',?,?, 'Unrated','',?,?,?,0,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP,?)`)
-        .run(uniqueSlug(name),name,year,genre,description,posterUrl,posterUrl,...sourceValues.slice(0,3),"youtube",...sourceValues.slice(3),videoId);
+        VALUES(?,?,'movie',?,?, 'Unrated',?,?,?, ?,0,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP,?)`)
+        .run(uniqueSlug(name),name,year,genre,duration,description,posterUrl,posterUrl,...sourceValues.slice(0,3),"youtube",...sourceValues.slice(3),videoId);
       return res.status(201).json({ok:true,kind:"movie",id:Number(result.lastInsertRowid),status:"draft"});
     }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This YouTube video is already in the library.",code:"CONFLICT"});throw error}
   }
   const seasonId=Number(req.body.seasonId),episodeNumber=Number(req.body.episodeNumber);
   const name=text(req.body,"name",100,1),description=text(req.body,"description",1200,0)??"";
+  const posterUrl=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
   if(!db.prepare("SELECT id FROM seasons WHERE id=?").get(seasonId)||!Number.isInteger(episodeNumber)||episodeNumber<1||!name)
     return res.status(400).json({ok:false,error:"Choose a season and enter a title and positive episode number.",code:"VALIDATION"});
   try{
-    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,status,source_provider,source_id,
+    const runtime=text(req.body,"duration",30,0)??"";
+    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,runtime,thumbnail_url,status,source_provider,source_id,
       source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,
-      metadata_refreshed_at,youtube_video_id) VALUES(?,?,?,?,'draft',?,?,?,'youtube',?,?,?,1,1,CURRENT_TIMESTAMP,?)`)
-      .run(seasonId,episodeNumber,name,description,...sourceValues.slice(0,3),...sourceValues.slice(3),videoId);
+      metadata_refreshed_at,youtube_video_id) VALUES(?,?,?,?,?,?,'draft',?,?,?,'youtube',?,?,?,1,1,CURRENT_TIMESTAMP,?)`)
+      .run(seasonId,episodeNumber,name,description,runtime,posterUrl,...sourceValues.slice(0,3),...sourceValues.slice(3),videoId);
     res.status(201).json({ok:true,kind:"episode",id:Number(result.lastInsertRowid),status:"draft"});
   }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This video or episode number is already in the library.",code:"CONFLICT"});throw error}
 });
@@ -618,7 +645,7 @@ app.patch("/api/admin/members/:id",requireAdmin,(req:AuthRequest,res)=>{
 });
 
 function providerFailure(res:Response,next:NextFunction,error:unknown){
-  if(error instanceof TypeError||error instanceof Error&&(error.name==="TimeoutError"||error.message.startsWith("Media provider returned HTTP ")))
+  if(error instanceof MediaProviderError)
     return res.status(502).json({ok:false,error:"The selected media provider is temporarily unavailable. Try again later.",code:"PROVIDER_UNAVAILABLE"});
   next(error);
 }
