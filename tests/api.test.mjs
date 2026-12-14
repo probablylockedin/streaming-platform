@@ -81,7 +81,7 @@ test.after(()=>{fixtureDb?.close();server.kill("SIGTERM")});
 test("health and catalog search",async()=>{
   const health=await request("/api/health");assert.equal(health.status,200);assert.equal(health.body.database,true);
   assert.equal(health.body.databasePathConfigured,true);assert.equal("storage" in health.body,false);
-  const movies=await request("/api/titles?kind=movie&sort=alphabetical");assert.equal(movies.status,200);assert.equal(movies.body.titles.length,3);
+  const movies=await request("/api/titles?kind=movie&sort=alphabetical");assert.equal(movies.status,200);assert.equal(movies.body.titles.length,5);
   fixtureDb.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,status,
     source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,video_url)
     VALUES('test-film-extra','Test Licensed Film Extra','movie',2023,'Documentary','Unrated','','Related test fixture',
@@ -92,8 +92,8 @@ test("health and catalog search",async()=>{
   assert.deepEqual((await request("/api/genres")).body.genres,["Anime","Documentary"]);
   const animeCatalog=await request("/api/titles?genre=Anime&sort=alphabetical");
   assert.equal(animeCatalog.status,200);
-  assert.equal(animeCatalog.body.total,2);
-  assert.deepEqual(animeCatalog.body.titles.map(title=>title.slug),["kobu-tori-jiisan-1929","namakura-gatana-1917"]);
+  assert.equal(animeCatalog.body.total,4);
+  assert.deepEqual(animeCatalog.body.titles.map(title=>title.slug),["kobu-tori-jiisan-1929","my-big-emergency-1936","namakura-gatana-1917","old-man-goichi-1931"]);
   assert.ok(animeCatalog.body.titles.every(title=>title.kind==="movie"&&title.hasPlayback));
   const publicTitle=await request("/api/titles/test-film");
   assert.equal("videoUrl" in publicTitle.body.title,false);
@@ -133,7 +133,9 @@ test("administrator authorization and member data",async()=>{
   const testSeriesId=fixtureDb.prepare("SELECT id FROM titles WHERE slug='test-series'").get().id;
   for (const [slug, expectedUrl] of [
     ["namakura-gatana-1917","https://upload.wikimedia.org/wikipedia/commons/b/bf/Kouichi_Jun%27ichi_-_Namakura_Gatana_%281917%29_-_4-minute_restored_version.webm"],
-    ["kobu-tori-jiisan-1929","https://upload.wikimedia.org/wikipedia/commons/3/32/Kobu-tori_Jiisan_%281929%29.webm"]
+    ["kobu-tori-jiisan-1929","https://upload.wikimedia.org/wikipedia/commons/3/32/Kobu-tori_Jiisan_%281929%29.webm"],
+    ["old-man-goichi-1931","https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8c/Sanae_Yamamoto-_Old_Man_Goichi_%281931%29.ogv/Sanae_Yamamoto-_Old_Man_Goichi_%281931%29.ogv.240p.vp9.webm"],
+    ["my-big-emergency-1936","https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4a/Sanae_Yamamoto-_My_Big_Emergency_%281936%29.ogv/Sanae_Yamamoto-_My_Big_Emergency_%281936%29.ogv.240p.vp9.webm"]
   ]) {
     const catalogTitle=await request("/api/titles/"+slug);
     assert.equal(catalogTitle.status,200);

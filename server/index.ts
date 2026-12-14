@@ -53,6 +53,24 @@ const personalAnime = [
     sourceUrl:"https://commons.wikimedia.org/wiki/File:Kobu-tori_Jiisan_(1929).webm",
     sourceId:"wikimedia-commons:kobu-tori-jiisan-1929",
     attribution:"Chūzō Aoji and Yasuji Murata; digitized file hosted by Wikimedia Commons."
+  },
+  {
+    slug:"old-man-goichi-1931", name:"Old Man Goichi", year:1931, duration:"11m 10s",
+    description:"A charming early Japanese animated short by Sanae Yamamoto, preserved by the National Film Archive of Japan. This surviving version is silent.",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8c/Sanae_Yamamoto-_Old_Man_Goichi_%281931%29.ogv/Sanae_Yamamoto-_Old_Man_Goichi_%281931%29.ogv.240p.vp9.webm",
+    posterUrl:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Sanae_Yamamoto-_Old_Man_Goichi_%281931%29.ogv/330px--Sanae_Yamamoto-_Old_Man_Goichi_%281931%29.ogv.jpg",
+    sourceUrl:"https://commons.wikimedia.org/wiki/File:Sanae_Yamamoto-_Old_Man_Goichi_(1931).ogv",
+    sourceId:"wikimedia-commons:old-man-goichi-1931",
+    attribution:"Sanae Yamamoto; digitized by the National Film Archive of Japan and hosted by Wikimedia Commons."
+  },
+  {
+    slug:"my-big-emergency-1936", name:"My Big Emergency", year:1936, duration:"11m 24s",
+    description:"A lively animated short by Sanae Yamamoto, preserved from the National Film Archive of Japan collection. This surviving version is silent.",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4a/Sanae_Yamamoto-_My_Big_Emergency_%281936%29.ogv/Sanae_Yamamoto-_My_Big_Emergency_%281936%29.ogv.240p.vp9.webm",
+    posterUrl:"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Sanae_Yamamoto-_My_Big_Emergency_%281936%29.ogv/500px-Sanae_Yamamoto-_My_Big_Emergency_%281936%29.ogv.jpg",
+    sourceUrl:"https://commons.wikimedia.org/wiki/File:Sanae_Yamamoto-_My_Big_Emergency_(1936).ogv",
+    sourceId:"wikimedia-commons:my-big-emergency-1936",
+    attribution:"Sanae Yamamoto; digitized by the National Film Archive of Japan and hosted by Wikimedia Commons."
   }
 ];
 for (const item of personalAnime) {
