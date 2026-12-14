@@ -58,7 +58,7 @@ function AppRoutes(){
       <Route path="/movies" element={<Catalog kind="movie" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
-      <Route path="/account" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
+      <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
       <Route path="/login" element={<AuthPage mode="login" setUser={setUser} onToast={setToast}/>}/>
       <Route path="/register" element={<AuthPage mode="register" setUser={setUser} onToast={setToast}/>}/>
       <Route path="/title/:slug/episode/:episodeId" element={<EpisodeDetail onToggle={toggleList}/>}/>
@@ -361,25 +361,73 @@ function ResetPassword({onDone,onToast}:{onDone:()=>void;onToast:(v:string)=>voi
 }
 
 function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
-  const [displayName,setDisplayName]=useState(user.displayName),[avatar,setAvatar]=useState(user.avatar),[email,setEmail]=useState(user.email),[currentPassword,setCurrentPassword]=useState(""),[newPassword,setNewPassword]=useState("");
+  return <main className="account-page">
+    <div className="account-heading"><div><span className="eyebrow">YOUR LUMEN ACCOUNT</span><h1>Account settings</h1><p>Your account, your preferences, all in one place.</p></div><button className="account-signout" onClick={onSignOut}><LogOut size={15}/>Sign out</button></div>
+    <div className="account-layout">
+      <aside className="account-sidebar" aria-label="Account settings navigation">
+        <span className="account-sidebar-label">SETTINGS</span>
+        <NavLink to="overview" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Overview</NavLink>
+        <NavLink to="profile" className={({isActive})=>isActive?"account-tab active":"account-tab"}><UserRound size={16}/>Profile</NavLink>
+        <NavLink to="security" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Shield size={16}/>Security</NavLink>
+        <NavLink to="billing" className={({isActive})=>isActive?"account-tab active":"account-tab"}><CreditCard size={16}/>Billing</NavLink>
+        <NavLink to="membership" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Crown size={16}/>Membership</NavLink>
+      </aside>
+      <section className="account-content">
+        <Routes>
+          <Route index element={<Navigate to="overview" replace/>}/>
+          <Route path="overview" element={<AccountOverview user={user}/>}/>
+          <Route path="profile" element={<AccountProfile user={user} setUser={setUser} onToast={onToast}/>}/>
+          <Route path="security" element={<AccountSecurity onToast={onToast} onSignOut={onSignOut}/>}/>
+          <Route path="billing" element={<AccountBilling/>}/>
+          <Route path="membership" element={<AccountMembership/>}/>
+          <Route path="*" element={<Navigate to="overview" replace/>}/>
+        </Routes>
+      </section>
+    </div>
+  </main>
+}
+function AccountOverview({user}:{user:User}){
+  return <div className="account-panel-stack">
+    <div className="account-panel-heading"><span className="eyebrow">ACCOUNT OVERVIEW</span><h2>Welcome back, {user.displayName}.</h2><p>Here is a quick look at your Lumen account.</p></div>
+    <section className="membership-banner"><div className="membership-emblem"><Crown size={23}/></div><div className="membership-copy"><span className="eyebrow">YOUR MEMBERSHIP</span><h2>Lumen Free</h2><p>You are on the free plan. Explore your membership details and future Premium options.</p></div><span className="plan-status">CURRENT PLAN</span></section>
+    <div className="account-overview-grid">
+      <Link to="/account/profile" className="account-shortcut"><span className="settings-icon"><UserRound size={18}/></span><span><strong>Personal information</strong><small>{user.email}</small></span><ChevronRight size={17}/></Link>
+      <Link to="/account/security" className="account-shortcut"><span className="settings-icon"><Shield size={18}/></span><span><strong>Sign-in & security</strong><small>Manage your password</small></span><ChevronRight size={17}/></Link>
+      <Link to="/account/billing" className="account-shortcut"><span className="settings-icon"><CreditCard size={18}/></span><span><strong>Billing settings</strong><small>Payment details and history</small></span><ChevronRight size={17}/></Link>
+      <Link to="/account/membership" className="account-shortcut"><span className="settings-icon"><Crown size={18}/></span><span><strong>Lumen Premium</strong><small>Explore membership</small></span><ChevronRight size={17}/></Link>
+    </div>
+    <section className="settings-card account-identity"><span className="eyebrow">ACCOUNT DETAILS</span><div className="identity-row"><span className="avatar identity-avatar">{user.avatar==="spark"?"L":user.displayName.charAt(0).toUpperCase()}</span><div><strong>{user.displayName}</strong><small>{user.email}</small></div><span className="plan-status">ACTIVE</span></div></section>
+  </div>
+}
+function AccountProfile({user,setUser,onToast}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void}){
+  const [displayName,setDisplayName]=useState(user.displayName),[avatar,setAvatar]=useState(user.avatar),[email,setEmail]=useState(user.email);
   const saveProfile=async(e:React.FormEvent)=>{e.preventDefault();try{const d=await api<{user:User}>("/api/account/profile",{method:"PATCH",body:JSON.stringify({displayName,avatar})});setUser(d.user);onToast("Profile updated")}catch(error){onToast(error instanceof Error?error.message:"Unable to update profile")}};
   const saveEmail=async(e:React.FormEvent)=>{e.preventDefault();try{const d=await api<{user:User}>("/api/account/email",{method:"PATCH",body:JSON.stringify({email})});setUser(d.user);onToast("Email updated")}catch(error){onToast(error instanceof Error?error.message:"Unable to update email")}};
+  return <div className="account-panel-stack"><div className="account-panel-heading"><span className="eyebrow">PERSONAL DETAILS</span><h2>Profile</h2><p>Update the information associated with your Lumen account.</p></div>
+    <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><UserRound size={17}/></span><div><h2>Display profile</h2><p>Your name and avatar across Lumen.</p></div></div><form onSubmit={saveProfile}><label>Display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required minLength={2}/></label><fieldset><legend>Choose an avatar</legend><div className="avatar-options">{["spark","moon","wave","sun"].map(a=><button type="button" key={a} className={avatar===a?"avatar-choice selected":"avatar-choice"} onClick={()=>setAvatar(a)} aria-label={"Use "+a+" avatar"}><span>{a==="spark"?"L":a==="moon"?"M":a==="wave"?"W":"S"}</span></button>)}</div></fieldset><button className="primary-button">Save profile</button></form></section>
+    <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><Settings size={17}/></span><div><h2>Email address</h2><p>Your email is used to sign in to Lumen.</p></div></div><form onSubmit={saveEmail}><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><button className="secondary-button">Update email</button></form></section>
+  </div>
+}
+function AccountSecurity({onToast,onSignOut}:{onToast:(v:string)=>void;onSignOut:()=>void}){
+  const [currentPassword,setCurrentPassword]=useState(""),[newPassword,setNewPassword]=useState("");
   const savePassword=async(e:React.FormEvent)=>{e.preventDefault();try{await api("/api/account/password",{method:"PATCH",body:JSON.stringify({currentPassword,newPassword})});setCurrentPassword("");setNewPassword("");onToast("Password updated")}catch(error){onToast(error instanceof Error?error.message:"Unable to update password")}};
-  const deleteAccount=async()=>{if(!confirm("Delete your Lumen account and all private data?"))return;await api("/api/account",{method:"DELETE"});onSignOut()};
-  return <main className="account-page">
-    <div className="account-heading"><div><span className="eyebrow">YOUR LUMEN ACCOUNT</span><h1>Account settings</h1><p>Manage your profile, security and membership.</p></div><button className="account-signout" onClick={onSignOut}><LogOut size={15}/>Sign out</button></div>
-    <section className="membership-banner"><div className="membership-emblem"><Crown size={23}/></div><div className="membership-copy"><span className="eyebrow">YOUR MEMBERSHIP</span><h2>Lumen Free</h2><p>You are on the free plan. Premium is being prepared for a future release.</p></div><span className="plan-status">CURRENT PLAN</span></section>
-    <div className="account-section-heading"><div><span className="eyebrow">PERSONAL DETAILS</span><h2>Profile & security</h2></div></div>
-    <div className="account-grid">
-      <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><UserRound size={17}/></span><div><h2>Profile</h2><p>How you appear across Lumen.</p></div></div><form onSubmit={saveProfile}><label>Display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required minLength={2}/></label><fieldset><legend>Avatar</legend><div className="avatar-options">{["spark","moon","wave","sun"].map(a=><button type="button" key={a} className={avatar===a?"avatar-choice selected":"avatar-choice"} onClick={()=>setAvatar(a)} aria-label={"Use "+a+" avatar"}><span>{a==="spark"?"L":a==="moon"?"M":a==="wave"?"W":"S"}</span></button>)}</div></fieldset><button className="primary-button">Save profile</button></form></section>
-      <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><Settings size={17}/></span><div><h2>Email address</h2><p>Update the email used to sign in.</p></div></div><form onSubmit={saveEmail}><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><button className="secondary-button">Update email</button></form></section>
-      <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><Shield size={17}/></span><div><h2>Password & security</h2><p>Keep your account protected.</p></div></div><form onSubmit={savePassword}><label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} required autoComplete="current-password"/></label><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required minLength={8} autoComplete="new-password"/></label><button className="secondary-button">Update password</button></form></section>
-    </div>
-    <div className="account-section-heading billing-heading"><div><span className="eyebrow">PAYMENTS & PLAN</span><h2>Billing settings</h2></div></div>
-    <section className="settings-card billing-card"><div className="billing-summary"><span className="settings-icon"><CreditCard size={18}/></span><div><h2>Billing overview</h2><p>No payment method is attached to this account.</p></div><span className="plan-status free-status">FREE PLAN</span></div><div className="billing-details"><div><span>Current plan</span><strong>Lumen Free</strong></div><div><span>Next payment</span><strong>None scheduled</strong></div><div><span>Payment method</span><strong>Not added</strong></div></div><p className="billing-note">Billing history and payment-method management will appear here when paid memberships launch. Lumen does not currently collect subscription payments.</p></section>
+  const deleteAccount=async()=>{if(!confirm("Delete your Lumen account and all private data? This cannot be undone."))return;try{await api("/api/account",{method:"DELETE"});onSignOut()}catch(error){onToast(error instanceof Error?error.message:"Unable to delete account")}};
+  return <div className="account-panel-stack"><div className="account-panel-heading"><span className="eyebrow">PROTECT YOUR ACCOUNT</span><h2>Security</h2><p>Manage your password and account access.</p></div>
+    <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><Shield size={17}/></span><div><h2>Change password</h2><p>Choose a strong password you do not use elsewhere.</p></div></div><form onSubmit={savePassword}><label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} required autoComplete="current-password"/></label><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required minLength={8} autoComplete="new-password"/></label><p className="form-hint">Use at least 8 characters, including a letter and a number.</p><button className="secondary-button">Update password</button></form></section>
+    <section className="settings-card danger-card"><div><h2>Delete account</h2><p>Permanently remove your account, watchlist, and playback history.</p></div><button className="danger-button" onClick={deleteAccount}><Trash2 size={15}/>Delete account</button></section>
+  </div>
+}
+function AccountBilling(){
+  return <div className="account-panel-stack"><div className="account-panel-heading"><span className="eyebrow">PAYMENTS & INVOICES</span><h2>Billing settings</h2><p>Manage payment information and review subscription charges.</p></div>
+    <section className="settings-card billing-card"><div className="billing-summary"><span className="settings-icon"><CreditCard size={18}/></span><div><h2>Payment methods</h2><p>No payment method is attached to this account.</p></div><span className="plan-status free-status">NOT SET UP</span></div><div className="billing-details"><div><span>Current plan</span><strong>Lumen Free</strong></div><div><span>Next payment</span><strong>None scheduled</strong></div><div><span>Payment method</span><strong>Not added</strong></div></div><p className="billing-note">Lumen does not currently collect subscription payments. Payment methods, invoices, and billing history will become available if paid memberships launch.</p></section>
+    <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><Info size={17}/></span><div><h2>Billing history</h2><p>No invoices or subscription payments exist for this account.</p></div></div><div className="billing-empty">There is nothing to display yet.</div></section>
+  </div>
+}
+function AccountMembership(){
+  return <div className="account-panel-stack"><div className="account-panel-heading"><span className="eyebrow">YOUR LUMEN PLAN</span><h2>Membership</h2><p>See your current plan and what is on the horizon.</p></div>
+    <section className="membership-banner"><div className="membership-emblem"><Crown size={23}/></div><div className="membership-copy"><span className="eyebrow">CURRENT MEMBERSHIP</span><h2>Lumen Free</h2><p>Your account is active. There is no subscription charge.</p></div><span className="plan-status">ACTIVE</span></section>
     <section className="premium-card"><div className="premium-content"><span className="premium-kicker"><Crown size={14}/>THE NEXT LEVEL OF LUMEN</span><h2>Make room for more.</h2><p>We are shaping Lumen Premium with an elevated viewing experience and more ways to enjoy your library. Premium is not available to purchase yet.</p><div className="premium-benefits"><span><Check size={14}/>An enhanced viewing experience</span><span><Check size={14}/>More ways to personalize your library</span><span><Check size={14}/>A membership built around movie lovers</span></div></div><div className="premium-action"><span>COMING SOON</span><button type="button" disabled aria-disabled="true">Premium coming soon</button><small>No charge. No commitment.</small></div></section>
-    <section className="settings-card danger-card"><div><h2>Delete account</h2><p>Permanently remove your account, list, and playback history.</p></div><button className="danger-button" onClick={deleteAccount}><Trash2 size={15}/>Delete account</button></section>
-  </main>
+  </div>
 }
 function Studio({onToast,onUpdated}:{onToast:(v:string)=>void;onUpdated:()=>Promise<void>}){
   const [titles,setTitles]=useState<Title[]>([]),[counts,setCounts]=useState<Record<string,number>>({}),[members,setMembers]=useState<Record<string,unknown>[]>([]),[tab,setTab]=useState<"library"|"members"|"series"|"providers">("library"),[filter,setFilter]=useState(""),[formOpen,setFormOpen]=useState(false),[editing,setEditing]=useState<Title|null>(null);
