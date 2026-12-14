@@ -137,9 +137,12 @@ function Catalog({kind,titles,onToggle}:{kind:"movie"|"series"|"anime"|"watchlis
         .finally(()=>{if(active)setLoading(false)});
       return()=>{active=false};
     }
-    const apiKind=kind==="anime"?"series":kind;
+    // Anime is a genre collection, not a database content kind: include both
+    // playable anime films and anime series rather than filtering out the films.
+    const apiKind=kind==="anime"?"":kind;
     const apiGenre=kind==="anime"?"Anime":genre;
-    const timer=setTimeout(()=>{api<{titles:Title[];total:number;pages:number}>(`/api/titles?kind=${apiKind}&q=${encodeURIComponent(query)}&genre=${encodeURIComponent(apiGenre)}&sort=${sort}&page=${page}&limit=24`)
+    const kindFilter=apiKind?`&kind=${apiKind}`:"";
+    const timer=setTimeout(()=>{api<{titles:Title[];total:number;pages:number}>(`/api/titles?q=${encodeURIComponent(query)}&genre=${encodeURIComponent(apiGenre)}${kindFilter}&sort=${sort}&page=${page}&limit=24`)
       .then(data=>{if(active){setRows(current=>page===1?data.titles:[...current,...data.titles]);setTotal(data.total);setPages(data.pages)}})
       .catch(loadError=>{if(active){setRows([]);setTotal(0);setPages(1);setError(loadError instanceof Error?loadError.message:"Unable to load the catalog")}})
       .finally(()=>{if(active)setLoading(false)})},250);
