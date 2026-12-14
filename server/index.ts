@@ -75,7 +75,7 @@ const personalAnime = [
   {
     slug:"the-quack-infantry-troop-1940", name:"The Quack Infantry Troop", year:1940, duration:"13m 19s",
     description:"A Japanese sound-era animated short in which a quarrel between ducklings and frogs escalates into a comical war. Preserved by the National Film Archive of Japan.",
-    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/6/60/Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/transcoded/6/60/Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv/Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv.240p.vp9.webm",
     posterUrl:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv/500px-Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv.jpg",
     sourceUrl:"https://commons.wikimedia.org/wiki/File:Mitsuyo_Seo-_The_Quack_Infantry_Troop_(1940).ogv",
     sourceId:"wikimedia-commons:the-quack-infantry-troop-1940",
@@ -84,7 +84,7 @@ const personalAnime = [
   {
     slug:"arichan-the-ant-1941", name:"Arichan the Ant", year:1941, duration:"11m 24s",
     description:"A Japanese sound-era animated short about an ant who finds a violin and returns it to its owner. Preserved by the National Film Archive of Japan.",
-    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/c/c8/Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c8/Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv/Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv.240p.vp9.webm",
     posterUrl:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv/500px-Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv.jpg",
     sourceUrl:"https://commons.wikimedia.org/wiki/File:Mitsuyo_Seo-_Arichan_the_Ant_(1941).ogv",
     sourceId:"wikimedia-commons:arichan-the-ant-1941",
