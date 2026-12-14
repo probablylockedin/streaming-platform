@@ -188,3 +188,46 @@
 .series-controls label { color:#aaa7a1;font-size:10px; }
 
 .series-controls select { height:40px;border-color:rgba(255,255,255,.15);background:#0c0d11;color:#f0ede7;border-radius:5px;padding:0 11px;font-size:11px; }
+/* Focused, guided title creation and official playback setup. */
+.title-form-modal { width:min(760px,100%);padding:27px 30px 0; }
+.title-form-modal .form-modal-head { margin-bottom:22px; }
+.title-form-modal .form-modal-head p { max-width:520px;font-size:12px;line-height:1.6;color:#9298a4;margin-top:7px; }
+.title-form-section { padding:17px 0 20px;border-top:1px solid rgba(255,255,255,.08); }
+.title-form-section h3 { margin:0 0 14px;color:#e8eaf0;font-size:13px;font-weight:700;letter-spacing:.01em; }
+.form-grid { gap:15px 14px; }
+.form-grid label { font-size:11px;gap:7px; }
+.form-grid input,.form-grid select,.form-grid textarea { min-height:40px;padding:10px 12px;font-size:12px;border-radius:6px; }
+.form-grid textarea { min-height:92px; }
+.form-optional { color:#858b98;font-weight:400; }
+.form-guidance { margin:14px 0 0;padding:12px 14px;border:1px solid rgba(215,243,106,.14);border-radius:6px;background:rgba(215,243,106,.045);font-size:11px;line-height:1.6;color:#aeb39d; }
+.form-guidance strong { color:#e1e5cb; }
+.form-error { margin:14px 0 0;padding:12px 14px;border-radius:6px; }
+.artwork-previews { display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start; }
+.artwork-previews>div { min-width:0;display:flex;flex-direction:column;gap:7px;color:#9298a4;font-size:10px; }
+.artwork-previews img { display:block;width:100%;height:112px;object-fit:cover;border-radius:5px;background:#0b0d12;border:1px solid rgba(255,255,255,.09); }
+.artwork-previews>div:first-child img { width:82px;height:116px;object-fit:cover; }
+.title-form-modal .form-footer { position:sticky;bottom:0;background:#11141b;padding:15px 0 18px;margin-top:16px;border-top:1px solid rgba(255,255,255,.08); }
+.title-form-modal .form-footer button { min-width:150px; }
+.official-import { margin-top:20px; }
+.official-import-form { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:20px;border:1px solid rgba(255,255,255,.08);border-radius:7px;background:#101319; }
+.official-import-form>label { display:flex;flex-direction:column;gap:7px;color:#c2c5ce;font-size:11px;font-weight:600;min-width:0; }
+.official-import-form input,.official-import-form select,.official-import-form textarea { width:100%;min-height:40px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:5px;background:#0b0e14;color:#f0f1f4;font-size:12px; }
+.official-import-form .official-video-id,.official-import-form .official-field,.official-import-form .youtube-inspection { grid-column:1/-1; }
+.official-import-form .youtube-inspection { display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:5px;background:#0b0e14;color:#aeb3bf;font-size:11px; }
+.official-import-form .youtube-inspection strong { color:#f0f1f4;flex-basis:100%; }
+.official-import-form .youtube-inspection a { color:var(--lime); }
+.official-import-form>.outline-button { align-self:end;min-height:40px; }
+.official-preview,.official-confirmations { margin-top:15px;padding:18px;border:1px solid rgba(255,255,255,.08);border-radius:7px;background:#101319; }
+.official-preview-head { display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px; }
+.official-preview-head h3 { margin:5px 0 0;font-size:16px; }
+.official-preview iframe { width:100%;aspect-ratio:16/9;border:0;border-radius:5px; }
+.official-confirmations { display:flex;flex-direction:column;gap:13px; }
+.official-confirmations .provider-import-footer { margin-top:3px; }
+@media(max-width:680px) {
+  .title-form-modal { padding:20px 17px 0; }
+  .form-grid,.official-import-form { grid-template-columns:1fr; }
+  .form-wide,.official-import-form .official-video-id,.official-import-form .official-field,.official-import-form .youtube-inspection { grid-column:1; }
+  .artwork-previews { grid-template-columns:90px minmax(0,1fr); }
+  .title-form-modal .form-footer { align-items:stretch;flex-direction:column;gap:12px; }
+  .title-form-modal .form-footer button { width:100%; }
+}

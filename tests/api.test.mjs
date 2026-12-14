@@ -127,45 +127,20 @@ test("administrator authorization and member data",async()=>{
   assert.equal(login.status,200);
   assert.equal(login.body.user.role,"admin");
   const summary=await request("/api/admin/summary");assert.equal(summary.status,200);
-  const providerSearch=await request("/api/admin/providers/search?provider=all&q=film&page=1");
-  assert.equal(providerSearch.status,200);
-  assert.equal(providerSearch.body.results.length,3);
-  assert.equal(providerSearch.body.results.filter(result=>result.provider==="archive").length,2);
-  assert.equal(providerSearch.body.results.filter(result=>result.provider==="commons").length,1);
-  assert.equal(providerSearch.body.hasMore,true);
-  assert.equal((await request("/api/admin/providers/search?provider=all&q=film&page=1")).body.cached,true);
-  const partialSearch=await request("/api/admin/providers/search?provider=all&q=commons-only");
-  assert.equal(partialSearch.status,200);
-  assert.deepEqual(partialSearch.body.warnings,["Internet Archive is temporarily unavailable."]);
-  assert.equal(partialSearch.body.results.length,1);
-  const unavailableSearch=await request("/api/admin/providers/search?provider=all&q=offline");
-  assert.equal(unavailableSearch.status,502);
-  assert.equal(unavailableSearch.body.code,"PROVIDER_UNAVAILABLE");
-  assert.equal((await request("/api/admin/providers/search?provider=unknown&q=test")).status,400);
-  assert.equal((await request("/api/admin/providers/search?provider=all&q=test&page=0")).status,400);
+  assert.equal((await request("/api/discovery")).status,404);
+  const savedDraft=await request("/api/admin/titles",{method:"POST",body:JSON.stringify({name:"Persistent Anime Draft",kind:"series",year:2024,genre:"Anime",rating:"TV-14",duration:"",description:"Draft persistence test.",posterUrl:"/poster.svg",backdropUrl:"/backdrop.svg",trailerUrl:"",videoUrl:"",featured:false,status:"draft"})});
+  assert.equal(savedDraft.status,201);
+  const libraryAfterSave=await request("/api/admin/titles");
+  assert.equal(libraryAfterSave.status,200);
+  assert.equal(libraryAfterSave.body.titles.find(title=>title.id===savedDraft.body.title.id)?.status,"draft");
+  assert.equal((await request("/api/admin/titles/"+savedDraft.body.title.id,{method:"DELETE"})).status,204);
+  assert.equal((await request("/api/admin/providers/search?provider=all&q=film&page=1")).status,404);
+  assert.equal((await request("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:"archive",sourceId:"test",kind:"movie"})})).status,404);
   assert.equal((await request("/api/admin/titles",{method:"POST",body:JSON.stringify({name:"Unverified",kind:"movie",year:2024,genre:"Drama",rating:"Unrated",duration:"",description:"Unverified item",posterUrl:"/poster.svg",backdropUrl:"/backdrop.svg",trailerUrl:"",videoUrl:"",featured:false,status:"published"})})).status,400);
-  assert.equal((await request("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:"archive",sourceId:"test",kind:"movie",rightsConfirmed:true,playbackConfirmed:true})})).status,400);
   const season=await request("/api/admin/titles/2/seasons",{method:"POST",body:JSON.stringify({seasonNumber:1,title:"Season One",artworkUrl:"/art/season.svg"})});
   assert.equal(season.status,201);
   const seasonId=season.body.season.id;
-  const archiveImport=await request("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:"archive",sourceId:"fixture-film",kind:"movie",
-    name:"Fixture Film",genre:"Documentary",year:1940,duration:"1h 32m",description:"A complete licensed documentary.",
-    posterUrl:"https://archive.org/services/img/fixture-film",rightsConfirmed:true,playbackConfirmed:true,
-    completenessConfirmed:true,artworkConfirmed:true})});
-  assert.equal(archiveImport.status,201);
-  const importedArchive={...fixtureDb.prepare("SELECT name,duration,status,rights_verified,playback_verified,video_url FROM titles WHERE id=?").get(archiveImport.body.id)};
-  assert.deepEqual(importedArchive,{name:"Fixture Film",duration:"1h 32m",status:"draft",rights_verified:1,playback_verified:1,video_url:"https://archive.org/download/fixture-film/film.mp4"});
-  assert.equal((await request(`/api/titles/${fixtureDb.prepare("SELECT slug FROM titles WHERE id=?").get(archiveImport.body.id).slug}`)).status,404);
   const seriesSeason=seasonId;
-  const commonsEpisode=await request("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:"commons",sourceId:"42",kind:"episode",
-    seasonId:seriesSeason,episodeNumber:4,name:"Commons Film",description:"A complete short film.",
-    posterUrl:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Commons_Film.webm/480px-Commons_Film.webm.jpg",
-    rightsConfirmed:true,playbackConfirmed:true,completenessConfirmed:true,artworkConfirmed:true})});
-  assert.equal(commonsEpisode.status,201);
-  const importedCommonsEpisode=fixtureDb.prepare("SELECT thumbnail_url,status,playback_url FROM episodes WHERE id=?").get(commonsEpisode.body.id);
-  assert.equal(importedCommonsEpisode.status,"draft");
-  assert.equal(importedCommonsEpisode.thumbnail_url,"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Commons_Film.webm/480px-Commons_Film.webm.jpg");
-  assert.equal(importedCommonsEpisode.playback_url,"https://upload.wikimedia.org/wikipedia/commons/a/a0/Commons_Film.webm");
   assert.equal((await request("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId:"invalid"})})).status,400);
   const inspectedYoutube=await request("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk"})});
   assert.deepEqual({title:inspectedYoutube.body.title,channel:inspectedYoutube.body.channel},{title:"Official Fixture Film",channel:"Fixture Rights Holder"});
