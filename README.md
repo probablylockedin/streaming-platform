@@ -1,6 +1,6 @@
 # Lumen
 
-A cinematic streaming-platform MVP for content you own or are licensed to distribute. It includes a responsive catalog, member accounts and profiles, saved titles, a SQLite-backed API, and an admin Studio for managing movies and series.
+A cinematic streaming-platform application for content you own or are licensed to distribute. It includes route-based discovery, members and profiles, watchlists, playback progress, seasons and episodes, and a relational admin Studio.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ A cinematic streaming-platform MVP for content you own or are licensed to distri
 4. Start the frontend and API: `npm run dev`
 5. Open the Vite URL printed in the terminal (usually `http://localhost:5173`). Sign in with the admin credentials to open **Studio**.
 
-The SQLite database and sessions are created in `.data/lumen.sqlite`. The first run seeds an example catalog. New member registrations and changes from Studio persist between restarts.
+SQLite data is created in `.data/lumen.sqlite` locally. Render configuration declares a persistent `/var/data` disk and requires `DATABASE_FILE=/var/data/lumen.sqlite`. Local development uses ephemeral storage unless `DATABASE_FILE` points to a durable volume.
 
 ## What’s included
 

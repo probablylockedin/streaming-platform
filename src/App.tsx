@@ -1,444 +1,229 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowRight, ArrowUpRight, BadgeCheck, Bookmark, Check, ChevronDown, ChevronLeft,
-  ChevronRight, Clapperboard, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Sparkles,
-  Trash2, Tv, UserRound, X,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, X } from "lucide-react";
 
-type User = { id: number; name: string; email: string; role: "member" | "admin"; displayName: string; avatar: string };
-type Title = {
-  id: number; slug: string; name: string; kind: "movie" | "series"; year: number; genre: string; rating: string;
-  duration: string; description: string; posterUrl: string; backdropUrl: string; videoUrl: string;
-  featured: boolean; inWatchlist?: boolean;
-};
-type TitleForm = Omit<Title, "id" | "slug" | "inWatchlist">;
-type View = "home" | "movies" | "series" | "watchlist" | "admin";
+type User={id:number;name:string;email:string;role:"member"|"admin";displayName:string;avatar:string;disabled:number};
+type Title={id:number;slug:string;name:string;kind:"movie"|"series";year:number;genre:string;rating:string;duration:string;description:string;posterUrl:string;backdropUrl:string;trailerUrl:string;videoUrl:string;featured:boolean;status:"draft"|"published";inWatchlist?:boolean};
+type Season={id:number;seasonNumber:number;title:string;description:string;artworkUrl:string;releaseYear:number|null};
+type Episode={id:number;episodeNumber:number;title:string;description:string;runtime:string;thumbnailUrl:string;playbackUrl:string;status:"draft"|"published";releaseDate:string|null};
 
-const emptyForm: TitleForm = {
-  name: "", kind: "movie", year: new Date().getFullYear(), genre: "", rating: "PG-13", duration: "",
-  description: "", posterUrl: "", backdropUrl: "", videoUrl: "", featured: false,
-};
+async function api<T>(url:string,init?:RequestInit):Promise<T>{
+  const response=await fetch(url,{...init,headers:{"Content-Type":"application/json",...init?.headers},credentials:"same-origin"});
+  if(!response.ok){const body=await response.json().catch(()=>({error:"Something went wrong."}));throw new Error(body.error??"Something went wrong.");}
+  return response.status===204?undefined as T:response.json();
+}
+function useLoadUser(){const [user,setUser]=useState<User|null>(null);useEffect(()=>{api<{user:User|null}>("/api/me").then(d=>setUser(d.user)).catch(()=>setUser(null));},[]);return [user,setUser] as const;}
 
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-    credentials: "same-origin",
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.error ?? "Something went wrong.");
-  }
-  return response.status === 204 ? undefined as T : response.json();
+export default function App(){return <BrowserRouter><AppRoutes/></BrowserRouter>}
+function AppRoutes(){
+  const [user,setUser]=useLoadUser(),[titles,setTitles]=useState<Title[]>([]),[toast,setToast]=useState(""),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState<"login"|"register">("login"),[mobile,setMobile]=useState(false);
+  const loadTitles=async()=>{const data=await api<{titles:Title[]}>("/api/titles?limit=100");setTitles(data.titles)};
+  useEffect(()=>{void loadTitles()},[]);
+  useEffect(()=>{if(toast){const t=setTimeout(()=>setToast(""),3500);return()=>clearTimeout(t)}},[toast]);
+  const toggleList=async(title:Title)=>{
+    if(!user){setAuthOpen(true);return}
+    try{await api(`/api/watchlist/${title.id}`,{method:title.inWatchlist?"DELETE":"POST"});setTitles(v=>v.map(t=>t.id===title.id?{...t,inWatchlist:!t.inWatchlist}:t));setToast(title.inWatchlist?"Removed from My List":"Added to My List")}
+    catch(error){setToast(error instanceof Error?error.message:"Unable to update My List")}
+  };
+  const signOut=async()=>{await api("/api/auth/logout",{method:"POST"}).catch(()=>{});setUser(null);setToast("Signed out");window.location.href="/"};
+  return <div className="app-shell">
+    <Header user={user} onAuth={()=>setAuthOpen(true)} onSignOut={signOut} mobile={mobile} setMobile={setMobile}/>
+    <Routes>
+      <Route path="/" element={<Home titles={titles} user={user} onToggle={toggleList} onPlay={()=>{}}/>}/>
+      <Route path="/movies" element={<Catalog kind="movie" titles={titles} onToggle={toggleList}/>}/>
+      <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
+      <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
+      <Route path="/account" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
+      <Route path="/login" element={<AuthPage mode="login" setUser={setUser} onToast={setToast}/>}/>
+      <Route path="/register" element={<AuthPage mode="register" setUser={setUser} onToast={setToast}/>}/>
+      <Route path="/title/:slug" element={<TitleDetail user={user} onToggle={toggleList} onToast={setToast}/>}/>
+      <Route path="/play/:slug" element={user?<PlayerPage/>:<Navigate to="/login"/>}/>
+      <Route path="/studio/*" element={user?.role==="admin"?<Studio onToast={setToast} onUpdated={loadTitles}/>:<Navigate to="/"/>}/>
+      <Route path="*" element={<NotFound/>}/>
+    </Routes>
+    {authOpen&&<AuthModal mode={authMode} setMode={setAuthMode} close={()=>setAuthOpen(false)} setUser={setUser} onToast={setToast}/>}
+    {toast&&<div className="toast"><span className="toast-check"><Check size={14}/></span>{toast}</div>}
+  </div>
 }
 
-export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [titles, setTitles] = useState<Title[]>([]);
-  const [view, setView] = useState<View>("home");
-  const [search, setSearch] = useState("");
-  const [authOpen, setAuthOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [activeTitle, setActiveTitle] = useState<Title | null>(null);
-  const [toast, setToast] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
-
-  const loadTitles = async () => {
-    const data = await api<{ titles: Title[] }>("/api/titles");
-    setTitles(data.titles);
-  };
-  const loadUser = async () => {
-    const data = await api<{ user: User | null }>("/api/me");
-    setUser(data.user);
-  };
-
-  useEffect(() => {
-    Promise.all([loadTitles(), loadUser()]).catch((error: Error) => setToast(error.message));
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(""), 3200);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
-
-  const featured = titles.find((title) => title.featured) ?? titles[0];
-  const visibleTitles = useMemo(() => titles.filter((title) => {
-    if (view === "movies" && title.kind !== "movie") return false;
-    if (view === "series" && title.kind !== "series") return false;
-    if (view === "watchlist" && !title.inWatchlist) return false;
-    return true;
-  }), [titles, view]);
-
-  const handleAuth = async (mode: "login" | "register", fields: { name?: string; email: string; password: string }) => {
-    setBusy(true);
-    try {
-      const data = await api<{ user: User }>(`/api/auth/${mode}`, { method: "POST", body: JSON.stringify(fields) });
-      setUser(data.user);
-      setAuthOpen(false);
-      setToast(mode === "login" ? `Welcome back, ${data.user.displayName}.` : "Your Lumen profile is ready.");
-      await loadTitles();
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Unable to sign in.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const toggleWatchlist = async (title: Title) => {
-    if (!user) {
-      setAuthMode("login");
-      setAuthOpen(true);
-      return;
-    }
-    try {
-      await api(`/api/watchlist/${title.id}`, { method: title.inWatchlist ? "DELETE" : "POST" });
-      setTitles((current) => current.map((item) => item.id === title.id ? { ...item, inWatchlist: !item.inWatchlist } : item));
-      setToast(title.inWatchlist ? "Removed from My List." : "Added to My List.");
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Unable to update My List.");
-    }
-  };
-
-  const signOut = async () => {
-    await api("/api/auth/logout", { method: "POST" });
-    setUser(null);
-    setProfileOpen(false);
-    setToast("You’ve been signed out.");
-  };
-
-  const navigate = (next: View) => {
-    if (next === "watchlist" && !user) {
-      setAuthOpen(true);
-      return;
-    }
-    if (next === "admin" && user?.role !== "admin") return;
-    setView(next);
-    setMobileMenu(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const searchResults = search.trim()
-    ? titles.filter((title) => `${title.name} ${title.genre} ${title.description}`.toLowerCase().includes(search.toLowerCase()))
-    : [];
-
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <button className="brand" onClick={() => navigate("home")} aria-label="Lumen home">
-          <span className="brand-mark"><span /></span><span className="brand-word">lumen</span>
-        </button>
-        <nav className={`main-nav ${mobileMenu ? "mobile-open" : ""}`}>
-          <button className={view === "home" ? "nav-link selected" : "nav-link"} onClick={() => navigate("home")}>Home</button>
-          <button className={view === "movies" ? "nav-link selected" : "nav-link"} onClick={() => navigate("movies")}>Movies</button>
-          <button className={view === "series" ? "nav-link selected" : "nav-link"} onClick={() => navigate("series")}>Series</button>
-          <button className={view === "watchlist" ? "nav-link selected" : "nav-link"} onClick={() => navigate("watchlist")}>My List</button>
-          {user?.role === "admin" && <button className={view === "admin" ? "nav-link selected admin-link" : "nav-link admin-link"} onClick={() => navigate("admin")}><Shield size={14} /> Studio</button>}
-        </nav>
-        <div className="top-actions">
-          <label className="search-box">
-            <Search size={17} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Titles, genres..." aria-label="Search titles" />
-            {search && <button className="icon-button clear-search" onClick={() => setSearch("")} aria-label="Clear search"><X size={14} /></button>}
-          </label>
-          {user ? (
-            <button className="profile-button" onClick={() => setProfileOpen(true)} aria-label="Open profile">
-              <span className="avatar">{user.avatar || user.displayName.charAt(0).toUpperCase()}</span>
-              <ChevronDown size={14} />
-            </button>
-          ) : <button className="sign-in" onClick={() => { setAuthMode("login"); setAuthOpen(true); }}>Sign in</button>}
-          <button className="mobile-toggle icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle menu"><Menu size={20} /></button>
-        </div>
-      </header>
-
-      {search.trim() ? (
-        <main className="search-page">
-          <div className="section-heading"><span className="eyebrow">DISCOVER</span><h1>Search results</h1><p>{searchResults.length} title{searchResults.length === 1 ? "" : "s"} for “{search}”</p></div>
-          <PosterGrid titles={searchResults} onSelect={setActiveTitle} onToggle={toggleWatchlist} />
-          {!searchResults.length && <EmptyState title="No stories found" detail="Try another title, genre, or keyword." />}
-        </main>
-      ) : view === "admin" && user?.role === "admin" ? (
-        <AdminStudio onToast={setToast} onUpdated={loadTitles} />
-      ) : view === "home" ? (
-        <>
-          {featured && <Hero title={featured} onPlay={setActiveTitle} onDetails={setActiveTitle} onAdd={() => toggleWatchlist(featured)} inList={Boolean(featured.inWatchlist)} />}
-          <main className="home-content">
-            <div className="welcome-strip">
-              <div><Sparkles size={16} /><span>Curated for the curious</span></div>
-              <span className="welcome-divider" />
-              <span>Independent stories. Unforgettable worlds.</span>
-            </div>
-            <ContentRow title="Picked for your next night in" subtitle="A few stories we think you’ll love" titles={titles.filter((title) => !title.featured)} onSelect={setActiveTitle} onToggle={toggleWatchlist} />
-            <ContentRow title="Movies" subtitle="Feature films for every mood" titles={titles.filter((title) => title.kind === "movie")} onSelect={setActiveTitle} onToggle={toggleWatchlist} action={() => navigate("movies")} />
-            <ContentRow title="Series to get lost in" subtitle="Your next great long-watch starts here" titles={titles.filter((title) => title.kind === "series")} onSelect={setActiveTitle} onToggle={toggleWatchlist} action={() => navigate("series")} />
-          </main>
-          <Footer />
-        </>
-      ) : (
-        <main className="catalog-page">
-          <div className="catalog-heading">
-            <div><span className="eyebrow">{view === "watchlist" ? "YOUR COLLECTION" : "THE LUMEN LIBRARY"}</span><h1>{view === "movies" ? "Movies" : view === "series" ? "Series" : "My List"}</h1>
-              <p>{view === "watchlist" ? "Saved for whenever you’re ready." : "Find a story that stays with you."}</p></div>
-            <div className="sort-control">Explore <ChevronDown size={15} /></div>
-          </div>
-          <PosterGrid titles={visibleTitles} onSelect={setActiveTitle} onToggle={toggleWatchlist} />
-          {!visibleTitles.length && <EmptyState title={view === "watchlist" ? "Your list is waiting" : "Nothing here just yet"} detail={view === "watchlist" ? "Save a title and it’ll be right here when you need it." : "Check back soon for something new to watch."} />}
-          <Footer />
-        </main>
-      )}
-
-      {activeTitle && <TitleDialog title={activeTitle} user={user} onClose={() => setActiveTitle(null)} onToggle={() => toggleWatchlist(activeTitle)} />}
-      {authOpen && <AuthDialog mode={authMode} busy={busy} onMode={setAuthMode} onClose={() => setAuthOpen(false)} onSubmit={handleAuth} />}
-      {profileOpen && user && <ProfilePanel user={user} onClose={() => setProfileOpen(false)} onSignOut={signOut} onSave={async (displayName) => {
-        try {
-          const data = await api<{ user: User }>("/api/profile", { method: "PATCH", body: JSON.stringify({ displayName }) });
-          setUser(data.user);
-          setToast("Profile updated.");
-        } catch (error) { setToast(error instanceof Error ? error.message : "Unable to update profile."); }
-      }} />}
-      {toast && <div className="toast"><span className="toast-check"><Check size={14} /></span>{toast}</div>}
+function Header({user,onAuth,mobile,setMobile}:{user:User|null;onAuth:()=>void;onSignOut:()=>void;mobile:boolean;setMobile:(v:boolean)=>void}){
+  const [search,setSearch]=useState(""),navigate=useNavigate();
+  const submit=(e:React.FormEvent)=>{e.preventDefault();navigate(search.trim()?`/?q=${encodeURIComponent(search.trim())}`:"/");};
+  return <header className="topbar">
+    <Link className="brand" to="/" aria-label="Lumen home"><span className="brand-mark"><span/></span><span className="brand-word">lumen</span></Link>
+    <nav className={`main-nav ${mobile?"mobile-open":""}`}>
+      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/" end onClick={()=>setMobile(false)}>Home</NavLink>
+      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/movies" onClick={()=>setMobile(false)}>Movies</NavLink>
+      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/series" onClick={()=>setMobile(false)}>Series</NavLink>
+      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/list" onClick={()=>setMobile(false)}>My List</NavLink>
+      {user?.role==="admin"&&<NavLink className={({isActive})=>isActive?"nav-link selected admin-link":"nav-link admin-link"} to="/studio" onClick={()=>setMobile(false)}><Shield size={14}/>Studio</NavLink>}
+    </nav>
+    <div className="top-actions">
+      <form className="search-box" onSubmit={submit}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Titles, genres..." aria-label="Search titles"/>{search&&<button type="button" className="icon-button clear-search" onClick={()=>setSearch("")} aria-label="Clear search"><X size={14}/></button>}</form>
+      {user?<Link className="profile-button" to="/account" aria-label="Open account"><span className="avatar">{user.avatar==="spark"?"L":user.displayName.charAt(0).toUpperCase()}</span><ChevronDown size={14}/></Link>:<button className="sign-in" onClick={onAuth}>Sign in</button>}
+      <button className="mobile-toggle icon-button" onClick={()=>setMobile(!mobile)} aria-label="Toggle menu"><Menu size={20}/></button>
     </div>
-  );
+  </header>
 }
 
-function Hero({ title, onPlay, onDetails, onAdd, inList }: { title: Title; onPlay: (title: Title) => void; onDetails: (title: Title) => void; onAdd: () => void; inList: boolean }) {
-  return (
-    <section className="hero" style={{ backgroundImage: `linear-gradient(90deg, #090b10 1%, rgba(9,11,16,.91) 27%, rgba(9,11,16,.35) 61%, rgba(9,11,16,.08) 100%),linear-gradient(0deg,#090b10 0%,transparent 42%),url("${title.backdropUrl}")` }}>
-      <div className="hero-content">
-        <div className="hero-kicker"><span className="lumen-dot" /> LUMEN ORIGINAL <span className="kicker-line" /></div>
-        <h1>{title.name}</h1>
-        <p className="hero-description">{title.description}</p>
-        <div className="title-meta"><span className="match"><BadgeCheck size={15} /> 98% for you</span><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div>
-        <div className="hero-actions">
-          <button className="primary-button" onClick={() => onPlay(title)}>{title.videoUrl ? <Play size={16} fill="currentColor" /> : <Info size={16} />} {title.videoUrl ? "Watch now" : "Explore title"} <ArrowRight size={16} /></button>
-          <button className="glass-button" onClick={() => onDetails(title)}><Info size={17} /> More info</button>
-          <button className="circle-button" onClick={onAdd} aria-label={inList ? "Remove from list" : "Add to list"}>{inList ? <Check size={19} /> : <Plus size={19} />}</button>
-        </div>
-      </div>
-      <div className="hero-note"><span className="note-line" /><span>YOUR NEXT FAVORITE STORY</span></div>
-      <div className="hero-count">01 <span>/ 04</span></div>
-    </section>
-  );
+function Home({titles,user,onToggle}:{titles:Title[];user:User|null;onToggle:(t:Title)=>void;onPlay:(t:Title)=>void}){
+  const location=useLocation(),params=new URLSearchParams(location.search),query=params.get("q")?.trim().toLowerCase()??"",searchTitles=query?titles.filter(t=>`${t.name} ${t.genre} ${t.description}`.toLowerCase().includes(query)):titles;
+  const [featuredIndex,setFeaturedIndex]=useState(0),[continueTitles,setContinueTitles]=useState<Record<string,unknown>[]>([]);
+  const feature=useMemo(()=>titles.filter(t=>t.featured),[titles]);const hero=feature[featuredIndex%Math.max(feature.length,1)]??titles[0];
+  useEffect(()=>{if(!user){setContinueTitles([]);return}api<{titles:Record<string,unknown>[]}>("/api/progress/continue").then(d=>setContinueTitles(d.titles)).catch(()=>setContinueTitles([]))},[user]);
+  if(!titles.length)return <main className="catalog-page"><SkeletonHero/><EmptyState title="The library is getting ready" detail="Add your first title in Studio."/></main>
+  if(query)return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">DISCOVER</span><h1>Search results</h1><p>{searchTitles.length} title{searchTitles.length===1?"":"s"} for "{params.get("q")}"</p></div></div>{searchTitles.length?<div className="poster-grid">{searchTitles.map(t=><PosterCard key={t.id} title={t} onToggle={onToggle}/>)}</div>:<EmptyState title="No stories found" detail="Try another title, genre, or keyword"/>}</main>
+  return <>
+    {hero&&<Hero title={hero} onToggle={onToggle} onPrevious={()=>setFeaturedIndex(v=>v<=0?feature.length-1:v-1)} onNext={()=>setFeaturedIndex(v=>(v+1)%feature.length)} index={featuredIndex%feature.length}/>}
+    <main className="home-content">
+      {continueTitles.length>0&&<ContentRow title="Continue Watching" subtitle="Pick up where you left off" titles={continueTitles.map(r=>({id:r.title_id as number,slug:r.slug as string,name:r.name as string,kind:r.kind as "movie"|"series",year:0,genre:"",rating:"",duration:"",description:"",posterUrl:r.posterUrl as string,backdropUrl:r.backdropUrl as string,trailerUrl:"",videoUrl:"",featured:false,status:"published"}))} onToggle={onToggle}/>}
+      <ContentRow title="Recently added" subtitle="Fresh stories in the Lumen library" titles={[...titles].sort((a,b)=>b.year-a.year).slice(0,12)} onToggle={onToggle}/>
+      <ContentRow title="Movies" subtitle="Feature films for every mood" titles={titles.filter(t=>t.kind==="movie").slice(0,12)} onToggle={onToggle} more="/movies"/>
+      <ContentRow title="Series" subtitle="New worlds to settle into" titles={titles.filter(t=>t.kind==="series").slice(0,12)} onToggle={onToggle} more="/series"/>
+    </main><Footer/>
+  </>
+}
+function Hero({title,onToggle,onPrevious,onNext,index}:{title:Title;onToggle:(t:Title)=>void;onPrevious:()=>void;onNext:()=>void;index:number}){
+  const navigate=useNavigate();
+  return <section className="hero" style={{backgroundImage:`linear-gradient(90deg,#090b10 1%,rgba(9,11,16,.91) 27%,rgba(9,11,16,.35) 61%,rgba(9,11,16,.08) 100%),linear-gradient(0deg,#090b10 0%,transparent 42%),url("${title.backdropUrl}")`}}>
+    <div className="hero-content"><div className="hero-kicker"><span className="lumen-dot"/>LUMEN {title.status==="draft"?"":"ORIGINAL"}<span className="kicker-line"/></div><h1>{title.name}</h1><p className="hero-description">{title.description}</p><div className="title-meta"><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div><div className="hero-actions"><button className="primary-button" onClick={()=>navigate(title.videoUrl||title.kind==="series"?`/title/${title.slug}`:`/title/${title.slug}`)}><Play size={16} fill="currentColor"/>Explore title<ArrowRight size={16}/></button><button className="glass-button" onClick={()=>navigate(`/title/${title.slug}`)}><Info size={17}/>More info</button><button className="circle-button" onClick={()=>onToggle(title)} aria-label={title.inWatchlist?"Remove from My List":"Add to My List"}>{title.inWatchlist?<Check size={19}/>:<Plus size={19}/>}</button></div></div>
+    <div className="carousel-controls"><button onClick={onPrevious} aria-label="Previous featured title"><ChevronLeft size={18}/></button><span>{String(index+1).padStart(2,"0")}</span><button onClick={onNext} aria-label="Next featured title"><ChevronRight size={18}/></button></div>
+  </section>
+}
+function ContentRow({title,subtitle,titles,onToggle,more}:{title:string;subtitle:string;titles:Title[];onToggle:(t:Title)=>void;more?:string}){
+  const ref=useRef<HTMLDivElement>(null);if(!titles.length)return null;
+  return <section className="content-row"><div className="row-header"><div><h2>{title}</h2><p>{subtitle}</p></div><div className="row-actions">{more&&<Link className="see-all" to={more}>See all<ArrowUpRight size={14}/></Link>}<button className="row-arrow" onClick={()=>ref.current?.scrollBy({left:-520,behavior:"smooth"})} aria-label={`Scroll ${title} left`}><ChevronLeft size={17}/></button><button className="row-arrow" onClick={()=>ref.current?.scrollBy({left:520,behavior:"smooth"})} aria-label={`Scroll ${title} right`}><ChevronRight size={17}/></button></div></div><div className="poster-row" ref={ref}>{titles.map((t,i)=><PosterCard key={`${t.id}-${i}`} title={t} onToggle={onToggle}/>)}</div></section>
+}
+function PosterCard({title,onToggle}:{title:Title;onToggle:(t:Title)=>void}){
+  return <article className="poster-card"><Link className="poster-art" to={`/title/${title.slug}`} style={{backgroundImage:`linear-gradient(0deg,rgba(5,7,10,.88),transparent 58%),url("${title.posterUrl}")`}} aria-label={`View ${title.name}`}><span className="poster-type">{title.kind==="movie"?<Film size={11}/>:<Tv size={11}/>} {title.kind}</span><span className="poster-info"><span>{title.name}</span><small>{title.year&&`${title.year} · `}{title.genre}</small></span><span className="poster-play"><Play size={17} fill="currentColor"/></span></Link><button className={`poster-save ${title.inWatchlist?"saved":""}`} onClick={()=>onToggle(title)} aria-label={title.inWatchlist?"Remove from My List":"Add to My List"}>{title.inWatchlist?<Check size={15}/>:<Plus size={15}/>}</button></article>
+}
+function Catalog({kind,titles,onToggle}:{kind:"movie"|"series"|"watchlist";titles:Title[];onToggle:(t:Title)=>void}){
+  const [query,setQuery]=useState(""),[genre,setGenre]=useState(""),[sort,setSort]=useState("newest"),[loading,setLoading]=useState(false),[rows,setRows]=useState<Title[]>(titles);
+  useEffect(()=>{if(kind==="watchlist"){setRows(titles);return}setLoading(true);const timer=setTimeout(()=>{api<{titles:Title[]}>(`/api/titles?kind=${kind}&q=${encodeURIComponent(query)}&genre=${encodeURIComponent(genre)}&sort=${sort}&limit=100`).then(d=>setRows(d.titles)).catch(()=>setRows([])).finally(()=>setLoading(false))},250);return()=>clearTimeout(timer)},[kind,query,genre,sort,titles]);
+  const genres=[...new Set(titles.map(t=>t.genre))].sort();
+  return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">{kind==="watchlist"?"YOUR COLLECTION":"THE LUMEN LIBRARY"}</span><h1>{kind==="movie"?"Movies":kind==="series"?"Series":"My List"}</h1><p>{kind==="watchlist"?"Saved for whenever you're ready":"Find a story that stays with you"}</p></div></div>
+    {kind!=="watchlist"&&<div className="catalog-tools"><label className="catalog-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search this library" aria-label="Search catalog"/></label><select value={genre} onChange={e=>setGenre(e.target.value)} aria-label="Filter by genre"><option value="">All genres</option>{genres.map(g=><option key={g}>{g}</option>)}</select><select value={sort} onChange={e=>setSort(e.target.value)} aria-label="Sort titles"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="alphabetical">Alphabetical</option><option value="year">Release year</option></select><span>{rows.length} results</span></div>}
+    {loading ? (
+      <div className="poster-grid">{[1,2,3,4,5,6].map(i=><div className="skeleton-card" key={i}/>)}</div>
+    ) : rows.length ? (
+      <div className="poster-grid">{rows.map(t=><PosterCard key={t.id} title={t} onToggle={onToggle}/>)}</div>
+    ) : (
+      <EmptyState title={kind==="watchlist"?"Your list is waiting":"No stories found"} detail={kind==="watchlist"?"Save a title and it’ll appear here":"Try clearing filters or searching another keyword"}/>
+    )}
+  </main>
 }
 
-function ContentRow({ title, subtitle, titles, onSelect, onToggle, action }: { title: string; subtitle: string; titles: Title[]; onSelect: (title: Title) => void; onToggle: (title: Title) => void; action?: () => void }) {
-  if (!titles.length) return null;
-  return (
-    <section className="content-row">
-      <div className="row-header"><div><h2>{title}</h2><p>{subtitle}</p></div><div className="row-actions">{action && <button className="see-all" onClick={action}>See all <ArrowUpRight size={14} /></button>}<button className="row-arrow" aria-label="Scroll titles left"><ChevronLeft size={17} /></button><button className="row-arrow" aria-label="Scroll titles right"><ChevronRight size={17} /></button></div></div>
-      <div className="poster-row">{titles.map((item, index) => <PosterCard key={item.id} title={item} index={index} onSelect={onSelect} onToggle={onToggle} />)}</div>
-    </section>
-  );
+function TitleDetail({onToggle}:{user:User|null;onToggle:(t:Title)=>void;onToast:(v:string)=>void}){
+  const {slug}=useParams(),navigate=useNavigate(),[title,setTitle]=useState<(Title&{seasons:Season[]})|null>(null),[loading,setLoading]=useState(true),[selectedSeason,setSelectedSeason]=useState<number>(0),[episodes,setEpisodes]=useState<Episode[]>([]);
+  useEffect(()=>{setLoading(true);api<{title:Title&{seasons:Season[]}}>(`/api/titles/${slug}`).then(d=>{setTitle(d.title);if(d.title.seasons?.length)setSelectedSeason(d.title.seasons[0].id)}).catch(()=>setTitle(null)).finally(()=>setLoading(false))},[slug]);
+  useEffect(()=>{if(selectedSeason)api<{episodes:Episode[]}>(`/api/seasons/${selectedSeason}/episodes`).then(d=>setEpisodes(d.episodes)).catch(()=>setEpisodes([]))},[selectedSeason]);
+  if(loading)return <main className="detail-page"><SkeletonHero/></main>;
+  if(!title)return <NotFound/>
+  return <main className="detail-page"><section className="detail-hero" style={{backgroundImage:`linear-gradient(90deg,#090b10 3%,rgba(9,11,16,.84) 43%,rgba(9,11,16,.15)),linear-gradient(0deg,#090b10 0%,transparent 50%),url("${title.backdropUrl}")`}}><div className="detail-copy"><span className="eyebrow">{title.kind==="movie"?"FEATURE FILM":"LUMEN SERIES"}</span><h1>{title.name}</h1><div className="title-meta"><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div><p>{title.description}</p><div className="hero-actions">{title.kind==="movie"&&title.videoUrl?<button className="primary-button" onClick={()=>navigate(`/play/${title.slug}?type=movie&id=${title.id}`)}><Play size={16} fill="currentColor"/>Play</button>:title.trailerUrl?<a className="glass-button" href={title.trailerUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={16}/>Trailer</a>:null}<button className="glass-button" onClick={()=>onToggle(title)}>{title.inWatchlist?<Check size={17}/>:<Plus size={17}/>}My List</button></div></div></section>
+    {title.kind==="series"&&<section className="episode-section"><div className="row-header"><div><h2>Episodes</h2><p>Choose a season and start watching</p></div><select className="season-select" value={selectedSeason} onChange={e=>setSelectedSeason(Number(e.target.value))} aria-label="Choose season">{title.seasons.map(s=><option value={s.id} key={s.id}>{s.title||`Season ${s.seasonNumber}`}</option>)}</select></div>{episodes.length?<div className="episode-list">{episodes.map(ep=><button className="episode-card" key={ep.id} onClick={()=>navigate(`/play/${title.slug}?episode=${ep.id}&season=${selectedSeason}`)}><div className="episode-thumb" style={{backgroundImage:`linear-gradient(0deg,#11141a,transparent),url("${ep.thumbnailUrl||title.backdropUrl}")`}}><span><Play size={14} fill="currentColor"/></span></div><div><span>{ep.episodeNumber}</span><strong>{ep.title}</strong><p>{ep.description||"Episode details coming soon."}</p></div><small>{ep.runtime}</small></button>)}</div>:<EmptyState title="No episodes published" detail="Episodes will appear when they’re published in Studio"/>}</section>}
+  </main>
 }
 
-function PosterCard({ title, index, onSelect, onToggle }: { title: Title; index: number; onSelect: (title: Title) => void; onToggle: (title: Title) => void }) {
-  return (
-    <article className="poster-card" style={{ animationDelay: `${Math.min(index, 6) * 55}ms` }}>
-      <button className="poster-art" onClick={() => onSelect(title)} style={{ backgroundImage: `linear-gradient(0deg,rgba(5,7,10,.88),transparent 58%),url("${title.posterUrl}")` }} aria-label={`View ${title.name}`}>
-        <span className="poster-type">{title.kind === "movie" ? <Film size={11} /> : <Tv size={11} />}{title.kind}</span>
-        <span className="poster-info"><span>{title.name}</span><small>{title.year} <i /> {title.genre}</small></span>
-        <span className="poster-play"><Play size={17} fill="currentColor" /></span>
-      </button>
-      <button className={`poster-save ${title.inWatchlist ? "saved" : ""}`} onClick={() => onToggle(title)} aria-label={title.inWatchlist ? "Remove from list" : "Add to list"}>{title.inWatchlist ? <Check size={15} /> : <Plus size={15} />}</button>
-    </article>
-  );
+function PlayerPage(){
+  const {slug}=useParams(),[search]=useState(()=>new URLSearchParams(window.location.search)),[title,setTitle]=useState<(Title&{seasons:Season[]})|null>(null),[episode,setEpisode]=useState<Episode|null>(null),[error,setError]=useState("");
+  const videoRef=useRef<HTMLVideoElement>(null);
+  useEffect(()=>{api<{title:Title&{seasons:Season[]}}>(`/api/titles/${slug}`).then(setData=>{setTitle(setData.title);const episodeId=Number(search.get("episode"));if(episodeId)for(const season of setData.title.seasons)api<{episodes:Episode[]}>(`/api/seasons/${season.id}/episodes`).then(d=>{const ep=d.episodes.find(e=>e.id===episodeId);if(ep)setEpisode(ep)});}).catch(()=>setError("Title unavailable"))},[slug]);
+  useEffect(()=>{const video=videoRef.current;if(!video)return;const save=()=>{api("/api/progress",{method:"PUT",body:JSON.stringify({titleId:title?.id,episodeId:episode?.id,positionSeconds:video.currentTime,durationSeconds:video.duration||0})}).catch(()=>{})};const timer=setInterval(save,10000);video.addEventListener("pause",save);return()=>{clearInterval(timer);video.removeEventListener("pause",save)}},[title,episode]);
+  const media=episode?.playbackUrl||title?.videoUrl;
+  return <main className="player-page"><Link className="player-back" to={`/title/${slug}`}><ArrowLeft size={17}/>Back to details</Link><div className="player-shell">{media?<video ref={videoRef} controls autoPlay className="native-player" src={media} onLoadedMetadata={async(event)=>{try{const d=await api<{titles:Record<string,unknown>[]}>("/api/progress/continue");const row=d.titles.find(r=>r.title_id===title?.id&&(episode?r.episode_id===episode.id:true));const position=Number(row?.position_seconds||0);if(position>5&&position<event.currentTarget.duration)event.currentTarget.currentTime=position}catch{/* Resume is unavailable until progress exists. */}}} onError={()=>setError("This media could not be played. Check that the URL is valid and supported.")}/>:<div className="player-placeholder"><Clapperboard size={28}/><h2>{error||"Playback is not configured"}</h2><p>{error?"Try another title or check your media URL":"This title needs a licensed playback URL in Studio."}</p></div>}</div></main>
 }
 
-function PosterGrid({ titles, onSelect, onToggle }: { titles: Title[]; onSelect: (title: Title) => void; onToggle: (title: Title) => void }) {
-  return <div className="poster-grid">{titles.map((title, index) => <PosterCard key={title.id} title={title} index={index} onSelect={onSelect} onToggle={onToggle} />)}</div>;
-}
-
-function TitleDialog({ title, user, onClose, onToggle }: { title: Title; user: User | null; onClose: () => void; onToggle: () => void }) {
-  const [playing, setPlaying] = useState(false);
-  return (
-    <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="title-modal">
-        <button className="modal-close" onClick={onClose} aria-label="Close"><X size={19} /></button>
-        {playing && title.videoUrl ? <video className="video-player" controls autoPlay src={title.videoUrl} /> : (
-          <div className="modal-art" style={{ backgroundImage: `linear-gradient(0deg,#11141a 0%,rgba(17,20,26,.1) 68%),url("${title.backdropUrl}")` }}>
-            <span className="modal-film-mark"><Clapperboard size={16} /> LUMEN FILM</span>
-            {title.videoUrl && <button className="modal-play" onClick={() => setPlaying(true)}><Play size={18} fill="currentColor" /> Play title</button>}
-          </div>
-        )}
-        <div className="modal-body">
-          <span className="eyebrow">{title.kind === "movie" ? "FEATURE FILM" : "LUMEN SERIES"}</span>
-          <h2>{title.name}</h2>
-          <div className="title-meta"><span className="match"><BadgeCheck size={15} /> 98% for you</span><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span></div>
-          <p>{title.description}</p>
-          <div className="modal-detail-line"><span>Genre</span><strong>{title.genre}</strong></div>
-          {!title.videoUrl && <p className="playback-note">Playback isn’t configured yet. Add a licensed video URL in Studio to enable streaming.</p>}
-          <div className="modal-buttons">
-            {title.videoUrl && <button className="primary-button" onClick={() => setPlaying(true)}><Play size={16} fill="currentColor" /> Play</button>}
-            <button className="glass-button" onClick={onToggle}>{title.inWatchlist ? <Check size={17} /> : <Plus size={17} />}{title.inWatchlist ? "In My List" : "My List"}</button>
-            {!user && <span className="modal-hint">Sign in to save titles</span>}
-          </div>
-        </div>
-      </div>
+function AuthModal({mode,setMode,close,setUser,onToast}:{mode:"login"|"register";setMode:(v:"login"|"register")=>void;close:()=>void;setUser:(u:User)=>void;onToast:(v:string)=>void}){
+  const [name,setName]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false);
+  const submit=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);try{const d=await api<{user:User}>(`/api/auth/${mode}`,{method:"POST",body:JSON.stringify({name,email,password})});setUser(d.user);close();onToast(mode==="login"?`Welcome back, ${d.user.displayName}`:"Your profile is ready")}catch(error){onToast(error instanceof Error?error.message:"Unable to continue")}finally{setBusy(false)}};
+  return <div className="modal-backdrop auth-backdrop" onMouseDown={e=>e.target===e.currentTarget&&close()}>
+    <div className="auth-modal" role="dialog" aria-modal="true">
+      <button className="modal-close" onClick={close} aria-label="Close"><X size={19}/></button>
+      <div className="auth-logo"><span className="brand-mark"><span/></span></div>
+      <span className="eyebrow">{mode==="login"?"WELCOME BACK":"MAKE YOURSELF AT HOME"}</span>
+      <h2>{mode==="login"?"Stories missed you":"A better kind of watchlist"}</h2>
+      <form onSubmit={submit}>
+        {mode==="register"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2} maxLength={50}/></label>}
+        <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+        <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} maxLength={72}/></label>
+        <button className="primary-button auth-submit" disabled={busy}>{busy?"One moment":mode==="login"?"Sign in":"Create account"}<ArrowRight size={16}/></button>
+      </form>
+      <div className="auth-switch">{mode==="login"?"New to Lumen?":"Already have an account?"}<button onClick={()=>setMode(mode==="login"?"register":"login")}>{mode==="login"?"Create an account":"Sign in"}</button></div>
     </div>
-  );
+  </div>
 }
-
-function AuthDialog({ mode, busy, onMode, onClose, onSubmit }: { mode: "login" | "register"; busy: boolean; onMode: (mode: "login" | "register") => void; onClose: () => void; onSubmit: (mode: "login" | "register", fields: { name?: string; email: string; password: string }) => void }) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  return (
-    <div className="modal-backdrop auth-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="auth-modal">
-        <button className="modal-close" onClick={onClose} aria-label="Close"><X size={19} /></button>
-        <div className="auth-logo"><span className="brand-mark"><span /></span></div>
-        <span className="eyebrow">{mode === "login" ? "WELCOME BACK" : "MAKE YOURSELF AT HOME"}</span>
-        <h2>{mode === "login" ? "Stories missed you." : "A better kind of watchlist."}</h2>
-        <p>{mode === "login" ? "Sign in and pick up right where you left off." : "Create your free profile to save the stories you love."}</p>
-        <form onSubmit={(event) => { event.preventDefault(); onSubmit(mode, { name, email, password }); }}>
-          {mode === "register" && <label>Your name<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Alex Morgan" autoComplete="name" required minLength={2} maxLength={50} /></label>}
-          <label>Email address<input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" type="email" autoComplete="email" required /></label>
-          <label>Password<input value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} maxLength={72} /></label>
-          <button className="primary-button auth-submit" disabled={busy}>{busy ? "One moment..." : mode === "login" ? "Sign in" : "Create account"} <ArrowRight size={16} /></button>
-        </form>
-        <div className="auth-switch">{mode === "login" ? "New to Lumen?" : "Already have an account?"} <button onClick={() => onMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "Create an account" : "Sign in"}</button></div>
-        <div className="auth-terms">By continuing, you agree to our Terms of Service and Privacy Policy.</div>
-      </div>
+function AuthPage({mode,setUser,onToast}:{mode:"login"|"register";setUser:(u:User)=>void;onToast:(v:string)=>void}){
+  const [name,setName]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[reset,setReset]=useState(false),navigate=useNavigate();
+  const submit=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);try{const d=await api<{user:User}>(`/api/auth/${mode}`,{method:"POST",body:JSON.stringify({name,email,password})});setUser(d.user);navigate("/") }catch(error){onToast(error instanceof Error?error.message:"Unable to continue")}finally{setBusy(false)}};
+  if(reset)return <main className="auth-page"><ResetPassword onDone={()=>setReset(false)} onToast={onToast}/></main>
+  return <main className="auth-page">
+    <div className="auth-modal auth-page-card">
+      <span className="eyebrow">{mode==="login"?"WELCOME BACK":"MAKE YOURSELF AT HOME"}</span>
+      <h2>{mode==="login"?"Stories missed you":"Create your profile"}</h2>
+      <form onSubmit={submit}>
+        {mode==="register"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></label>}
+        <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+        <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/></label>
+        <button className="primary-button auth-submit" disabled={busy}>{busy?"One moment":"Continue"}<ArrowRight size={16}/></button>
+      </form>
+      {mode==="login"&&<button className="text-button" onClick={()=>setReset(true)}>Forgot password?</button>}
+      <Link className="auth-switch" to={mode==="login"?"/register":"/login"}>{mode==="login"?"Create an account":"Sign in"}</Link>
     </div>
-  );
+  </main>
+}
+function ResetPassword({onDone,onToast}:{onDone:()=>void;onToast:(v:string)=>void}){
+  const [email,setEmail]=useState(""),[token,setToken]=useState(""),[password,setPassword]=useState(""),[requested,setRequested]=useState(false);
+  const request=async(e:React.FormEvent)=>{e.preventDefault();try{const d=await api<{message:string;prototypeToken?:string}>("/api/auth/password-reset/request",{method:"POST",body:JSON.stringify({email})});if(d.prototypeToken){setToken(d.prototypeToken);setRequested(true)}else onToast(d.message)}catch(error){onToast(error instanceof Error?error.message:"Unable to request reset")}};
+  const confirm=async(e:React.FormEvent)=>{e.preventDefault();try{const d=await api<{message:string}>("/api/auth/password-reset/confirm",{method:"POST",body:JSON.stringify({token,password})});onToast(d.message);onDone()}catch(error){onToast(error instanceof Error?error.message:"Unable to reset password")}};
+  return <div className="auth-modal auth-page-card"><span className="eyebrow">PASSWORD RESET</span><h2>{requested?"Choose a new password":"Reset your password"}</h2>{requested?<form onSubmit={confirm}><label>Prototype reset token<input value={token} onChange={e=>setToken(e.target.value)} required/></label><label>New password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/></label><button className="primary-button auth-submit">Update password</button></form>:<form onSubmit={request}><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><button className="primary-button auth-submit">Request reset</button></form>}<button className="text-button" onClick={onDone}>Back to sign in</button></div>
 }
 
-function ProfilePanel({ user, onClose, onSignOut, onSave }: { user: User; onClose: () => void; onSignOut: () => void; onSave: (name: string) => void }) {
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(user.displayName);
-  return (
-    <div className="modal-backdrop profile-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <aside className="profile-panel">
-        <button className="modal-close" onClick={onClose} aria-label="Close"><X size={19} /></button>
-        <span className="eyebrow">YOUR ACCOUNT</span>
-        <div className="profile-large"><span className="avatar avatar-large">{user.avatar || user.displayName.charAt(0).toUpperCase()}</span><div><h2>{user.displayName}</h2><span>{user.role === "admin" ? "Studio administrator" : "Lumen member"}</span></div></div>
-        <div className="profile-divider" />
-        <div className="profile-email"><span>Email</span><strong>{user.email}</strong></div>
-        {editing ? <form className="profile-edit" onSubmit={(event) => { event.preventDefault(); onSave(name); setEditing(false); }}><label>Display name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} minLength={2} /></label><button className="primary-button">Save changes</button></form> : <button className="panel-action" onClick={() => setEditing(true)}><UserRound size={17} /> Edit profile <ArrowRight size={15} /></button>}
-        {user.role === "admin" && <div className="profile-admin-note"><Shield size={17} /><span>Admin access enabled<br /><small>Manage your library in Studio.</small></span></div>}
-        <button className="signout-button" onClick={onSignOut}><LogOut size={17} /> Sign out</button>
-        <div className="profile-bottom"><Settings size={14} /> Account settings <span>›</span></div>
-      </aside>
-    </div>
-  );
+function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
+  const [displayName,setDisplayName]=useState(user.displayName),[avatar,setAvatar]=useState(user.avatar),[email,setEmail]=useState(user.email),[currentPassword,setCurrentPassword]=useState(""),[newPassword,setNewPassword]=useState("");
+  const saveProfile=async(e:React.FormEvent)=>{e.preventDefault();try{const d=await api<{user:User}>("/api/account/profile",{method:"PATCH",body:JSON.stringify({displayName,avatar})});setUser(d.user);onToast("Profile updated")}catch(error){onToast(error instanceof Error?error.message:"Unable to update profile")}};
+  const saveEmail=async(e:React.FormEvent)=>{e.preventDefault();try{const d=await api<{user:User}>("/api/account/email",{method:"PATCH",body:JSON.stringify({email})});setUser(d.user);onToast("Email updated")}catch(error){onToast(error instanceof Error?error.message:"Unable to update email")}};
+  const savePassword=async(e:React.FormEvent)=>{e.preventDefault();try{await api("/api/account/password",{method:"PATCH",body:JSON.stringify({currentPassword,newPassword})});setCurrentPassword("");setNewPassword("");onToast("Password updated")}catch(error){onToast(error instanceof Error?error.message:"Unable to update password")}};
+  const deleteAccount=async()=>{if(!confirm("Delete your Lumen account and all private data?"))return;await api("/api/account",{method:"DELETE"});onSignOut()};
+  return <main className="account-page"><div className="account-heading"><span className="eyebrow">YOUR ACCOUNT</span><h1>Account settings</h1></div><div className="account-grid"><section className="settings-card"><h2>Profile</h2><form onSubmit={saveProfile}><label>Display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} required minLength={2}/></label>  <fieldset><legend>Avatar</legend><div className="avatar-options">{["spark","moon","wave","sun"].map(a=><button type="button" key={a} className={avatar===a?"avatar-choice selected":"avatar-choice"} onClick={()=>setAvatar(a)} aria-label={`Use ${a} avatar`}><span>{a==="spark"?"L":a==="moon"?"M":a==="wave"?"W":"S"}</span></button>)}</div></fieldset><button className="primary-button">Save profile</button></form></section><section className="settings-card"><h2>Email</h2><form onSubmit={saveEmail}><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><button className="primary-button">Update email</button></form></section><section className="settings-card"><h2>Password</h2><form onSubmit={savePassword}><label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} required/></label><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} required minLength={8}/></label><button className="primary-button">Update password</button></form></section><section className="settings-card danger-card"><h2>Delete account</h2><p>Permanently remove your account, list, and playback history.</p><button className="danger-button" onClick={deleteAccount}><Trash2 size={15}/>Delete account</button></section></div><button className="signout-button" onClick={onSignOut}><LogOut size={16}/>Sign out</button></main>
 }
 
-function AdminStudio({ onToast, onUpdated }: { onToast: (message: string) => void; onUpdated: () => Promise<void> }) {
-  const [adminTitles, setAdminTitles] = useState<Title[]>([]);
-  const [counts, setCounts] = useState({ titles: 0, members: 0, movies: 0, series: 0 });
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Title | null>(null);
-  const [form, setForm] = useState<TitleForm>(emptyForm);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState("");
-
-  const loadAdmin = async () => {
-    try {
-      const [titlesData, summary] = await Promise.all([
-        api<{ titles: Title[] }>("/api/admin/titles"),
-        api<{ counts: typeof counts }>("/api/admin/summary"),
-      ]);
-      setAdminTitles(titlesData.titles);
-      setCounts(summary.counts);
-    } catch (error) {
-      onToast(error instanceof Error ? error.message : "Could not load studio.");
-    } finally { setLoading(false); }
-  };
-  useEffect(() => { void loadAdmin(); }, []);
-  const startCreate = () => { setEditing(null); setForm(emptyForm); setFormOpen(true); };
-  const startEdit = (title: Title) => {
-    setEditing(title);
-    setForm({ name: title.name, kind: title.kind, year: title.year, genre: title.genre, rating: title.rating, duration: title.duration, description: title.description, posterUrl: title.posterUrl, backdropUrl: title.backdropUrl, videoUrl: title.videoUrl, featured: title.featured });
-    setFormOpen(true);
-  };
-  const submitTitle = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      await api(`/api/admin/titles${editing ? `/${editing.id}` : ""}`, {
-        method: editing ? "PUT" : "POST",
-        body: JSON.stringify(form),
-      });
-      await Promise.all([loadAdmin(), onUpdated()]);
-      setFormOpen(false);
-      onToast(editing ? "Title updated." : "Title added to your library.");
-    } catch (error) {
-      onToast(error instanceof Error ? error.message : "Unable to save title.");
-    } finally { setBusy(false); }
-  };
-  const deleteTitle = async (title: Title) => {
-    if (!window.confirm(`Remove “${title.name}” from your library?`)) return;
-    try {
-      await api(`/api/admin/titles/${title.id}`, { method: "DELETE" });
-      await Promise.all([loadAdmin(), onUpdated()]);
-      onToast("Title removed.");
-    } catch (error) { onToast(error instanceof Error ? error.message : "Unable to remove title."); }
-  };
-  const filtered = adminTitles.filter((title) => `${title.name} ${title.genre} ${title.kind}`.toLowerCase().includes(filter.toLowerCase()));
-
-  return (
-    <main className="studio">
-      <div className="studio-top"><div className="studio-breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>Studio</strong></div><div className="studio-live"><span /> ALL SYSTEMS OPERATIONAL</div></div>
-      <div className="studio-heading"><div><span className="eyebrow"><Shield size={13} /> LUMEN STUDIO</span><h1>Good stories start here.</h1><p>Your library, audience, and publishing tools — all in one place.</p></div><button className="primary-button" onClick={startCreate}><Plus size={17} /> Add a title</button></div>
-      <div className="stat-grid">
-        <StatCard label="Total titles" number={counts.titles} icon={<Clapperboard size={18} />} trend="In your library" />
-        <StatCard label="Movies" number={counts.movies} icon={<Film size={18} />} trend="Feature films" />
-        <StatCard label="Series" number={counts.series} icon={<Tv size={18} />} trend="Original series" />
-        <StatCard label="Members" number={counts.members} icon={<UserRound size={18} />} trend="Growing community" />
-      </div>
-      <section className="library-panel">
-        <div className="library-heading"><div><h2>Library</h2><p>Manage titles across your platform.</p></div><button className="outline-button" onClick={startCreate}><Plus size={15} /> New title</button></div>
-        <div className="library-toolbar"><label className="table-search"><Search size={16} /><input placeholder="Find a title..." value={filter} onChange={(event) => setFilter(event.target.value)} /></label><span>{filtered.length} titles</span></div>
-        <div className="table-wrap"><table><thead><tr><th>TITLE</th><th>TYPE</th><th>RELEASE</th><th>GENRE</th><th>STATUS</th><th /></tr></thead><tbody>
-          {filtered.map((title) => <tr key={title.id}><td><div className="table-title"><img src={title.posterUrl} alt="" /><span><strong>{title.name}</strong><small>{title.duration}</small></span></div></td><td><span className="type-chip">{title.kind === "movie" ? "Movie" : "Series"}</span></td><td>{title.year}</td><td>{title.genre}</td><td><span className="published"><span /> Published</span></td><td><div className="row-menu"><button aria-label={`Edit ${title.name}`} onClick={() => startEdit(title)}><Settings size={15} /></button><button aria-label={`Delete ${title.name}`} onClick={() => deleteTitle(title)}><Trash2 size={15} /></button></div></td></tr>)}
-          {!filtered.length && <tr><td colSpan={6} className="table-empty">{loading ? "Loading library..." : "No titles match your search."}</td></tr>}
-        </tbody></table></div>
-        <div className="library-foot"><span>Showing {filtered.length} of {adminTitles.length} titles</span><span><BadgeCheck size={14} /> All changes saved</span></div>
-      </section>
-      <div className="studio-tip"><span className="tip-icon"><Sparkles size={17} /></span><div><strong>Make your next release shine</strong><p>Add artwork in landscape and portrait formats to give every title its own look across Lumen.</p></div><ArrowUpRight size={16} /></div>
-      {formOpen && <TitleFormDialog form={form} editing={Boolean(editing)} busy={busy} onChange={setForm} onClose={() => setFormOpen(false)} onSubmit={submitTitle} />}
-    </main>
-  );
+function Studio({onToast,onUpdated}:{onToast:(v:string)=>void;onUpdated:()=>Promise<void>}){
+  const [titles,setTitles]=useState<Title[]>([]),[counts,setCounts]=useState<Record<string,number>>({}),[members,setMembers]=useState<Record<string,unknown>[]>([]),[tab,setTab]=useState<"library"|"members"|"series">("library"),[filter,setFilter]=useState(""),[formOpen,setFormOpen]=useState(false),[editing,setEditing]=useState<Title|null>(null);
+  const empty:Title={id:0,slug:"",name:"",kind:"movie",year:new Date().getFullYear(),genre:"",rating:"PG-13",duration:"",description:"",posterUrl:"",backdropUrl:"",trailerUrl:"",videoUrl:"",featured:false,status:"published"};
+  const [form,setForm]=useState<Title>(empty);
+  const load=async()=>{try{const [td,sm,mb]=await Promise.all([api<{titles:Title[]}>("/api/admin/titles"),api<{counts:Record<string,number>}>("/api/admin/summary"),api<{members:Record<string,unknown>[]}>(`/api/admin/members?q=${encodeURIComponent(filter)}`)]);setTitles(td.titles);setCounts(sm.counts);setMembers(mb.members)}catch(error){onToast(error instanceof Error?error.message:"Could not load Studio")}};
+  useEffect(()=>{void load()},[]);
+  useEffect(()=>{const timer=setTimeout(()=>{if(tab==="members")void load()},300);return()=>clearTimeout(timer)},[filter]);
+  const open=(title?:Title)=>{setEditing(title??null);setForm(title?{...title}:empty);setFormOpen(true)};
+  const submit=async(e:React.FormEvent)=>{e.preventDefault();try{await api(`/api/admin/titles${editing?`/${editing.id}`:""}`,{method:editing?"PUT":"POST",body:JSON.stringify(form)});setFormOpen(false);await Promise.all([load(),onUpdated()]);onToast(editing?"Title updated":"Title published")}catch(error){onToast(error instanceof Error?error.message:"Unable to save title")}};
+  const remove=async(title:Title)=>{if(!confirm(`Delete "${title.name}"?`))return;try{await api(`/api/admin/titles/${title.id}`,{method:"DELETE"});await Promise.all([load(),onUpdated()]);onToast("Title deleted")}catch(error){onToast(error instanceof Error?error.message:"Unable to delete title")}};
+  const filtered=titles.filter(t=>`${t.name} ${t.genre} ${t.kind}`.toLowerCase().includes(filter.toLowerCase()));
+  return <main className="studio"><div className="studio-heading"><div><span className="eyebrow"><Shield size={13}/>LUMEN STUDIO</span><h1>Good stories start here.</h1><p>Manage the complete Lumen library.</p></div><button className="primary-button" onClick={()=>open()}><Plus size={17}/>Add a title</button></div>
+    <div className="stat-grid">{[
+      ["Total titles",counts.titles],["Movies",counts.movies],["Series",counts.series],["Seasons",counts.seasons],["Episodes",counts.episodes],["Members",counts.members],["Published",counts.published],["Drafts",counts.drafts]
+    ].map(([label,value])=><div className="stat-card" key={String(label)}><span>{label}</span><strong>{Number(value||0).toLocaleString()}</strong></div>)}</div>
+    <div className="studio-tabs"><button className={tab==="library"?"active":""} onClick={()=>setTab("library")}>Library</button><button className={tab==="members"?"active":""} onClick={()=>setTab("members")}>Members</button><button className={tab==="series"?"active":""} onClick={()=>setTab("series")}>Series structure</button></div>
+    {tab==="library"&&<section className="library-panel"><div className="library-toolbar"><label className="table-search"><Search size={16}/><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Find a title"/></label><span>{filtered.length} titles</span></div><div className="table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>Year</th><th>Genre</th><th>Status</th><th/></tr></thead><tbody>{filtered.map(t=><tr key={t.id}><td><div className="table-title"><img src={t.posterUrl} alt=""/><span><strong>{t.name}</strong><small>{t.duration}</small></span></div></td><td>{t.kind}</td><td>{t.year}</td><td>{t.genre}</td><td><span className={t.status==="published"?"published":"draft-status"}>{t.status}</span></td><td><div className="row-menu"><button onClick={()=>open(t)} aria-label={`Edit ${t.name}`}><Settings size={15}/></button>{t.kind==="series"&&<button onClick={()=>setTab("series")} aria-label={`Manage seasons for ${t.name}`}><Clapperboard size={15}/></button>}<button onClick={()=>remove(t)} aria-label={`Delete ${t.name}`}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table></div></section>}
+    {tab==="members"&&<section className="library-panel"><div className="library-toolbar"><label className="table-search"><Search size={16}/><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search members"/></label></div><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Registered</th><th>Status</th><th/></tr></thead><tbody>{members.map((m)=><tr key={String(m.id)}><td>{String(m.displayName||m.name)}</td><td>{String(m.email)}</td><td>{String(m.createdAt).slice(0,10)}</td><td><span className={m.disabled?"draft-status":"published"}>{m.disabled?"Disabled":"Active"}</span></td><td><button className="outline-button" onClick={async()=>{await api(`/api/admin/members/${m.id}`,{method:"PATCH",body:JSON.stringify({disabled:!m.disabled})});await load();onToast(m.disabled?"Member re-enabled":"Member disabled")}}>{m.disabled?"Enable":"Disable"}</button></td></tr>)}</tbody></table></div></section>}
+    {tab==="series"&&<SeriesManager series={titles.filter(t=>t.kind==="series")} onToast={onToast}/>}
+    {formOpen&&<TitleForm title={form} editing={Boolean(editing)} busy={false} setTitle={setForm} close={()=>setFormOpen(false)} submit={submit}/>}
+  </main>
+}
+function TitleForm({title,editing,busy,setTitle,close,submit}:{title:Title;editing:boolean;busy:boolean;setTitle:(v:Title)=>void;close:()=>void;submit:(e:React.FormEvent)=>void}){
+  const update=(key:keyof Title,value:string|number|boolean)=>setTitle({...title,[key]:value});
+  return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&close()}><div className="title-form-modal"><div className="form-modal-head"><div><span className="eyebrow">CONTENT STUDIO</span><h2>{editing?"Edit title":"Add to the library"}</h2></div><button className="modal-close form-close" onClick={close}><X size={19}/></button></div><form onSubmit={submit}><div className="form-grid"><label className="form-wide">Title<input value={title.name} onChange={e=>update("name",e.target.value)} required maxLength={100}/></label><label>Type<select value={title.kind} onChange={e=>update("kind",e.target.value)}><option value="movie">Movie</option><option value="series">Series</option></select></label><label>Release year<input type="number" value={title.year} onChange={e=>update("year",Number(e.target.value))} required/></label><label>Genre<input value={title.genre} onChange={e=>update("genre",e.target.value)} required/></label><label>Rating<select value={title.rating} onChange={e=>update("rating",e.target.value)}>{["G","PG","PG-13","R","TV-Y","TV-PG","TV-14","TV-MA"].map(r=><option key={r}>{r}</option>)}</select></label><label>Runtime<input value={title.duration} onChange={e=>update("duration",e.target.value)} required/></label><label className="form-wide">Description<textarea value={title.description} onChange={e=>update("description",e.target.value)} rows={3} required maxLength={1200}/></label><label className="form-wide">Poster URL<input value={title.posterUrl} onChange={e=>update("posterUrl",e.target.value)} required/></label><label className="form-wide">Backdrop URL<input value={title.backdropUrl} onChange={e=>update("backdropUrl",e.target.value)} required/></label><label className="form-wide">Trailer URL<input value={title.trailerUrl} onChange={e=>update("trailerUrl",e.target.value)} placeholder="https://..."/></label><label className="form-wide">Playback URL<input value={title.videoUrl} onChange={e=>update("videoUrl",e.target.value)} placeholder="Licensed video URL"/></label><label>Status<select value={title.status} onChange={e=>update("status",e.target.value)}><option value="published">Published</option><option value="draft">Draft</option></select></label><label className="featured-check"><input type="checkbox" checked={title.featured} onChange={e=>update("featured",e.target.checked)}/><span><strong>Featured title</strong><small>Include in homepage rotation.</small></span></label></div><div className="form-footer"><span><Shield size={14}/>Only distribute licensed content.</span><button className="primary-button" disabled={busy}>{editing?"Save changes":"Publish title"}<ArrowRight size={16}/></button></div></form></div></div>
+}
+function SeriesManager({series,onToast}:{series:Title[];onToast:(v:string)=>void}){
+  const [selected,setSelected]=useState<number>(0),[seasons,setSeasons]=useState<Season[]>([]),[season,setSeason]=useState<number>(0),[episodes,setEpisodes]=useState<Episode[]>([]);
+  useEffect(()=>{if(!selected&&series[0])setSelected(series[0].id)},[series]);
+  useEffect(()=>{if(selected)api<{seasons:Season[]}>(`/api/admin/titles/${selected}/seasons`).then(d=>setSeasons(d.seasons)).catch(()=>setSeasons([]))},[selected]);
+  useEffect(()=>{if(season)api<{episodes:Episode[]}>(`/api/admin/seasons/${season}/episodes`).then(d=>setEpisodes(d.episodes)).catch(()=>setEpisodes([]))},[season]);
+  const addSeason=async()=>{if(!selected)return;const number=seasons.length+1;try{await api(`/api/admin/titles/${selected}/seasons`,{method:"POST",body:JSON.stringify({seasonNumber:number,title:`Season ${number}`,description:"",artworkUrl:"",releaseYear:new Date().getFullYear()})});onToast("Season created");const d=await api<{seasons:Season[]}>(`/api/admin/titles/${selected}/seasons`);setSeasons(d.seasons)}catch(error){onToast(error instanceof Error?error.message:"Unable to create season")}};
+  const addEpisode=async()=>{if(!season)return;const number=episodes.length+1;try{await api(`/api/admin/seasons/${season}/episodes`,{method:"POST",body:JSON.stringify({episodeNumber:number,title:`Episode ${number}`,description:"",runtime:"",thumbnailUrl:"",playbackUrl:"",status:"published",releaseDate:""})});onToast("Episode created");const d=await api<{episodes:Episode[]}>(`/api/admin/seasons/${season}/episodes`);setEpisodes(d.episodes)}catch(error){onToast(error instanceof Error?error.message:"Unable to create episode")}};
+  return <section className="library-panel series-manager"><div className="library-heading"><div><h2>Seasons and episodes</h2><p>Manage relational series structure.</p></div></div><div className="series-controls"><label>Series<select value={selected} onChange={e=>setSelected(Number(e.target.value))}>{series.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select></label><label>Season<select value={season} onChange={e=>setSeason(Number(e.target.value))}><option value={0}>Select season</option>{seasons.map(s=><option value={s.id} key={s.id}>{s.title||`Season ${s.seasonNumber}`}</option>)}</select></label><button className="outline-button" onClick={addSeason} disabled={!selected}><Plus size={15}/>Season</button><button className="outline-button" onClick={addEpisode} disabled={!season}><Plus size={15}/>Episode</button></div>{season?<div className="episode-table">{episodes.map(ep=><div className="episode-row" key={ep.id}><strong>{ep.episodeNumber}. {ep.title}</strong><span>{ep.runtime||"Runtime unset"}</span><span className={ep.status==="published"?"published":"draft-status"}>{ep.status}</span><button onClick={async()=>{if(confirm(`Delete episode "${ep.title}"?`)){await api(`/api/admin/episodes/${ep.id}`,{method:"DELETE"});setEpisodes(v=>v.filter(x=>x.id!==ep.id));onToast("Episode deleted")}}} aria-label={`Delete ${ep.title}`}><Trash2 size={14}/></button></div>)}{!episodes.length&&<EmptyState title="No episodes" detail="Create the first episode for this season"/>}</div>:<EmptyState title="Choose a season" detail="Select or create a season to manage episodes"/>}</section>
 }
 
-function StatCard({ label, number, icon, trend }: { label: string; number: number; icon: React.ReactNode; trend: string }) {
-  return <div className="stat-card"><div className="stat-top"><span>{label}</span><span className="stat-icon">{icon}</span></div><strong>{number.toLocaleString()}</strong><small>{trend}</small></div>;
-}
-
-function TitleFormDialog({ form, editing, busy, onChange, onClose, onSubmit }: { form: TitleForm; editing: boolean; busy: boolean; onChange: (form: TitleForm) => void; onClose: () => void; onSubmit: (event: React.FormEvent) => void }) {
-  const update = (key: keyof TitleForm, value: string | number | boolean) => onChange({ ...form, [key]: value });
-  return (
-    <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="title-form-modal">
-        <div className="form-modal-head"><div><span className="eyebrow">CONTENT STUDIO</span><h2>{editing ? "Edit title" : "Add to your library"}</h2><p>Everything you need to bring a new story to Lumen.</p></div><button className="modal-close form-close" onClick={onClose}><X size={19} /></button></div>
-        <form onSubmit={onSubmit}>
-          <div className="form-grid">
-            <label className="form-wide">Title name<input value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="e.g. The Midnight Garden" required maxLength={100} /></label>
-            <label>Content type<select value={form.kind} onChange={(event) => update("kind", event.target.value)}><option value="movie">Movie</option><option value="series">Series</option></select></label>
-            <label>Release year<input type="number" value={form.year} onChange={(event) => update("year", Number(event.target.value))} min="1888" max={new Date().getFullYear() + 2} required /></label>
-            <label>Genre<input value={form.genre} onChange={(event) => update("genre", event.target.value)} placeholder="Drama" required maxLength={50} /></label>
-            <label>Rating<select value={form.rating} onChange={(event) => update("rating", event.target.value)}>{["G", "PG", "PG-13", "R", "TV-Y", "TV-PG", "TV-14", "TV-MA"].map((item) => <option key={item}>{item}</option>)}</select></label>
-            <label>Runtime / seasons<input value={form.duration} onChange={(event) => update("duration", event.target.value)} placeholder="1h 48m or 2 Seasons" required maxLength={30} /></label>
-            <label className="form-wide">Short description<textarea value={form.description} onChange={(event) => update("description", event.target.value)} placeholder="A few words to draw them in..." required maxLength={1200} rows={3} /></label>
-            <label className="form-wide">Poster image URL<input value={form.posterUrl} onChange={(event) => update("posterUrl", event.target.value)} placeholder="https://... or /art/poster.svg" required maxLength={500} /></label>
-            <label className="form-wide">Wide backdrop image URL<input value={form.backdropUrl} onChange={(event) => update("backdropUrl", event.target.value)} placeholder="https://... or /art/backdrop.svg" required maxLength={500} /></label>
-            <label className="form-wide">Video URL <span className="optional">(optional — licensed content only)</span><input type="url" value={form.videoUrl} onChange={(event) => update("videoUrl", event.target.value)} placeholder="https://your-cdn.com/video.mp4" /></label>
-            <label className="featured-check form-wide"><input type="checkbox" checked={form.featured} onChange={(event) => update("featured", event.target.checked)} /><span><strong>Feature on the homepage</strong><small>Give this title the hero spotlight.</small></span></label>
-          </div>
-          <div className="form-footer"><span><Shield size={14} /> Only add content you own or are licensed to distribute.</span><button className="primary-button" disabled={busy}>{busy ? "Saving..." : editing ? "Save changes" : "Publish title"} <ArrowRight size={16} /></button></div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-function EmptyState({ title, detail }: { title: string; detail: string }) {
-  return <div className="empty-state"><span className="empty-mark"><Bookmark size={21} /></span><h2>{title}</h2><p>{detail}</p></div>;
-}
-
-function Footer() {
-  return <footer className="footer"><div className="footer-brand"><span className="brand-mark"><span /></span><span>lumen</span></div><span>Stories worth staying up for.</span><div>© 2025 Lumen <span className="footer-separator">·</span> A home for stories, made with care.</div></footer>;
-}
+function SkeletonHero(){return <div className="skeleton-hero"/>}
+function EmptyState({title,detail}:{title:string;detail:string}){return <div className="empty-state"><span className="empty-mark"><Bookmark size={21}/></span><h2>{title}</h2><p>{detail}</p></div>}
+function NotFound(){return <main className="not-found"><span className="eyebrow">404 · LOST STORY</span><h1>This scene isn’t here.</h1><p>The title or page may have moved.</p><Link className="primary-button" to="/">Return home<ArrowRight size={16}/></Link></main>}
+function Footer(){return <footer className="footer"><Link className="footer-brand" to="/"><span className="brand-mark"><span/></span><span>lumen</span></Link><span>Stories worth staying up for.</span><div>© 2026 Lumen</div></footer>}
