@@ -2,6 +2,7 @@ services:
   - type: web
     name: lumen-streaming
     runtime: node
+    # Render dashboard build-command overrides take precedence over this Blueprint value.
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
