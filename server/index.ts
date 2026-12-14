@@ -400,6 +400,38 @@ app.get("/api/admin/members",requireAdmin,(req,res)=>{
       FROM users u LEFT JOIN profiles p ON p.user_id=u.id ORDER BY u.created_at DESC`).all();
   res.json({ok:true,members:rows});
 });
+app.post("/api/admin/providers/direct",requireAdmin,rateLimit(30,60*1000),(req,res)=>{
+  const kind=req.body.kind,playbackType=req.body.playbackType,mediaUrl=text(req.body,"mediaUrl",2000,8);
+  if(!["movie","episode"].includes(String(kind))||!["file","hls"].includes(String(playbackType))||!mediaUrl||!validUrl(mediaUrl,false))
+    return res.status(400).json({ok:false,error:"Enter a valid HTTPS/HTTP MP4 or HLS stream URL and playback type.",code:"VALIDATION"});
+  if(req.body.rightsConfirmed!==true||req.body.playbackConfirmed!==true||req.body.completenessConfirmed!==true)
+    return res.status(400).json({ok:false,error:"Confirm you have permission to use this source, that it plays, and that it is the complete film or episode.",code:"REVIEW_REQUIRED"});
+  const sourceId=crypto.createHash("sha256").update(mediaUrl).digest("hex");
+  const sourceValues=["direct",sourceId,mediaUrl,playbackType,"Personal library source","User-supplied media"];
+  if(kind==="movie"){
+    const name=text(req.body,"name",100,1),genre=text(req.body,"genre",50,1),description=text(req.body,"description",1200,1);
+    const year=Number(req.body.year),posterUrl=text(req.body,"posterUrl",1000,1),backdropUrl=text(req.body,"backdropUrl",1000,1);
+    if(!name||!genre||!description||!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2||!posterUrl||!backdropUrl||!validUrl(posterUrl)||!validUrl(backdropUrl))
+      return res.status(400).json({ok:false,error:"Complete the title, genre, description, year, poster, and backdrop fields.",code:"VALIDATION"});
+    try{
+      const duration=text(req.body,"duration",30,0)??"";
+      const result=db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,video_url,status,source_provider,source_id,source_url,playback_type,license_name,attribution,rights_verified,playback_verified)
+        VALUES(?,?,'movie',?,?,'Unrated',?,?,?,?,?,'draft',?,?,?,?,?,?,1,1)`)
+        .run(uniqueSlug(name),name,year,genre,duration,description,posterUrl,backdropUrl,mediaUrl,...sourceValues);
+      return res.status(201).json({ok:true,kind:"movie",id:Number(result.lastInsertRowid),status:"draft"});
+    }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This stream is already in the library.",code:"CONFLICT"});throw error}
+  }
+  const seasonId=Number(req.body.seasonId),episodeNumber=Number(req.body.episodeNumber),name=text(req.body,"name",100,1);
+  const description=text(req.body,"description",1200,0)??"",runtime=text(req.body,"duration",30,0)??"",thumbnailUrl=text(req.body,"posterUrl",1000,1);
+  if(!db.prepare("SELECT id FROM seasons WHERE id=?").get(seasonId)||!Number.isInteger(episodeNumber)||episodeNumber<1||!name||!thumbnailUrl||!validUrl(thumbnailUrl))
+    return res.status(400).json({ok:false,error:"Choose a season and provide an episode number, title, and thumbnail URL.",code:"VALIDATION"});
+  try{
+    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,runtime,thumbnail_url,playback_url,status,source_provider,source_id,source_url,playback_type,license_name,attribution,rights_verified,playback_verified)
+      VALUES(?,?,?,?,?,?,?,'draft',?,?,?,?,?,?,1,1)`)
+      .run(seasonId,episodeNumber,name,description,runtime,thumbnailUrl,mediaUrl,...sourceValues);
+    return res.status(201).json({ok:true,kind:"episode",id:Number(result.lastInsertRowid),status:"draft"});
+  }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This stream or episode number is already in the library.",code:"CONFLICT"});throw error}
+});
 app.post("/api/admin/providers/youtube/inspect",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
   const videoId=text(req.body,"videoId",11,11);
   if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId))

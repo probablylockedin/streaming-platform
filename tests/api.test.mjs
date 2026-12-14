@@ -160,6 +160,25 @@ test("administrator authorization and member data",async()=>{
   assert.equal(youtubeEpisode.status,201);
   assert.deepEqual({...fixtureDb.prepare("SELECT runtime,status,thumbnail_url FROM episodes WHERE id=?").get(youtubeEpisode.body.id)},
     {runtime:"22m",status:"draft",thumbnail_url:"https://i.ytimg.com/vi/zyxwvutsrqp/hqdefault.jpg"});
+  const directStream=await request("/api/admin/providers/direct",{method:"POST",body:JSON.stringify({kind:"movie",playbackType:"hls",mediaUrl:"https://media.example.test/private/index.m3u8",name:"Native Stream Fixture",genre:"Anime",year:2024,description:"Native player integration test.",posterUrl:"https://images.example.test/poster.jpg",backdropUrl:"https://images.example.test/backdrop.jpg",rightsConfirmed:true,playbackConfirmed:true,completenessConfirmed:true})});
+  assert.equal(directStream.status,201);
+  const directRow=fixtureDb.prepare("SELECT video_url,playback_type,source_provider,status,rights_verified,playback_verified FROM titles WHERE id=?").get(directStream.body.id);
+  assert.deepEqual({...directRow},{video_url:"https://media.example.test/private/index.m3u8",playback_type:"hls",source_provider:"direct",status:"draft",rights_verified:1,playback_verified:1});
+  fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=?").run(directStream.body.id);
+  const nativePlayback=await request("/api/playback/title/"+fixtureDb.prepare("SELECT slug FROM titles WHERE id=?").get(directStream.body.id).slug);
+  assert.equal(nativePlayback.status,200);
+  assert.equal(nativePlayback.body.playbackType,"hls");
+  assert.equal(nativePlayback.body.playbackUrl,"https://media.example.test/private/index.m3u8");
+  const directEpisode=await request("/api/admin/providers/direct",{method:"POST",body:JSON.stringify({kind:"episode",playbackType:"file",mediaUrl:"https://media.example.test/anime/episode-01.mp4",seasonId:seriesSeason,episodeNumber:6,name:"Native Episode Fixture",duration:"24m",posterUrl:"https://images.example.test/episode.jpg",rightsConfirmed:true,playbackConfirmed:true,completenessConfirmed:true})});
+  assert.equal(directEpisode.status,201);
+  const directEpisodeRow=fixtureDb.prepare("SELECT playback_url,playback_type,source_provider,status,rights_verified,playback_verified FROM episodes WHERE id=?").get(directEpisode.body.id);
+  assert.deepEqual({...directEpisodeRow},{playback_url:"https://media.example.test/anime/episode-01.mp4",playback_type:"file",source_provider:"direct",status:"draft",rights_verified:1,playback_verified:1});
+  assert.equal((await request("/api/admin/episodes/"+directEpisode.body.id,{method:"PUT",body:JSON.stringify({episodeNumber:6,title:"Native Episode Fixture",playbackUrl:"https://media.example.test/anime/episode-01.mp4",status:"published"})})).status,200);
+  fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=2").run();
+  const nativeEpisodePlayback=await request("/api/playback/episodes/"+directEpisode.body.id);
+  assert.equal(nativeEpisodePlayback.status,200);
+  assert.equal(nativeEpisodePlayback.body.playbackType,"file");
+  assert.equal(nativeEpisodePlayback.body.playbackUrl,"https://media.example.test/anime/episode-01.mp4");
   assert.equal((await request("/api/admin/members/1",{method:"PATCH",body:JSON.stringify({disabled:true})})).status,400);
   assert.equal((await request(`/api/admin/seasons/${seasonId}`,{method:"PUT",body:JSON.stringify({seasonNumber:1,title:"Season One",artworkUrl:"javascript:alert(1)"})})).status,400);
   const episode=await request(`/api/admin/seasons/${seasonId}/episodes`,{method:"POST",body:JSON.stringify({episodeNumber:1,title:"Pilot",playbackUrl:"https://media.example.test/pilot.mp4",status:"published"})});
@@ -177,7 +196,7 @@ test("administrator authorization and member data",async()=>{
     .run(seasonId);
   fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=2").run();
   const publicEpisodes=await request(`/api/seasons/${seasonId}/episodes`);
-  assert.equal(publicEpisodes.body.episodes.length,1);
+  assert.equal(publicEpisodes.body.episodes.length,2);
   assert.equal("playbackUrl" in publicEpisodes.body.episodes[0],false);
   assert.equal(publicEpisodes.body.episodes[0].hasPlayback,1);
   assert.equal((await request(`/api/playback/episodes/${episode.body.episodeId}`)).status,200);
