@@ -184,7 +184,7 @@ app.post("/api/auth/register",rateLimit(5,15*60*1000),(req,res)=>{
 
 app.post("/api/auth/login",rateLimit(8,10*60*1000),(req,res)=>{
   const email=text(req.body,"email",254,3)?.toLowerCase(),password=typeof req.body.password==="string"?req.body.password:"";
-  const row=db.prepare("SELECT id,password_hash AS passwordHash,disabled FROM users WHERE email=?").get(email) as {id:number;passwordHash:string;disabled:number}|undefined;
+  const row=db.prepare('SELECT id,password_hash AS "passwordHash",disabled FROM users WHERE email=?').get(email) as {id:number;passwordHash:string;disabled:number}|undefined;
   if(!row||row.disabled||!bcrypt.compareSync(password,row.passwordHash))
     return res.status(401).json({ok:false,error:"Email or password is incorrect.",code:"INVALID_CREDENTIALS"});
   req.session.regenerate(error=>{
