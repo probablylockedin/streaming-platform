@@ -7,27 +7,7 @@ type User={id:number;name:string;email:string;role:"member"|"admin";displayName:
 type Title={id:number;slug:string;name:string;kind:"movie"|"series";year:number;genre:string;rating:string;duration:string;description:string;posterUrl:string;backdropUrl:string;trailerUrl:string;videoUrl:string;hasPlayback?:boolean;featured:boolean;status:"draft"|"published";inWatchlist?:boolean;createdAt?:string;episodeId?:number;progressSeconds?:number;durationSeconds?:number;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;castCrew?:string;rightsVerified?:number;playbackVerified?:number};
 type Season={id:number;seasonNumber:number;title:string;description:string;artworkUrl:string;releaseYear:number|null};
 type Episode={id:number;episodeNumber:number;title:string;description:string;runtime:string;thumbnailUrl:string;playbackUrl?:string;hasPlayback:boolean;status:"draft"|"published";releaseDate:string|null;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;rightsVerified?:number;playbackVerified?:number};
-type Playback={playbackUrl:string;playbackType:"file"|"hls"|"youtube";videoId:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string};
-
-type YoutubePlayer={getCurrentTime:()=>number;getDuration:()=>number;seekTo:(seconds:number,allowSeekAhead:boolean)=>void;destroy:()=>void};
-type YoutubeEvent={target:YoutubePlayer;data:number};
-declare global {
-  interface Window {
-    YT?:{Player:new(element:HTMLElement,options:{videoId:string;playerVars:Record<string,number|string>;events:{onReady:(event:YoutubeEvent)=>void;onStateChange:(event:YoutubeEvent)=>void;onError:(event:{data:number})=>void}})=>YoutubePlayer;PlayerState:{PLAYING:number;PAUSED:number;ENDED:number}};
-    onYouTubeIframeAPIReady?:()=>void;
-  }
-}
-let youtubeApiPromise:Promise<void>|undefined;
-function loadYouTubeApi():Promise<void>{
-  if(window.YT?.Player)return Promise.resolve();
-  if(!youtubeApiPromise)youtubeApiPromise=new Promise((resolve,reject)=>{
-    const script=document.createElement("script");script.src="https://www.youtube.com/iframe_api";script.async=true;
-    window.onYouTubeIframeAPIReady=()=>resolve();
-    script.onerror=()=>{youtubeApiPromise=undefined;reject(new Error("YouTube player could not load."))};
-    document.head.appendChild(script);
-  });
-  return youtubeApiPromise;
-}
+type Playback={playbackUrl:string;playbackType:"file"|"hls";sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string};
 
 async function api<T>(url:string,init?:RequestInit):Promise<T>{
   const response=await fetch(url,{...init,headers:{"Content-Type":"application/json",...init?.headers},credentials:"same-origin"});
@@ -55,7 +35,7 @@ function AppRoutes(){
       <Route path="/" element={<Home titles={titles} user={user} onToggle={toggleList}/>}/>
       <Route path="/movies" element={<Catalog kind="movie" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
-      <Route path="/anime" element={<AnimePage/>}/>
+      <Route path="/anime" element={<Catalog kind="anime" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
       <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
       <Route path="/login" element={<AuthPage mode="login" setUser={setUser} onToast={setToast}/>}/>
@@ -120,12 +100,12 @@ function Home({titles,user,onToggle}:{titles:Title[];user:User|null;onToggle:(t:
     finally{setLoadingMore(false)}
   };
   const feature=titles.filter(t=>t.featured),hero=feature[featuredIndex%Math.max(feature.length,1)]??titles[0];
-  if(!titles.length)return <main className="catalog-page"><SkeletonHero/><EmptyState title="Your next series is waiting" detail="Explore real, official anime playlists while the Lumen library is being built."/><div className="empty-catalog-action"><Link className="primary-button" to="/anime">Explore anime <ArrowUpRight size={15}/></Link></div></main>;
+  if(!titles.length)return <main className="catalog-page"><SkeletonHero/><EmptyState title="Your personal library starts here" detail="Add your own direct video files or HLS streams in Lumen Studio. They will play here in the built-in player."/><div className="empty-catalog-action"><Link className="primary-button" to={user?.role==="admin"?"/studio":"/login"}>{user?.role==="admin"?"Open Lumen Studio":"Sign in"} <ArrowUpRight size={15}/></Link></div></main>;
   if(rawQuery)return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">DISCOVER</span><h1>Search results</h1><p>Search for "{rawQuery}"</p></div></div>{searchError?<p className="provider-error" role="alert">{searchError}</p>:searchLoading?<div className="poster-grid">{[1,2,3,4,5,6].map(i=><div className="skeleton-card" key={i}/>)}</div>:searchResults.length?<><div className="poster-grid">{searchResults.map(t=><PosterCard key={t.id} title={t} onToggle={onToggle}/>)}</div>{searchPage.page<searchPage.pages&&<button className="outline-button load-more" onClick={()=>void loadMoreSearch()} disabled={loadingMore}>{loadingMore?"Loading...":"Load more titles"}</button>}</>:<EmptyState title="No titles found" detail="Try another title, genre, or keyword"/>}</main>;
   return <>
     {hero&&<Hero title={hero} onToggle={onToggle} onPrevious={()=>setFeaturedIndex(v=>v<=0?feature.length-1:v-1)} onNext={()=>setFeaturedIndex(v=>(v+1)%feature.length)} index={feature.length>1?featuredIndex%feature.length:-1}/>}
     <main className="home-content">
-      <section className="anime-home-spotlight"><div><span className="eyebrow">FEATURED COLLECTION</span><h2>Anime, ready to watch.</h2><p>Explore full-episode playlists published by official anime distributors, starting with TMS Entertainment.</p><Link className="primary-button" to="/anime">Explore anime <ArrowUpRight size={15}/></Link></div><span className="anime-spotlight-mark">アニメ</span></section>
+      <section className="anime-home-spotlight"><div><span className="eyebrow">FEATURED COLLECTION</span><h2>Anime, ready to watch.</h2><p>Your personal anime library, played directly inside Lumen.</p><Link className="primary-button" to="/anime">Explore anime <ArrowUpRight size={15}/></Link></div><span className="anime-spotlight-mark">LUMEN</span></section>
       <ContentRow title="Anime in Lumen" subtitle="Official series and verified episodes" titles={titles.filter(t=>t.kind==="series"&&t.genre.toLowerCase().includes("anime"))} onToggle={onToggle} more="/anime"/>
       <ContentRow title="Recently Added" subtitle="Newly verified titles in the Lumen library" titles={titles.slice(0,12)} onToggle={onToggle}/>
       {user&&<ContentRow title="My List" subtitle="Saved for whenever you're ready" titles={titles.filter(t=>t.inWatchlist)} onToggle={onToggle} more="/list"/>}
@@ -146,21 +126,6 @@ function PosterCard({title,onToggle}:{title:Title;onToggle:(t:Title)=>Promise<bo
   const playUrl=title.episodeId?`/play/${title.slug}?episode=${title.episodeId}`:title.kind==="movie"&&title.hasPlayback?`/play/${title.slug}?type=movie&id=${title.id}`:"";
   return <article className="poster-card"><Link className="poster-art" to={`/title/${title.slug}`} style={{backgroundImage:`linear-gradient(0deg,rgba(5,7,10,.88),transparent 58%),url("${title.posterUrl}")`}} aria-label={`View ${title.name}`}><span className="poster-type">{title.kind==="movie"?<Film size={11}/>:<Tv size={11}/>} {title.kind}</span><span className="poster-info"><span>{title.name}</span><small>{title.year&&`${title.year} · `}{title.genre}</small></span><span className="poster-play"><Play size={17} fill="currentColor"/></span></Link>{playUrl&&<Link className="poster-resume" to={playUrl}><Play size={12} fill="currentColor"/>{title.episodeId?"Resume":"Play"}</Link>}<button className={`poster-save ${title.inWatchlist?"saved":""}`} onClick={()=>onToggle(title)} aria-label={title.inWatchlist?"Remove from My List":"Add to My List"}>{title.inWatchlist?<Check size={15}/>:<Plus size={15}/>}</button></article>
 }
-function AnimePage(){
-  const collections=[
-    {name:"Magic Knight Rayearth",description:"Three schoolgirls are summoned to the magical world of Cephiro. Watch the official English-dub episode playlist.",language:"English dub",playlist:"PLj2Ugc-vxcWEEtzS-9xtgcWLIgB2ZlswK"},
-    {name:"The Gutsy Frog",description:"A classic comedy about Hiroshi and Pyonkichi, the frog who becomes part of his shirt. Official subtitled episodes.",language:"English subtitles",playlist:"PLj2Ugc-vxcWG_zTnv_Bzlo_T9tG2xDmzD"},
-    {name:"God Mazinger",description:"A high-school student is summoned to the ancient kingdom of Mu to help defend it. Official subtitled full episodes.",language:"English subtitles",playlist:"PLj2Ugc-vxcWEzQIsVyXKaJawcVZt9DzpJ"}
-  ];
-  return <main className="anime-page">
-    <section className="anime-heading"><span className="eyebrow">LUMEN COLLECTION</span><h1>Anime</h1><p>Start watching official full-episode collections from TMS Entertainment. Each series plays in the publisher's YouTube player, without Lumen copying or re-hosting the video.</p><a href="https://tmsanime.com/anime-on-tms-official-channel" target="_blank" rel="noreferrer">Browse TMS's official anime catalog <ArrowUpRight size={14}/></a></section>
-    <div className="anime-collection-grid">{collections.map(item=><article className="anime-collection-card" key={item.playlist}>
-      <div className="anime-player-wrap"><iframe src={"https://www.youtube.com/embed/videoseries?list="+item.playlist+"&rel=0"} title={item.name+" official episode playlist"} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/></div>
-      <div className="anime-card-copy"><div className="anime-card-meta"><span>OFFICIAL TMS PLAYLIST</span><span>{item.language}</span></div><h2>{item.name}</h2><p>{item.description}</p><a href={"https://www.youtube.com/playlist?list="+item.playlist} target="_blank" rel="noreferrer">Open playlist on YouTube <ArrowUpRight size={13}/></a></div>
-    </article>)}</div>
-  </main>
-}
-
 function Catalog({kind,titles,onToggle}:{kind:"movie"|"series"|"anime"|"watchlist";titles:Title[];onToggle:(t:Title)=>Promise<boolean>}){
   const [query,setQuery]=useState(""),[genre,setGenre]=useState(kind==="anime"?"Anime":""),[sort,setSort]=useState("newest"),[loading,setLoading]=useState(kind==="watchlist"),[rows,setRows]=useState<Title[]>(kind==="watchlist"?[]:titles),[total,setTotal]=useState(kind==="watchlist"?0:titles.length),[page,setPage]=useState(1),[pages,setPages]=useState(1),[error,setError]=useState(""),[genres,setGenres]=useState<string[]>([]);
   useEffect(()=>{if(kind==="watchlist")return;if(kind==="anime"){setGenres(["Anime"]);setGenre("Anime");return}api<{genres:string[]}>("/api/genres").then(data=>setGenres(data.genres)).catch(()=>setGenres([...new Set(titles.map(t=>t.genre))].sort()))},[kind,titles]);
@@ -181,14 +146,14 @@ function Catalog({kind,titles,onToggle}:{kind:"movie"|"series"|"anime"|"watchlis
     return()=>{active=false;clearTimeout(timer)}
   },[kind,query,genre,sort,page]);
   const toggleCatalogTitle=async(title:Title)=>{if(!await onToggle(title))return false;if(kind==="watchlist")setRows(current=>current.filter(t=>t.id!==title.id));else setRows(current=>current.map(t=>t.id===title.id?{...t,inWatchlist:!t.inWatchlist}:t));return true};
-  return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">{kind==="watchlist"?"YOUR COLLECTION":"THE LUMEN LIBRARY"}</span><h1>{kind==="movie"?"Movies":kind==="series"?"Series":kind==="anime"?"Anime":"My List"}</h1><p>{kind==="watchlist"?"Saved for whenever you're ready":kind==="anime"?"Explore official anime series and complete episodes":"Find something worth watching"}</p></div></div>
+  return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">{kind==="watchlist"?"YOUR COLLECTION":"THE LUMEN LIBRARY"}</span><h1>{kind==="movie"?"Movies":kind==="series"?"Series":kind==="anime"?"Anime":"My List"}</h1><p>{kind==="watchlist"?"Saved for whenever you're ready":kind==="anime"?"Your personal anime collection, playing directly in Lumen":"Find something worth watching"}</p></div></div>
     {kind!=="watchlist"&&<div className="catalog-tools"><label className="catalog-search"><Search size={16}/><input value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="Search this library" aria-label="Search catalog"/></label><select value={genre} onChange={e=>{setGenre(e.target.value);setPage(1)}} aria-label="Filter by genre"><option value="">All genres</option>{genres.map(g=><option key={g}>{g}</option>)}</select><select value={sort} onChange={e=>{setSort(e.target.value);setPage(1)}} aria-label="Sort titles"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="alphabetical">Alphabetical</option><option value="year">Release year</option></select><span>{total} results</span></div>}
     {error?<p className="provider-error" role="alert">{error}</p>:loading&&page===1 ? (
       <div className="poster-grid">{[1,2,3,4,5,6].map(i=><div className="skeleton-card" key={i}/>)}</div>
     ) : rows.length ? (
       <div className="poster-grid">{rows.map(t=><PosterCard key={t.id} title={t} onToggle={toggleCatalogTitle}/>)}</div>
     ) : (
-      <EmptyState title={kind==="watchlist"?"Your list is waiting":"No titles found"} detail={kind==="watchlist"?"Save a title and it’ll appear here":"Try clearing filters or searching another keyword"}/>
+      <><EmptyState title={kind==="watchlist"?"Your list is waiting":"No titles found"} detail={kind==="watchlist"?"Save a title and it’ll appear here":kind==="anime"?"Add an anime series and its direct video streams in Lumen Studio.":"Try clearing filters or searching another keyword"}/>{kind==="anime"&&<div className="empty-catalog-action"><Link className="primary-button" to="/studio">Open Lumen Studio <ArrowUpRight size={15}/></Link></div>}</>
     )}
     {!loading&&page<pages&&<button className="outline-button load-more" onClick={()=>setPage(value=>value+1)}>Load more titles</button>}
   </main>
@@ -201,7 +166,7 @@ function TitleDetail({onToggle}:{user:User|null;onToggle:(t:Title)=>Promise<bool
   useEffect(()=>{if(title)api<{titles:Title[]}>(`/api/titles?genre=${encodeURIComponent(title.genre)}&limit=8`).then(d=>setRelated(d.titles.filter(item=>item.id!==title.id))).catch(()=>setRelated([]))},[title]);
   if(loading)return <main className="detail-page"><SkeletonHero/></main>;
   if(!title)return <NotFound/>
-  return <main className="detail-page"><section className="detail-hero" style={{backgroundImage:`linear-gradient(90deg,#090b10 3%,rgba(9,11,16,.84) 43%,rgba(9,11,16,.15)),linear-gradient(0deg,#090b10 0%,transparent 50%),url("${title.backdropUrl}")`}}><div className="detail-copy"><span className="eyebrow">{title.kind==="movie"?"FEATURE FILM":"LUMEN SERIES"}</span><h1>{title.name}</h1><div className="title-meta"><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div><p>{title.description}</p>{title.castCrew&&<p className="cast-crew"><strong>Cast &amp; crew</strong> {title.castCrew}</p>}<div className="hero-actions">{title.kind==="movie"&&title.hasPlayback?<button className="primary-button" onClick={()=>navigate(`/play/${title.slug}?type=movie&id=${title.id}`)}><Play size={16} fill="currentColor"/>Play</button>:title.trailerUrl?<a className="glass-button" href={title.trailerUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={16}/>Trailer</a>:null}<button className="glass-button" onClick={async()=>{if(await onToggle(title))setTitle(current=>current?{...current,inWatchlist:!current.inWatchlist}:current)}}>{title.inWatchlist?<Check size={17}/>:<Plus size={17}/>}My List</button></div>{title.attribution&&<p className="media-credit">Source: <a href={title.sourceUrl} target="_blank" rel="noreferrer">Official YouTube embed</a> · {title.attribution}{title.licenseUrl&&<> · <a href={title.licenseUrl} target="_blank" rel="noreferrer">{title.licenseName||"License"}</a></>}</p>}</div></section>
+  return <main className="detail-page"><section className="detail-hero" style={{backgroundImage:`linear-gradient(90deg,#090b10 3%,rgba(9,11,16,.84) 43%,rgba(9,11,16,.15)),linear-gradient(0deg,#090b10 0%,transparent 50%),url("${title.backdropUrl}")`}}><div className="detail-copy"><span className="eyebrow">{title.kind==="movie"?"FEATURE FILM":"LUMEN SERIES"}</span><h1>{title.name}</h1><div className="title-meta"><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div><p>{title.description}</p>{title.castCrew&&<p className="cast-crew"><strong>Cast &amp; crew</strong> {title.castCrew}</p>}<div className="hero-actions">{title.kind==="movie"&&title.hasPlayback?<button className="primary-button" onClick={()=>navigate(`/play/${title.slug}?type=movie&id=${title.id}`)}><Play size={16} fill="currentColor"/>Play</button>:title.trailerUrl?<a className="glass-button" href={title.trailerUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={16}/>Trailer</a>:null}<button className="glass-button" onClick={async()=>{if(await onToggle(title))setTitle(current=>current?{...current,inWatchlist:!current.inWatchlist}:current)}}>{title.inWatchlist?<Check size={17}/>:<Plus size={17}/>}My List</button></div>{title.attribution&&<p className="media-credit">Playback source: {title.sourceProvider==="direct"?"Direct media stream":title.sourceProvider} · {title.attribution}{title.licenseUrl&&<> · <a href={title.licenseUrl} target="_blank" rel="noreferrer">{title.licenseName||"License"}</a></>}</p>}</div></section>
     {title.kind==="series"&&<section className="episode-section"><div className="row-header"><div><h2>Episodes</h2><p>Choose a season and start watching</p></div><select className="season-select" value={selectedSeason} onChange={e=>setSelectedSeason(Number(e.target.value))} aria-label="Choose season">{title.seasons.map(s=><option value={s.id} key={s.id}>{s.title||`Season ${s.seasonNumber}`}</option>)}</select></div>{episodes.length?<div className="episode-list">{episodes.map(ep=><Link className={`episode-card ${ep.hasPlayback?"":"unavailable"}`} key={ep.id} to={`/title/${title.slug}/episode/${ep.id}`} aria-disabled={!ep.hasPlayback} onClick={event=>{if(!ep.hasPlayback)event.preventDefault()}}><div className="episode-thumb" style={{backgroundImage:`linear-gradient(0deg,#11141a,transparent),url("${ep.thumbnailUrl||title.backdropUrl}")`}}><span>{ep.hasPlayback?<Play size={14} fill="currentColor"/>:<Info size={14}/>}</span></div><div><span>{ep.episodeNumber}</span><strong>{ep.title}</strong><p>{ep.description}</p>{ep.attribution&&<small>Source: {ep.attribution} · {ep.licenseName}</small>}</div><small>{ep.runtime}</small></Link>)}</div>:<EmptyState title="No episodes published" detail="Episodes will appear when they’re published in Studio"/>}</section>}
     {related.length>0&&<section className="related-section"><div className="row-header"><div><h2>More like this</h2><p>More licensed titles in {title.genre}</p></div></div><div className="poster-row">{related.map(item=><PosterCard key={item.id} title={item} onToggle={onToggle}/>)}</div></section>}
   </main>
@@ -270,9 +235,27 @@ function PlayerPage(){
     void api("/api/progress",{method:"PUT",body:JSON.stringify({titleId:title.id,episodeId:episode?.id,positionSeconds:position,durationSeconds:duration})}).catch(()=>{});
   };
   useEffect(()=>{
+    const video=videoRef.current;if(!video||!playback?.playbackUrl)return;
+    let cancelled=false,hls:import("hls.js").default|null=null;
+    const clear=()=>{video.pause();video.removeAttribute("src");video.load()};
+    if(playback.playbackType==="hls"){
+      void import("hls.js").then(({default:Hls})=>{
+        if(cancelled)return;
+        if(Hls.isSupported()){
+          hls=new Hls({enableWorker:true,capLevelToPlayerSize:true});hls.loadSource(playback.playbackUrl);hls.attachMedia(video);
+          hls.on(Hls.Events.ERROR,(_event,data)=>{if(data.fatal)setError(data.type==="networkError"?"The stream could not be reached. Check the stream URL and access permissions.":"This HLS stream could not be decoded by the browser.")});
+        }else if(video.canPlayType("application/vnd.apple.mpegurl"))video.src=playback.playbackUrl;
+        else setError("This browser cannot play HLS streams.");
+      }).catch(()=>setError("The HLS playback engine could not load."));
+      return()=>{cancelled=true;hls?.destroy();clear()};
+    }
+    video.src=playback.playbackUrl;
+    return clear;
+  },[playback?.playbackUrl,playback?.playbackType]);
+  useEffect(()=>{
     const onKey=(event:KeyboardEvent)=>{
       if(event.target instanceof HTMLElement&&["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;
-      const video=videoRef.current;if(!video||playback?.playbackType==="youtube")return;
+      const video=videoRef.current;if(!video)return;
       if(event.code==="Space"){event.preventDefault();if(video.paused)void video.play();else video.pause()}
       if(event.key==="ArrowLeft")video.currentTime=Math.max(0,video.currentTime-10);
       if(event.key==="ArrowRight")video.currentTime=Math.min(video.duration||Infinity,video.currentTime+10);
@@ -280,7 +263,7 @@ function PlayerPage(){
       if(event.key.toLowerCase()==="f")void (video.requestFullscreen?.()??Promise.resolve());
     };
     window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);
-  },[playback]);
+  },[]);
   const goToEpisode=(item:Episode)=>{
     if(!item.hasPlayback)return;
     navigate(`/play/${slug}?episode=${item.id}`);
@@ -290,13 +273,12 @@ function PlayerPage(){
   return <main className="player-page">
     <Link className="player-back" to={`/title/${slug}`}><ArrowLeft size={17}/>Back to details</Link>
     <div className="player-heading"><div><span className="eyebrow">{episode?"NOW PLAYING":"FEATURE FILM"}</span><h1>{episode?episode.title:title?.name||"Loading title"}</h1></div>
-      {playback?.sourceUrl&&<a href={playback.sourceUrl} target="_blank" rel="noreferrer">Source: Official YouTube embed<ArrowUpRight size={13}/></a>}
+      {playback&&<span className="native-player-label">LUMEN NATIVE PLAYER · {playback.playbackType.toUpperCase()}</span>}
     </div>
     <div className="player-shell">
       {loading?<div className="player-placeholder"><span className="loading-spinner"/><h2>Preparing playback</h2></div>
         :error?<div className="player-placeholder"><Clapperboard size={28}/><h2>Playback unavailable</h2><p>{error}</p><button className="outline-button" onClick={()=>window.location.reload()}>Try again</button></div>
-        :playback?.playbackType==="youtube"?<YouTubePlayback key={`${title?.id}-${episode?.id??"movie"}`} media={playback} titleId={title?.id??0} episodeId={episode?.id} onProgress={saveProgress} onError={setError} onEnded={()=>{if(next)goToEpisode(next)}}/>
-        :playback?.playbackUrl?<video ref={videoRef} controls playsInline autoPlay className="native-player" src={playback.playbackUrl}
+        :playback?.playbackUrl?<video ref={videoRef} controls playsInline autoPlay preload="metadata" className="native-player"
           onLoadedMetadata={async event=>{try{const data=await api<{titles:Record<string,unknown>[]}>("/api/progress/continue");const row=data.titles.find(item=>item.title_id===title?.id&&(episode?item.episode_id===episode.id:!item.episode_id));const position=Number(row?.position_seconds||0);if(position>5&&position<event.currentTarget.duration)event.currentTarget.currentTime=position}catch{/* Resume is unavailable until progress exists. */}}}
           onTimeUpdate={event=>{const video=event.currentTarget;if(video.currentTime-lastProgressSave.current>=10){lastProgressSave.current=video.currentTime;saveProgress(video.currentTime,video.duration||0)}}}
           onPause={event=>saveProgress(event.currentTarget.currentTime,event.currentTarget.duration||0)}
@@ -307,25 +289,6 @@ function PlayerPage(){
     {playback?.attribution&&<p className="player-attribution">Attribution: {playback.attribution}{playback.licenseUrl&&<> · <a href={playback.licenseUrl} target="_blank" rel="noreferrer">{playback.licenseName||"License"}</a></>}</p>}
     {episode&&<div className="player-episode-controls"><button className="outline-button" onClick={()=>previous&&goToEpisode(previous)} disabled={!previous}>Previous episode</button><button className="outline-button" onClick={()=>next&&goToEpisode(next)} disabled={!next}>Next episode<ArrowRight size={14}/></button><span>Shortcuts: Space play/pause · ←/→ seek · M mute · F fullscreen</span></div>}
   </main>
-}
-
-function YouTubePlayback({media,titleId,episodeId,onProgress,onError,onEnded,onStarted}:{media:Playback;titleId:number;episodeId?:number;onProgress:(position:number,duration:number)=>void;onError:(message:string)=>void;onEnded:()=>void;onStarted?:()=>void}){
-  const target=useRef<HTMLDivElement>(null),callbacks=useRef<{onProgress:(position:number,duration:number)=>void;onError:(message:string)=>void;onEnded:()=>void;onStarted?:()=>void}>({onProgress,onError,onEnded});
-  callbacks.current={onProgress,onError,onEnded,onStarted};
-  useEffect(()=>{
-    let player:YoutubePlayer|undefined,timer:number|undefined,cancelled=false;
-    const save=()=>{if(player){const position=player.getCurrentTime(),duration=player.getDuration();if(Number.isFinite(position)&&Number.isFinite(duration)&&duration>0)callbacks.current.onProgress(position,duration)}};
-    void loadYouTubeApi().then(async()=>{
-      if(cancelled||!target.current||!window.YT)return;
-      player=new window.YT.Player(target.current,{videoId:media.videoId,playerVars:{controls:1,playsinline:1,enablejsapi:1,origin:window.location.origin,rel:0},events:{
-        onReady:async event=>{try{const data=await api<{titles:Record<string,unknown>[]}>("/api/progress/continue");const row=data.titles.find(item=>item.title_id===titleId&&(episodeId?item.episode_id===episodeId:!item.episode_id));const position=Number(row?.position_seconds||0);if(position>5)event.target.seekTo(position,true)}catch{/* A new profile has nothing to resume. */}},
-        onStateChange:event=>{if(event.data===window.YT?.PlayerState.PLAYING){callbacks.current.onStarted?.();timer=window.setInterval(save,10000)}else{if(timer)window.clearInterval(timer);timer=undefined;save();if(event.data===window.YT?.PlayerState.ENDED)callbacks.current.onEnded()}},
-        onError:event=>callbacks.current.onError(event.data===101||event.data===150?"The video owner does not allow embedding.":"YouTube reports this video is unavailable."),
-      }});
-    }).catch(error=>callbacks.current.onError(error instanceof Error?error.message:"YouTube player could not load."));
-    return()=>{cancelled=true;if(timer)window.clearInterval(timer);save();player?.destroy()};
-  },[media.videoId,titleId,episodeId]);
-  return <div className="youtube-player" ref={target} aria-label="Official YouTube player"/>;
 }
 
 function AuthModal({mode,setMode,close,setUser,onToast}:{mode:"login"|"register";setMode:(v:"login"|"register")=>void;close:()=>void;setUser:(u:User)=>void;onToast:(v:string)=>void}){
@@ -458,38 +421,67 @@ function Studio({onToast,onUpdated}:{onToast:(v:string)=>void;onUpdated:()=>Prom
       ["Total titles",counts.titles],["Movies",counts.movies],["Series",counts.series],["Seasons",counts.seasons],["Episodes",counts.episodes],["Members",counts.members],["Published",counts.published],["Drafts",counts.drafts]
     ].map(([label,value])=><div className="stat-card" key={String(label)}><span>{label}</span><strong>{Number(value||0).toLocaleString()}</strong></div>)}</div>
     <div className="studio-tabs"><button className={tab==="library"?"active":""} onClick={()=>setTab("library")}>Library</button><button className={tab==="playback"?"active":""} onClick={()=>setTab("playback")}>Add playback</button><button className={tab==="members"?"active":""} onClick={()=>setTab("members")}>Members</button><button className={tab==="series"?"active":""} onClick={()=>setTab("series")}>Series structure</button></div>
-    {tab==="playback"&&<OfficialPlaybackImport series={titles.filter(t=>t.kind==="series")} onToast={onToast} onImported={async()=>{await Promise.all([load(),onUpdated()])}}/>}
+    {tab==="playback"&&<DirectPlaybackImport series={titles.filter(t=>t.kind==="series")} onToast={onToast} onImported={async()=>{await Promise.all([load(),onUpdated()])}}/>}
     {tab==="library"&&<section className="library-panel"><div className="library-toolbar"><label className="table-search"><Search size={16}/><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Find a title"/></label><span>{filtered.length} titles</span></div><div className="table-wrap"><table><thead><tr><th>Title</th><th>Type</th><th>Year</th><th>Genre</th><th>Source / Rights</th><th>Status</th><th/></tr></thead><tbody>{filtered.map(t=><tr key={t.id}><td><div className="table-title"><img src={t.posterUrl} alt=""/><span><strong>{t.name}</strong><small>{t.duration}</small></span></div></td><td>{t.kind}</td><td>{t.year}</td><td>{t.genre}</td><td>{t.sourceProvider?<><span>{t.sourceProvider}</span><small className="rights-line">{t.licenseName||"License unavailable"} · {t.rightsVerified?"rights reviewed":"review needed"} · {t.playbackVerified?"playback verified":"playback unverified"}</small></>:<span className="draft-status">No verified source</span>}</td><td><span className={t.status==="published"?"published":"draft-status"}>{t.status}{t.sourceProvider&&(!t.rightsVerified||!t.playbackVerified)?" · unverified":""}</span></td><td><div className="row-menu"><button onClick={()=>open(t)} aria-label={`Edit ${t.name}`}><Settings size={15}/></button>{t.kind==="series"&&<button onClick={()=>setTab("series")} aria-label={`Manage seasons for ${t.name}`}><Clapperboard size={15}/></button>}<button onClick={()=>remove(t)} aria-label={`Delete ${t.name}`}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table></div></section>}
     {tab==="members"&&<section className="library-panel"><div className="library-toolbar"><label className="table-search"><Search size={16}/><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search members"/></label></div><div className="table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Registered</th><th>Status</th><th/></tr></thead><tbody>{members.map((m)=><tr key={String(m.id)}><td>{String(m.displayName||m.name)}</td><td>{String(m.email)}</td><td>{String(m.createdAt).slice(0,10)}</td><td><span className={m.disabled?"draft-status":"published"}>{m.disabled?"Disabled":"Active"}</span></td><td><button className="outline-button" onClick={async()=>{await api(`/api/admin/members/${m.id}`,{method:"PATCH",body:JSON.stringify({disabled:!m.disabled})});await load();onToast(m.disabled?"Member re-enabled":"Member disabled")}}>{m.disabled?"Enable":"Disable"}</button></td></tr>)}</tbody></table></div></section>}
     {tab==="series"&&<SeriesManager series={titles.filter(t=>t.kind==="series")} onToast={onToast}/>}
     {formOpen&&<TitleForm title={form} editing={Boolean(editing)} busy={formBusy} error={formError} setTitle={setForm} close={()=>setFormOpen(false)} submit={submit}/>}
   </main>
 }
-function OfficialPlaybackImport({series,onToast,onImported}:{series:Title[];onToast:(v:string)=>void;onImported:()=>Promise<void>}){
+function DirectStreamPreview({url,type,onStarted}:{url:string;type:"file"|"hls";onStarted:()=>void}){
+  const ref=useRef<HTMLVideoElement>(null);
+  useEffect(()=>{
+    const video=ref.current;if(!video||!url)return;
+    let cancelled=false,hls:import("hls.js").default|null=null;
+    if(type==="hls"){
+      void import("hls.js").then(({default:Hls})=>{
+        if(cancelled)return;
+        if(Hls.isSupported()){
+          hls=new Hls({enableWorker:true});hls.loadSource(url);hls.attachMedia(video);
+          hls.on(Hls.Events.ERROR,(_event,data)=>{if(data.fatal)video.setAttribute("data-stream-error","true")});
+        }else if(video.canPlayType("application/vnd.apple.mpegurl"))video.src=url;
+        else video.setAttribute("data-stream-error","true");
+      }).catch(()=>video.setAttribute("data-stream-error","true"));
+      return()=>{cancelled=true;hls?.destroy()};
+    }
+    video.src=url;return()=>{video.pause();video.removeAttribute("src");video.load()};
+  },[url,type]);
+  return <video ref={ref} controls playsInline preload="metadata" className="native-player direct-preview-video" onPlay={onStarted} onError={()=>ref.current?.setAttribute("data-stream-error","true")}/>;
+}
+function DirectPlaybackImport({series,onToast,onImported}:{series:Title[];onToast:(v:string)=>void;onImported:()=>Promise<void>}){
   const [kind,setKind]=useState<"movie"|"episode">("episode"),[seriesId,setSeriesId]=useState(0),[seasons,setSeasons]=useState<Season[]>([]),[seasonId,setSeasonId]=useState(0),[episodeNumber,setEpisodeNumber]=useState("1");
-  const [videoId,setVideoId]=useState(""),[info,setInfo]=useState<{title:string;channel:string;sourceUrl:string}|null>(null),[name,setName]=useState(""),[genre,setGenre]=useState("Anime"),[year,setYear]=useState(String(new Date().getFullYear())),[duration,setDuration]=useState(""),[description,setDescription]=useState("");
-  const [previewPlayed,setPreviewPlayed]=useState(false),[rightsConfirmed,setRightsConfirmed]=useState(false),[completeConfirmed,setCompleteConfirmed]=useState(false),[artworkConfirmed,setArtworkConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+  const [mediaUrl,setMediaUrl]=useState(""),[playbackType,setPlaybackType]=useState<"file"|"hls">("hls"),[name,setName]=useState(""),[genre,setGenre]=useState("Anime"),[year,setYear]=useState(String(new Date().getFullYear())),[duration,setDuration]=useState(""),[description,setDescription]=useState(""),[posterUrl,setPosterUrl]=useState(""),[backdropUrl,setBackdropUrl]=useState("");
+  const [previewPlayed,setPreviewPlayed]=useState(false),[rightsConfirmed,setRightsConfirmed]=useState(false),[completeConfirmed,setCompleteConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
   useEffect(()=>{if(!seriesId){setSeasons([]);setSeasonId(0);return}api<{seasons:Season[]}>("/api/admin/titles/"+seriesId+"/seasons").then(data=>{setSeasons(data.seasons);setSeasonId(data.seasons[0]?.id??0)}).catch(e=>setError(e instanceof Error?e.message:"Unable to load seasons"))},[seriesId]);
-  const validId=/^[A-Za-z0-9_-]{11}$/.test(videoId);
-  const media:Playback={playbackUrl:"",playbackType:"youtube",videoId,sourceProvider:"youtube",sourceUrl:"https://www.youtube.com/watch?v="+videoId,licenseName:"Official YouTube player",licenseUrl:"https://www.youtube.com/t/terms",attribution:info?.channel??""};
-  const inspect=async()=>{setBusy(true);setError("");setInfo(null);try{const data=await api<{title:string;channel:string;sourceUrl:string}>("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId})});setInfo(data);setName(data.title)}catch(e){setError(e instanceof Error?e.message:"Could not verify this video")}finally{setBusy(false)}};
-  const canSave=Boolean(info&&previewPlayed&&rightsConfirmed&&completeConfirmed&&artworkConfirmed&&name.trim()&&(kind==="movie"?genre.trim()&&Number(year)>=1888:Number(episodeNumber)>0&&seasonId))&&!busy;
-  const save=async()=>{if(!canSave||!info)return;setBusy(true);setError("");try{await api("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId,channel:info.channel,kind,name,genre,year:Number(year),duration,description,posterUrl:"https://i.ytimg.com/vi/"+videoId+"/hqdefault.jpg",seasonId,episodeNumber:Number(episodeNumber),rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true,completenessConfirmed:true,artworkConfirmed:true})});await onImported();onToast("Verified video saved as a draft. Publish it from Studio when ready.");setVideoId("");setInfo(null);setName("");setDescription("");setDuration("");setPreviewPlayed(false);setRightsConfirmed(false);setCompleteConfirmed(false);setArtworkConfirmed(false)}catch(e){setError(e instanceof Error?e.message:"Unable to save this video")}finally{setBusy(false)}};
-  return <section className="provider-import official-import">
-    <div className="provider-intro"><div><span className="eyebrow">OFFICIAL VIDEO SOURCES</span><h2>Add real playback</h2><p>Use a complete episode or film published by its official rights-holder. Lumen uses the publisher's YouTube player; it does not download or re-host the video.</p></div><p className="provider-policy">Only videos that load and actually start playing in the preview can be saved. Every import starts as a draft.</p></div>
+  const isUrl=/^https?:\/\//i.test(mediaUrl.trim()),isMovieValid=Boolean(name.trim()&&genre.trim()&&description.trim()&&Number(year)>=1888&&posterUrl.trim()&&backdropUrl.trim()),isEpisodeValid=Boolean(seriesId&&seasonId&&Number(episodeNumber)>0&&name.trim()&&posterUrl.trim());
+  const canSave=Boolean(isUrl&&previewPlayed&&rightsConfirmed&&completeConfirmed&&(kind==="movie"?isMovieValid:isEpisodeValid)&&!busy);
+  const reset=()=>{setMediaUrl("");setName("");setDescription("");setDuration("");setPosterUrl("");setBackdropUrl("");setPreviewPlayed(false);setRightsConfirmed(false);setCompleteConfirmed(false)};
+  const save=async()=>{
+    if(!canSave)return;setBusy(true);setError("");
+    try{
+      await api("/api/admin/providers/direct",{method:"POST",body:JSON.stringify({kind,playbackType,mediaUrl:mediaUrl.trim(),name,genre,year:Number(year),duration,description,posterUrl,backdropUrl,seasonId,episodeNumber:Number(episodeNumber),rightsConfirmed:true,playbackConfirmed:true,completenessConfirmed:true})});
+      await onImported();onToast("Native stream saved as a draft. Publish it from Studio when ready.");reset();
+    }catch(e){setError(e instanceof Error?e.message:"Unable to save this stream")}finally{setBusy(false)}
+  };
+  return <section className="provider-import official-import direct-import">
+    <div className="provider-intro"><div><span className="eyebrow">LUMEN NATIVE PLAYBACK</span><h2>Add a video stream</h2><p>Paste a direct MP4/WebM file URL or an HLS .m3u8 stream. Lumen plays the media inside its own video player. YouTube and other webpage links are not supported here.</p></div><p className="provider-policy">The preview must start successfully before you can save. New entries are stored as drafts.</p></div>
     <div className="official-import-form">
-      <label>Content type<select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setInfo(null);setPreviewPlayed(false)}}><option value="episode">Anime episode</option><option value="movie">Full movie</option></select></label>
-      {kind==="episode"?<><label>Series<select value={seriesId} onChange={e=>setSeriesId(Number(e.target.value))}><option value={0}>Choose an anime series</option>{series.filter(s=>s.genre.toLowerCase().includes("anime")).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Season<select value={seasonId} onChange={e=>setSeasonId(Number(e.target.value))}><option value={0}>Choose a season</option>{seasons.map(s=><option key={s.id} value={s.id}>{s.title||("Season "+s.seasonNumber)}</option>)}</select></label><label>Episode number<input type="number" min="1" value={episodeNumber} onChange={e=>setEpisodeNumber(e.target.value)}/></label></>:<><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} required/></label><label>Release year<input type="number" min="1888" max={new Date().getFullYear()+2} value={year} onChange={e=>setYear(e.target.value)}/></label></>}
-      <label className="official-video-id">Official YouTube video ID<input value={videoId} onChange={e=>{setVideoId(e.target.value.trim());setInfo(null);setPreviewPlayed(false);setRightsConfirmed(false);setCompleteConfirmed(false);setArtworkConfirmed(false)}} placeholder="Paste the 11-character ID from the official video URL" maxLength={11}/></label>
-      <button type="button" className="outline-button" onClick={()=>void inspect()} disabled={!validId||busy}>{busy?"Checking source...":"Check video"}</button>
-      {info&&<div className="youtube-inspection"><strong>{info.title}</strong><span>Published by: {info.channel}</span><a href={info.sourceUrl} target="_blank" rel="noreferrer">Open official source</a></div>}
-      {info&&<><label className="official-field">Display title<input value={name} onChange={e=>setName(e.target.value)} maxLength={100}/></label><label className="official-field">Description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={1200} rows={3}/></label><label className="official-field">Runtime<input value={duration} onChange={e=>setDuration(e.target.value)} placeholder="Optional"/></label></>}
+      <label>Content type<select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);reset()}}><option value="episode">Anime episode</option><option value="movie">Movie</option></select></label>
+      <label>Stream format<select value={playbackType} onChange={e=>{setPlaybackType(e.target.value as "file"|"hls");setPreviewPlayed(false)}}><option value="hls">HLS stream (.m3u8)</option><option value="file">Direct video file (MP4 / WebM)</option></select></label>
+      <label className="official-video-id">Direct media URL<input type="url" value={mediaUrl} onChange={e=>{setMediaUrl(e.target.value);setPreviewPlayed(false)}} placeholder="https://your-host/video/index.m3u8" required/></label>
+      {kind==="episode"?<><label>Anime series<select value={seriesId} onChange={e=>setSeriesId(Number(e.target.value))}><option value={0}>Choose a series</option>{series.filter(s=>s.genre.toLowerCase().includes("anime")).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Season<select value={seasonId} onChange={e=>setSeasonId(Number(e.target.value))}><option value={0}>Choose a season</option>{seasons.map(s=><option key={s.id} value={s.id}>{s.title||("Season "+s.seasonNumber)}</option>)}</select></label><label>Episode number<input type="number" min="1" value={episodeNumber} onChange={e=>setEpisodeNumber(e.target.value)}/></label></>:<><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} required/></label><label>Release year<input type="number" min="1888" value={year} onChange={e=>setYear(e.target.value)}/></label></>}
+      <label className="official-field">Display title<input value={name} onChange={e=>setName(e.target.value)} maxLength={100} required/></label>
+      <label className="official-field">Description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={1200} rows={3}/></label>
+      <label className="official-field">Runtime<input value={duration} onChange={e=>setDuration(e.target.value)} placeholder="Optional"/></label>
+      <label className="official-field">{kind==="movie"?"Poster image URL":"Episode thumbnail URL"}<input type="url" value={posterUrl} onChange={e=>setPosterUrl(e.target.value)} placeholder="https://..." required/></label>
+      {kind==="movie"&&<label className="official-field">Backdrop image URL<input type="url" value={backdropUrl} onChange={e=>setBackdropUrl(e.target.value)} placeholder="https://..." required/></label>}
     </div>
-    {info&&<div className="official-preview"><div className="official-preview-head"><div><span className="eyebrow">PLAYBACK TEST</span><h3>Play the actual video</h3></div><span className={previewPlayed?"published":"draft-status"}>{previewPlayed?"Playback started":"Not yet verified"}</span></div><YouTubePlayback media={media} titleId={0} onProgress={()=>{}} onError={setError} onEnded={()=>{}} onStarted={()=>setPreviewPlayed(true)}/></div>}
-    {info&&<div className="official-confirmations"><label className="provider-confirm"><input type="checkbox" checked={rightsConfirmed} onChange={e=>setRightsConfirmed(e.target.checked)}/><span>I confirmed this is the official rights-holder's channel and its publication permits this YouTube embed.</span></label><label className="provider-confirm"><input type="checkbox" checked={completeConfirmed} onChange={e=>setCompleteConfirmed(e.target.checked)}/><span>This is the complete film or episode, not a trailer, clip, recap, or excerpt.</span></label><label className="provider-confirm"><input type="checkbox" checked={artworkConfirmed} onChange={e=>setArtworkConfirmed(e.target.checked)}/><span>The video thumbnail and title accurately represent this content.</span></label><div className="provider-import-footer"><span>{previewPlayed?"Video started successfully. Ready to save as a draft.":"Start playback before saving."}</span><button className="primary-button" onClick={()=>void save()} disabled={!canSave}><Plus size={15}/>{busy?"Saving...":"Save verified video"}</button></div></div>}
+    {isUrl&&<div className="official-preview"><div className="official-preview-head"><div><span className="eyebrow">NATIVE PLAYBACK TEST</span><h3>Preview inside Lumen</h3></div><span className={previewPlayed?"published":"draft-status"}>{previewPlayed?"Playback started":"Not yet verified"}</span></div><DirectStreamPreview url={mediaUrl.trim()} type={playbackType} onStarted={()=>setPreviewPlayed(true)}/></div>}
+    <div className="official-confirmations"><label className="provider-confirm"><input type="checkbox" checked={rightsConfirmed} onChange={e=>setRightsConfirmed(e.target.checked)}/><span>I have permission to use this direct stream in my personal Lumen library.</span></label><label className="provider-confirm"><input type="checkbox" checked={completeConfirmed} onChange={e=>setCompleteConfirmed(e.target.checked)}/><span>This is the complete movie or episode, not a trailer, clip, recap, or excerpt.</span></label><div className="provider-import-footer"><span>{previewPlayed?"Native video playback started. Ready to save.":"Start the video preview before saving."}</span><button className="primary-button" onClick={()=>void save()} disabled={!canSave}><Plus size={15}/>{busy?"Saving...":"Save native stream"}</button></div></div>
     {error&&<p className="provider-error" role="alert">{error}</p>}
   </section>
-}function TitleForm({title,editing,busy,error,setTitle,close,submit}:{title:Title;editing:boolean;busy:boolean;error:string;setTitle:(v:Title)=>void;close:()=>void;submit:(e:React.FormEvent)=>void}){
+}
+function TitleForm({title,editing,busy,error,setTitle,close,submit}:{title:Title;editing:boolean;busy:boolean;error:string;setTitle:(v:Title)=>void;close:()=>void;submit:(e:React.FormEvent)=>void}){
   const update=(key:keyof Title,value:string|number|boolean)=>setTitle({...title,[key]:value});
   return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&!busy&&close()}><div className="title-form-modal"><div className="form-modal-head"><div><span className="eyebrow">CONTENT STUDIO</span><h2>{editing?"Edit title":"Add to the library"}</h2><p>{editing?"Update the title details and save your changes.":"Create a persistent catalog entry. Playback is added and tested separately."}</p></div><button type="button" className="modal-close form-close" onClick={close} disabled={busy}><X size={19}/></button></div>
     <form onSubmit={submit}><section className="title-form-section"><h3>Title details</h3><div className="form-grid">
