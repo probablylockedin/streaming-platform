@@ -1,0 +1,68 @@
+/* Player component styles. */
+
+.player-page { min-height:100vh;padding:105px 5% 50px;background:#05070a }
+
+.player-back { display:inline-flex;align-items:center;gap:8px;color:#b7bac2;text-decoration:none;font-size:11px;margin-bottom:15px }
+
+.player-shell { max-width:1180px;margin:auto;aspect-ratio:16/9;max-height:72vh;background:#090b10;border-radius:8px;overflow:hidden;border:1px solid var(--line);display:grid;place-items:center }
+
+.player-placeholder { text-align:center;color:#858a95 }
+
+.player-placeholder svg { color:var(--lime) }
+
+.player-placeholder h2 { color:#e9eaed;font:700 22px var(--font-display);margin:12px 0 6px }
+
+.player-placeholder p { font-size:11px }
+
+.media-credit,.player-attribution { color:#9296a0;font-size:10px;line-height:1.6 }
+
+.media-credit a,.player-attribution a { color:#d7f36a;text-decoration:none }
+
+.player-heading { max-width:1180px;margin:0 auto 15px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px }
+
+.player-heading h1 { margin:7px 0 0;font:700 clamp(20px,3vw,30px) var(--font-display);letter-spacing:-.7px }
+
+.player-heading>a { display:flex;align-items:center;gap:6px;color:#c5c9d0;text-decoration:none;font-size:10px }
+
+.player-heading>a:hover { color:var(--lime) }
+
+.player-episode-controls { max-width:1180px;margin:14px auto;display:flex;align-items:center;gap:9px }
+
+.player-episode-controls>span { margin-left:auto;color:#858a95;font-size:9px }
+
+.player-episode-controls button:disabled { opacity:.45;cursor:not-allowed }
+
+.player-attribution { max-width:1180px;margin:12px auto }
+
+.media-credit,.player-attribution { color:#aaa7a0; }
+
+.media-credit a,.player-attribution a { color:#e0c8a1;text-decoration:underline;text-decoration-color:rgba(224,200,161,.45);text-underline-offset:3px; }
+
+
+.player-page { background:radial-gradient(ellipse at 50% 0,rgba(69,60,48,.15),transparent 55%),#07080b;padding:110px clamp(20px,5vw,80px) 60px; }
+
+.player-back { color:#c8c5bf;font-size:12px;margin-bottom:20px;transition:color .2s; }
+
+.player-back:hover { color:#e0c8a1; }
+
+.player-heading { max-width:1320px;margin-bottom:18px; }
+
+.player-heading h1 { color:#f5f2ec;font-size:clamp(22px,3vw,34px);letter-spacing:-.04em; }
+
+.player-heading>a { color:#d3c09f;font-size:11px; }
+
+.player-shell { max-width:1320px;max-height:78vh;border-color:rgba(255,255,255,.12);border-radius:9px;background:#000;box-shadow:0 24px 80px rgba(0,0,0,.4); }
+
+.player-placeholder { max-width:520px;padding:25px;color:#b1aea8; }
+
+.player-placeholder svg { color:#c6a878; }
+
+.player-placeholder h2 { color:#f1eee8;font-size:24px; }
+
+.player-placeholder p { font-size:12px;line-height:1.6; }
+
+.player-attribution { max-width:1320px;margin:15px auto; }
+
+.player-episode-controls { max-width:1320px; }
+
+.player-episode-controls>span { color:#a4a19b;font-size:10px; }
