@@ -100,7 +100,7 @@ app.use(session({
 
 if (production) app.set("trust proxy",1);
 
-const findUser = db.prepare(`SELECT u.id,u.name,u.email,u.role,p.display_name AS displayName,p.avatar,u.disabled
+const findUser = db.prepare(`SELECT u.id,u.name,u.email,u.role,p.display_name AS "displayName",p.avatar,u.disabled
   FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=?`);
 const currentUser = (req:Request):User|undefined =>
   req.session.userId ? findUser.get(req.session.userId) as User|undefined : undefined;
@@ -156,12 +156,12 @@ const validUrl=(value:string,allowRelative=true)=>{
   try { return ["http:","https:"].includes(new URL(value).protocol); } catch { return false; }
 };
 const titleSelect=`SELECT titles.id,titles.slug,titles.name,titles.kind,titles.year,titles.genre,titles.rating,titles.duration,
-  titles.description,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.trailer_url AS trailerUrl,
-  CASE WHEN titles.source_provider!='' AND titles.rights_verified=1 AND titles.playback_verified=1 THEN 1 ELSE 0 END AS hasPlayback,
-  titles.cast_crew AS castCrew,
-  titles.source_provider AS sourceProvider,titles.source_url AS sourceUrl,titles.license_name AS licenseName,
-  titles.license_url AS licenseUrl,titles.attribution,
-  titles.featured,titles.status,titles.created_at AS createdAt,titles.updated_at AS updatedAt
+  titles.description,titles.poster_url AS "posterUrl",titles.backdrop_url AS "backdropUrl",titles.trailer_url AS "trailerUrl",
+  CASE WHEN titles.source_provider!='' AND titles.rights_verified=1 AND titles.playback_verified=1 THEN 1 ELSE 0 END AS "hasPlayback",
+  titles.cast_crew AS "castCrew",
+  titles.source_provider AS "sourceProvider",titles.source_url AS "sourceUrl",titles.license_name AS "licenseName",
+  titles.license_url AS "licenseUrl",titles.attribution,
+  titles.featured,titles.status,titles.created_at AS "createdAt",titles.updated_at AS "updatedAt"
   FROM titles`;
 const serializeTitle=(row:unknown)=>{
   const title=row as Record<string,unknown>&{featured:number;status:string};
@@ -250,7 +250,7 @@ app.patch("/api/account/profile",requireUser,(req:AuthRequest,res)=>{
 });
 app.patch("/api/account/password",requireUser,(req:AuthRequest,res)=>{
   const current=typeof req.body.currentPassword==="string"?req.body.currentPassword:"",next=typeof req.body.newPassword==="string"?req.body.newPassword:"";
-  const row=db.prepare("SELECT password_hash AS passwordHash FROM users WHERE id=?").get(req.user!.id) as {passwordHash:string};
+  const row=db.prepare(`SELECT password_hash AS "passwordHash" FROM users WHERE id=?`).get(req.user!.id) as {passwordHash:string};
   if(!bcrypt.compareSync(current,row.passwordHash)) return res.status(400).json({ok:false,error:"Current password is incorrect.",code:"INVALID_PASSWORD"});
   if(next.length<8||next.length>72||!/[A-Za-z]/.test(next)||!/[0-9]/.test(next))
     return res.status(400).json({ok:false,error:"New password must be 8–72 characters and include a letter and number.",code:"VALIDATION"});
@@ -293,25 +293,25 @@ app.get("/api/genres",(_req,res)=>{
 app.get("/api/titles/:slug",(req,res)=>{
   const row=db.prepare(`${titleSelect} WHERE titles.slug=? AND titles.status='published' AND ${playableTitlePredicate}`).get(req.params.slug) as Record<string,unknown>|undefined;
   if(!row) return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
-  const seasons=row.kind==="series"?db.prepare(`SELECT id,season_number AS seasonNumber,title,description,artwork_url AS artworkUrl,release_year AS releaseYear FROM seasons WHERE series_id=? ORDER BY season_number`).all(row.id):[];
+  const seasons=row.kind==="series"?db.prepare(`SELECT id,season_number AS "seasonNumber",title,description,artwork_url AS "artworkUrl",release_year AS "releaseYear" FROM seasons WHERE series_id=? ORDER BY season_number`).all(row.id):[];
   const user=currentUser(req),inWatchlist=user?Boolean(db.prepare("SELECT 1 FROM watchlist WHERE user_id=? AND title_id=?").get(user.id,row.id)):false;
   res.json({ok:true,title:{...serializeTitle(row),inWatchlist,seasons}});
 });
 app.get("/api/seasons/:id/episodes",(req,res)=>{
   const seasonId=Number(req.params.id);
-  const season=db.prepare(`SELECT s.id,s.season_number AS seasonNumber,s.title,s.description,s.artwork_url AS artworkUrl,
-    t.id AS seriesId,t.slug AS seriesSlug,t.name AS seriesName FROM seasons s JOIN titles t ON t.id=s.series_id WHERE s.id=? AND t.status='published'`).get(seasonId);
+  const season=db.prepare(`SELECT s.id,s.season_number AS "seasonNumber",s.title,s.description,s.artwork_url AS "artworkUrl",
+    t.id AS "seriesId",t.slug AS "seriesSlug",t.name AS "seriesName" FROM seasons s JOIN titles t ON t.id=s.series_id WHERE s.id=? AND t.status='published'`).get(seasonId);
   if(!season) return res.status(404).json({ok:false,error:"Season not found.",code:"NOT_FOUND"});
-  const episodes=db.prepare(`SELECT id,episode_number AS episodeNumber,title,description,runtime,thumbnail_url AS thumbnailUrl,
-    CASE WHEN source_provider!='' AND rights_verified=1 AND playback_verified=1 THEN 1 ELSE 0 END AS hasPlayback,
-    source_provider AS sourceProvider,license_name AS licenseName,license_url AS licenseUrl,attribution,playback_type AS playbackType,
-    status,release_date AS releaseDate
+  const episodes=db.prepare(`SELECT id,episode_number AS "episodeNumber",title,description,runtime,thumbnail_url AS "thumbnailUrl",
+    CASE WHEN source_provider!='' AND rights_verified=1 AND playback_verified=1 THEN 1 ELSE 0 END AS "hasPlayback",
+    source_provider AS "sourceProvider",license_name AS "licenseName",license_url AS "licenseUrl",attribution,playback_type AS "playbackType",
+    status,release_date AS "releaseDate"
     FROM episodes WHERE season_id=? AND status='published' AND source_provider!='' AND rights_verified=1 AND playback_verified=1 ORDER BY episode_number`).all(seasonId);
   res.json({ok:true,season,episodes});
 });
 app.get("/api/playback/title/:slug",requireUser,(req,res)=>{
-  const row=db.prepare(`SELECT id,video_url AS playbackUrl,kind,playback_type AS playbackType,
-    source_provider AS sourceProvider,source_url AS sourceUrl,license_name AS licenseName,license_url AS licenseUrl,attribution
+  const row=db.prepare(`SELECT id,video_url AS "playbackUrl",kind,playback_type AS "playbackType",
+    source_provider AS "sourceProvider",source_url AS "sourceUrl",license_name AS "licenseName",license_url AS "licenseUrl",attribution
     FROM titles WHERE slug=? AND kind='movie' AND status='published' AND source_provider!='' AND rights_verified=1 AND playback_verified=1`).get(req.params.slug) as {id:number;playbackUrl:string;kind:string;playbackType:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string}|undefined;
   if(!row)return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
   if(!["file","hls"].includes(row.playbackType)||!row.playbackUrl)
@@ -319,8 +319,8 @@ app.get("/api/playback/title/:slug",requireUser,(req,res)=>{
   res.json({ok:true,playbackUrl:row.playbackUrl,playbackType:row.playbackType,sourceProvider:row.sourceProvider,sourceUrl:row.sourceUrl,licenseName:row.licenseName,licenseUrl:row.licenseUrl,attribution:row.attribution});
 });
 app.get("/api/playback/episodes/:id",requireUser,(req,res)=>{
-  const row=db.prepare(`SELECT e.playback_url AS playbackUrl,e.playback_type AS playbackType,
-    e.source_provider AS sourceProvider,e.source_url AS sourceUrl,e.license_name AS licenseName,e.license_url AS licenseUrl,e.attribution
+  const row=db.prepare(`SELECT e.playback_url AS "playbackUrl",e.playback_type AS "playbackType",
+    e.source_provider AS "sourceProvider",e.source_url AS "sourceUrl",e.license_name AS "licenseName",e.license_url AS "licenseUrl",e.attribution
     FROM episodes e JOIN seasons s ON s.id=e.season_id JOIN titles t ON t.id=s.series_id
     WHERE e.id=? AND e.status='published' AND t.status='published' AND e.source_provider!=''
       AND e.rights_verified=1 AND e.playback_verified=1`)
@@ -371,8 +371,8 @@ app.put("/api/progress",requireUser,(req:AuthRequest,res)=>{
   res.json({ok:true,progress:{titleId,episodeId,positionSeconds:position,durationSeconds:duration,completed:Boolean(completed)}});
 });
 app.get("/api/progress/continue",requireUser,(req:AuthRequest,res)=>{
-  const rows=db.prepare(`SELECT pp.*,titles.name,titles.slug,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.kind,
-    episodes.title AS episodeTitle,episodes.id AS episodeId FROM playback_progress pp
+  const rows=db.prepare(`SELECT pp.*,titles.name,titles.slug,titles.poster_url AS "posterUrl",titles.backdrop_url AS "backdropUrl",titles.kind,
+    episodes.title AS "episodeTitle",episodes.id AS "episodeId" FROM playback_progress pp
     JOIN titles ON titles.id=pp.title_id LEFT JOIN episodes ON episodes.id=pp.episode_id
     WHERE pp.user_id=? AND pp.completed=0 AND titles.status='published' AND ${playableTitlePredicate}
       AND pp.rowid=(SELECT latest.rowid FROM playback_progress latest
@@ -382,7 +382,7 @@ app.get("/api/progress/continue",requireUser,(req:AuthRequest,res)=>{
   res.json({ok:true,titles:rows});
 });
 app.get("/api/history",requireUser,(req:AuthRequest,res)=>{
-  const rows=db.prepare(`SELECT pp.*,titles.name,titles.slug,titles.kind,episodes.title AS episodeTitle FROM playback_progress pp
+  const rows=db.prepare(`SELECT pp.*,titles.name,titles.slug,titles.kind,episodes.title AS "episodeTitle" FROM playback_progress pp
     JOIN titles ON titles.id=pp.title_id LEFT JOIN episodes ON episodes.id=pp.episode_id
     WHERE pp.user_id=? AND titles.status='published' AND ${playableTitlePredicate}
     ORDER BY pp.updated_at DESC LIMIT 100`).all(req.user!.id);
@@ -410,19 +410,19 @@ app.get("/api/admin/summary",requireAdmin,(_req,res)=>{
 });
 app.get("/api/admin/titles",requireAdmin,(_req,res)=>{
   const rows=db.prepare(`SELECT titles.id,titles.slug,titles.name,titles.kind,titles.year,titles.genre,titles.rating,titles.duration,
-    titles.description,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.trailer_url AS trailerUrl,
-    titles.video_url AS videoUrl,titles.featured,titles.status,titles.source_provider AS sourceProvider,
-    titles.source_id AS sourceId,titles.source_url AS sourceUrl,titles.license_name AS licenseName,titles.license_url AS licenseUrl,
-    titles.attribution,titles.rights_verified AS rightsVerified,titles.playback_verified AS playbackVerified,
-    titles.cast_crew AS castCrew,titles.created_at AS createdAt,titles.updated_at AS updatedAt
+    titles.description,titles.poster_url AS "posterUrl",titles.backdrop_url AS "backdropUrl",titles.trailer_url AS "trailerUrl",
+    titles.video_url AS "videoUrl",titles.featured,titles.status,titles.source_provider AS "sourceProvider",
+    titles.source_id AS "sourceId",titles.source_url AS "sourceUrl",titles.license_name AS "licenseName",titles.license_url AS "licenseUrl",
+    titles.attribution,titles.rights_verified AS "rightsVerified",titles.playback_verified AS "playbackVerified",
+    titles.cast_crew AS "castCrew",titles.created_at AS "createdAt",titles.updated_at AS "updatedAt"
     FROM titles ORDER BY titles.updated_at DESC`).all() as Record<string,unknown>[];
   res.json({ok:true,titles:rows.map(serializeTitle)});
 });
 app.get("/api/admin/members",requireAdmin,(req,res)=>{
   const q=typeof req.query.q==="string"?req.query.q.trim():"";
-  const rows=q?db.prepare(`SELECT u.id,u.name,u.email,u.role,u.disabled,u.created_at AS createdAt,p.display_name AS displayName,p.avatar
+  const rows=q?db.prepare(`SELECT u.id,u.name,u.email,u.role,u.disabled,u.created_at AS "createdAt",p.display_name AS "displayName",p.avatar
     FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.name LIKE ? OR u.email LIKE ? ORDER BY u.created_at DESC`).all(`%${q}%`,`%${q}%`)
-    :db.prepare(`SELECT u.id,u.name,u.email,u.role,u.disabled,u.created_at AS createdAt,p.display_name AS displayName,p.avatar
+    :db.prepare(`SELECT u.id,u.name,u.email,u.role,u.disabled,u.created_at AS "createdAt",p.display_name AS "displayName",p.avatar
       FROM users u LEFT JOIN profiles p ON p.user_id=u.id ORDER BY u.created_at DESC`).all();
   res.json({ok:true,members:rows});
 });
@@ -460,20 +460,20 @@ app.post("/api/admin/providers/direct",requireAdmin,rateLimit(30,60*1000),(req,r
 });
 
 app.get("/api/admin/imports/recent",requireAdmin,(_req,res)=>{
-  const rows=db.prepare(`SELECT id,kind,name,sourceProvider,sourceId,sourceUrl,playbackUrl,playbackType,licenseName,licenseUrl,attribution,
-    rightsVerified,playbackVerified,status,createdAt FROM (
-      SELECT id,'movie' AS kind,name,source_provider AS sourceProvider,source_id AS sourceId,source_url AS sourceUrl,
-        video_url AS playbackUrl,playback_type AS playbackType,
-        license_name AS licenseName,license_url AS licenseUrl,attribution,rights_verified AS rightsVerified,
-        playback_verified AS playbackVerified,status,created_at AS createdAt
+  const rows=db.prepare(`SELECT id,kind,name,"sourceProvider","sourceId","sourceUrl","playbackUrl","playbackType","licenseName","licenseUrl",attribution,
+    "rightsVerified","playbackVerified",status,"createdAt" FROM (
+      SELECT id,'movie' AS kind,name,source_provider AS "sourceProvider",source_id AS "sourceId",source_url AS "sourceUrl",
+        video_url AS "playbackUrl",playback_type AS "playbackType",
+        license_name AS "licenseName",license_url AS "licenseUrl",attribution,rights_verified AS "rightsVerified",
+        playback_verified AS "playbackVerified",status,created_at AS "createdAt"
         FROM titles WHERE source_provider!=''
       UNION ALL
-      SELECT e.id,'episode' AS kind,e.title AS name,e.source_provider AS sourceProvider,e.source_id AS sourceId,
-        e.source_url AS sourceUrl,e.playback_url AS playbackUrl,e.playback_type AS playbackType,
-        e.license_name AS licenseName,e.license_url AS licenseUrl,e.attribution,
-        e.rights_verified AS rightsVerified,e.playback_verified AS playbackVerified,e.status,e.created_at AS createdAt
+      SELECT e.id,'episode' AS kind,e.title AS name,e.source_provider AS "sourceProvider",e.source_id AS "sourceId",
+        e.source_url AS "sourceUrl",e.playback_url AS "playbackUrl",e.playback_type AS "playbackType",
+        e.license_name AS "licenseName",e.license_url AS "licenseUrl",e.attribution,
+        e.rights_verified AS "rightsVerified",e.playback_verified AS "playbackVerified",e.status,e.created_at AS "createdAt"
         FROM episodes e WHERE e.source_provider!=''
-    ) ORDER BY createdAt DESC LIMIT 20`).all();
+    ) ORDER BY "createdAt" DESC LIMIT 20`).all();
   res.json({ok:true,imports:rows});
 });
 app.patch("/api/admin/members/:id",requireAdmin,(req:AuthRequest,res)=>{
@@ -552,7 +552,7 @@ app.delete("/api/admin/titles/:id",requireAdmin,(req,res)=>{
 });
 
 app.get("/api/admin/titles/:id/seasons",requireAdmin,(req,res)=>{
-  const seasons=db.prepare(`SELECT id,season_number AS seasonNumber,title,description,artwork_url AS artworkUrl,release_year AS releaseYear
+  const seasons=db.prepare(`SELECT id,season_number AS "seasonNumber",title,description,artwork_url AS "artworkUrl",release_year AS "releaseYear"
     FROM seasons WHERE series_id=? ORDER BY season_number`).all(Number(req.params.id));
   res.json({ok:true,seasons});
 });
@@ -580,10 +580,10 @@ app.delete("/api/admin/seasons/:id",requireAdmin,(req,res)=>{
 });
 
 app.get("/api/admin/seasons/:id/episodes",requireAdmin,(req,res)=>{
-  res.json({ok:true,episodes:db.prepare(`SELECT id,episode_number AS episodeNumber,title,description,runtime,thumbnail_url AS thumbnailUrl,
-    playback_url AS playbackUrl,status,release_date AS releaseDate,source_provider AS sourceProvider,source_id AS sourceId,
-    source_url AS sourceUrl,license_name AS licenseName,license_url AS licenseUrl,attribution,
-    rights_verified AS rightsVerified,playback_verified AS playbackVerified
+  res.json({ok:true,episodes:db.prepare(`SELECT id,episode_number AS "episodeNumber",title,description,runtime,thumbnail_url AS "thumbnailUrl",
+    playback_url AS "playbackUrl",status,release_date AS "releaseDate",source_provider AS "sourceProvider",source_id AS "sourceId",
+    source_url AS "sourceUrl",license_name AS "licenseName",license_url AS "licenseUrl",attribution,
+    rights_verified AS "rightsVerified",playback_verified AS "playbackVerified"
     FROM episodes WHERE season_id=? ORDER BY episode_number`).all(Number(req.params.id))});
 });
 app.post("/api/admin/seasons/:id/episodes",requireAdmin,(req,res)=>{
