@@ -81,7 +81,7 @@ test.after(()=>{fixtureDb?.close();server.kill("SIGTERM")});
 test("health and catalog search",async()=>{
   const health=await request("/api/health");assert.equal(health.status,200);assert.equal(health.body.database,true);
   assert.equal(health.body.databasePathConfigured,true);assert.equal("storage" in health.body,false);
-  const movies=await request("/api/titles?kind=movie&sort=alphabetical");assert.equal(movies.status,200);assert.equal(movies.body.titles.length,5);
+  const movies=await request("/api/titles?kind=movie&sort=alphabetical");assert.equal(movies.status,200);assert.equal(movies.body.titles.length,7);
   fixtureDb.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,status,
     source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,video_url)
     VALUES('test-film-extra','Test Licensed Film Extra','movie',2023,'Documentary','Unrated','','Related test fixture',
@@ -92,8 +92,13 @@ test("health and catalog search",async()=>{
   assert.deepEqual((await request("/api/genres")).body.genres,["Anime","Documentary"]);
   const animeCatalog=await request("/api/titles?genre=Anime&sort=alphabetical");
   assert.equal(animeCatalog.status,200);
-  assert.equal(animeCatalog.body.total,4);
-  assert.deepEqual(animeCatalog.body.titles.map(title=>title.slug),["kobu-tori-jiisan-1929","my-big-emergency-1936","namakura-gatana-1917","old-man-goichi-1931"]);
+  assert.equal(animeCatalog.body.total,6);
+  assert.deepEqual(animeCatalog.body.titles.map(title=>title.slug),["arichan-the-ant-1941","kobu-tori-jiisan-1929","my-big-emergency-1936","namakura-gatana-1917","old-man-goichi-1931","the-quack-infantry-troop-1940"]);
+  for (const title of animeCatalog.body.titles) { const detail=await request(`/api/titles/${title.slug}`); assert.equal(detail.status,200,`missing detail page for ${title.slug}`); }
+  const quack=fixtureDb.prepare("SELECT video_url AS videoUrl,playback_type AS playbackType FROM titles WHERE slug=?").get("the-quack-infantry-troop-1940");
+  const arichan=fixtureDb.prepare("SELECT video_url AS videoUrl,playback_type AS playbackType FROM titles WHERE slug=?").get("arichan-the-ant-1941");
+  assert.match(quack.videoUrl,/\.240p\.vp9\.webm$/); assert.equal(quack.playbackType,"file");
+  assert.match(arichan.videoUrl,/\.240p\.vp9\.webm$/); assert.equal(arichan.playbackType,"file");
   assert.ok(animeCatalog.body.titles.every(title=>title.kind==="movie"&&title.hasPlayback));
   const publicTitle=await request("/api/titles/test-film");
   assert.equal("videoUrl" in publicTitle.body.title,false);

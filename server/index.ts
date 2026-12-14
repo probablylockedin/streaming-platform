@@ -95,7 +95,24 @@ for (const item of personalAnime) {
   db.prepare(`INSERT OR IGNORE INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,video_url,featured,status,source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified)
     VALUES(?,?,'movie',?,'Anime','NR',?,?,?,?,?,0,'published','direct',?,?,'file','Public Domain Mark 1.0','https://creativecommons.org/publicdomain/mark/1.0/',?,1,1)`)
     .run(item.slug,item.name,item.year,item.duration,item.description,item.posterUrl,item.posterUrl,item.videoUrl,item.sourceId,item.sourceUrl,item.attribution);
+
 }
+
+// Existing production rows were inserted before the browser-compatible streams were
+// configured. INSERT OR IGNORE intentionally preserves title IDs, so repair their
+// persisted media URLs explicitly on startup rather than leaving the old OGV URLs.
+const animePlaybackRepairs = [
+  {
+    slug:"the-quack-infantry-troop-1940",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/transcoded/6/60/Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv/Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv.240p.vp9.webm"
+  },
+  {
+    slug:"arichan-the-ant-1941",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c8/Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv/Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv.240p.vp9.webm"
+  }
+];
+const repairAnimePlayback = db.prepare("UPDATE titles SET video_url=?,playback_type='file',source_provider='direct',rights_verified=1,playback_verified=1,updated_at=CURRENT_TIMESTAMP WHERE slug=?");
+for (const item of animePlaybackRepairs) repairAnimePlayback.run(item.videoUrl,item.slug);
 
 class PersistentSessionStore extends session.Store {
   get(sid: string, callback: (error: unknown, sessionData?: session.SessionData | null) => void) {

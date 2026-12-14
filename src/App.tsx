@@ -217,7 +217,7 @@ function PlayerPage(){
   const goToEpisode=(item:Episode)=>{if(item.hasPlayback)navigate(`/play/${slug}?episode=${item.id}`)};
   const index=episode?episodes.findIndex(item=>item.id===episode.id):-1,previous=index>0?episodes[index-1]:undefined,next=index>=0?episodes[index+1]:undefined,percent=duration>0?Math.min(100,currentTime/duration*100):0;
   return <main className="player-page">
-    <div className="player-topbar"><Link className="player-back" to={`/title/${slug}`}><ArrowLeft size={17}/><span>Back to title</span></Link><span className="player-topbar-brand"><span className="lumen-dot"/> LUMEN ORIGINAL PLAYER</span></div>
+    <div className="player-topbar"><Link className="player-back" to={`/title/${encodeURIComponent(title?.slug||slug||"")}`} aria-label={`Return to ${title?.name||"title"} details`}><ArrowLeft size={17}/><span>Back to {title?.name||"title"}</span></Link><span className="player-topbar-brand"><span className="lumen-dot"/> LUMEN ORIGINAL PLAYER</span></div>
     <section className="player-stage">
       <div className="player-heading"><div><span className="eyebrow">{episode?"NOW PLAYING":"FEATURE FILM"}</span><h1>{episode?episode.title:title?.name||"Loading title"}</h1><div className="player-submeta">{title&&<><span>{title.year}</span><i/><span>{title.genre}</span><i/><span>{episode?episode.runtime:title.duration}</span></>}</div></div>{playback&&<span className="native-player-label"><span className="player-live-dot"/> LUMEN PLAYER · {playback.playbackType.toUpperCase()}</span>}</div>
       <div className={`player-shell ${playing?"is-playing":""}`} ref={shellRef}>
