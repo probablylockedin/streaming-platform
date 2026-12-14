@@ -18,8 +18,8 @@ const production = process.env.NODE_ENV === "production";
 if (production && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
   throw new Error("Production requires SESSION_SECRET with at least 32 characters.");
 }
-if (production && !process.env.DATABASE_FILE) {
-  throw new Error("Production requires DATABASE_FILE to point to persistent storage.");
+if (production && !process.env.DATABASE_URL) {
+  throw new Error("Production requires DATABASE_URL for persistent PostgreSQL storage.");
 }
 const databaseFile = process.env.DATABASE_FILE ?? path.join(projectRoot, ".data/lumen.sqlite");
 const db = openDatabase(databaseFile);
@@ -34,13 +34,13 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
   }
 }
 
-class SqliteSessionStore extends session.Store {
+class PersistentSessionStore extends session.Store {
   get(sid: string, callback: (error: unknown, sessionData?: session.SessionData | null) => void) {
     try {
-      const row = db.prepare("SELECT sess,expires FROM sessions WHERE sid=?").get(sid) as {sess:string;expires:number}|undefined;
+      const row = db.prepare("SELECT sess,expires FROM sessions WHERE sid=?").get(sid) as {sess:string|session.SessionData;expires:number}|undefined;
       if (!row) return callback(null,null);
       if (row.expires <= Date.now()) { db.prepare("DELETE FROM sessions WHERE sid=?").run(sid); return callback(null,null); }
-      callback(null,JSON.parse(row.sess));
+      callback(null,typeof row.sess==="string"?JSON.parse(row.sess):row.sess);
     } catch (error) { callback(error); }
   }
   set(sid: string, data: session.SessionData, callback?: (error?: unknown)=>void) {
@@ -64,7 +64,7 @@ const app = express();
 app.disable("x-powered-by");
 app.use(express.json({limit:"1mb"}));
 app.use(session({
-  store:new SqliteSessionStore(),
+  store:new PersistentSessionStore(),
   secret:process.env.SESSION_SECRET ?? "local-development-only-secret-change-me",
   resave:false,
   saveUninitialized:false,
@@ -150,7 +150,7 @@ const providerSearchCache=new Map<string,{expires:number;result:MediaSearchPage}
 
 app.get("/api/health",(_req,res)=>{
   const dbOk=db.prepare("PRAGMA quick_check").get() as {quick_check:string};
-  res.json({ok:true,status:"healthy",database:dbOk.quick_check==="ok",databasePathConfigured:Boolean(process.env.DATABASE_FILE)});
+  res.json({ok:true,status:"healthy",database:dbOk.quick_check==="ok",databaseConnected:Boolean(process.env.DATABASE_URL),databasePathConfigured:Boolean(process.env.DATABASE_FILE)});
 });
 app.get("/api/me",(req,res)=>res.json({ok:true,user:currentUser(req)??null}));
 
@@ -787,4 +787,5 @@ if(production){
   app.use(express.static(path.join(projectRoot,"dist")));
   app.get("*",(_req,res)=>res.sendFile(path.join(projectRoot,"dist","index.html")));
 }
-app.listen(port,()=>console.log(`Lumen API listening on http://localhost:${port}`));
+const host=production?"0.0.0.0":"127.0.0.1";
+app.listen(port,host,()=>console.log(`Lumen API listening on ${host}:${port}`));

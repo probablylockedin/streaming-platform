@@ -4,12 +4,16 @@ A cinematic streaming-platform prototype for content you own or are licensed to 
 
 ## Run locally
 
-1. Install Node.js 22 or newer and run `npm install`.
+1. Install Node.js 22.13 or newer and run `npm install`.
 2. Copy `.env.example` to `.env`; configure a unique `SESSION_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
 3. Run `npm run dev` and open the Vite URL printed in the terminal (usually `http://localhost:5173`).
 4. Sign in with the configured administrator credentials to use Studio.
 
-Local SQLite data defaults to `.data/lumen.sqlite`. Render configuration uses a persistent `/var/data` disk and must set `DATABASE_FILE=/var/data/lumen.sqlite`; confirm the disk mount and environment variable match in the Render service settings. Local storage is not durable unless `DATABASE_FILE` points to persistent storage.
+Local development uses SQLite at `.data/lumen.sqlite` when `DATABASE_URL` is not set. Production requires Supabase PostgreSQL through the server-only `DATABASE_URL` environment variable and a `SESSION_SECRET` of at least 32 characters. The Render service is kept on its free instance plan and does not attach a paid persistent disk; account, profile, session, watchlist, catalog, and playback-progress records live in Supabase instead of Render's temporary filesystem.
+
+The ordered SQL schema migrations are in `supabase/migrations/`. They create the account/session and application tables, enable row-level security, and align the schema with the app's SQLite-compatible integer flags and nullable movie progress. The current Supabase project already has these migrations applied. For a new Supabase project, apply the migration files in timestamp order before deploying the app. Do not expose the database connection string in browser code or commit it to the repository.
+
+At startup, `npm start` runs `scripts/migrate-sqlite-to-postgres.mjs` before the server. If a legacy SQLite file is available at `DATABASE_FILE` (or `/var/data/lumen.sqlite`), the script imports it once into an empty Supabase database and records an idempotency marker. It refuses to merge into non-empty target tables. The legacy file must actually be available to the running instance; a Render free instance's local filesystem is not durable, so do not rely on it as the long-term database.
 
 ## Free media discovery and publishing
 

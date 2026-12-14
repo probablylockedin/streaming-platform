@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-const file=`/tmp/lumen-legacy-migration-${process.pid}.sqlite`;
+const file=path.join(os.tmpdir(),`lumen-legacy-migration-${process.pid}.sqlite`);
 
 test("legacy catalog data survives migration and receives schema additions",()=>{
   for(const suffix of ["","-shm","-wal"])fs.rmSync(file+suffix,{force:true});
-  const legacy=new Database(file);
+  const legacy=new DatabaseSync(file);
   legacy.exec(`
     CREATE TABLE users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,email TEXT NOT NULL UNIQUE COLLATE NOCASE,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE titles(id INTEGER PRIMARY KEY AUTOINCREMENT,slug TEXT NOT NULL UNIQUE,name TEXT NOT NULL,kind TEXT NOT NULL,year INTEGER NOT NULL,genre TEXT NOT NULL,rating TEXT NOT NULL DEFAULT 'TV-MA',duration TEXT NOT NULL,description TEXT NOT NULL,poster_url TEXT NOT NULL,backdrop_url TEXT NOT NULL,video_url TEXT NOT NULL DEFAULT '',featured INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
