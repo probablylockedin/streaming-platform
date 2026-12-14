@@ -6,7 +6,6 @@ import session from "express-session";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDatabase } from "./db";
-import { getYouTubeEmbedInfo } from "./mediaProviders";
 
 declare module "express-session" {
   interface SessionData { userId?: number; csrf?: string }
@@ -32,6 +31,34 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
       .run("Lumen Admin", process.env.ADMIN_EMAIL.toLowerCase(), bcrypt.hashSync(process.env.ADMIN_PASSWORD,12));
     db.prepare("INSERT INTO profiles(user_id,display_name,avatar) VALUES(?,?,?)").run(result.lastInsertRowid,"Lumen Admin","spark");
   }
+}
+
+// Seed a small, curated shelf of genuinely public-domain anime shorts. Each entry
+// points straight to a video file; playback stays in Lumen's native HTML video player.
+const personalAnime = [
+  {
+    slug:"namakura-gatana-1917", name:"Namakura Gatana (The Dull Sword)", year:1917, duration:"4m 19s",
+    description:"One of the oldest surviving anime films. A hapless samurai buys a blunt sword and discovers that it is not quite the weapon he imagined.",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/b/bf/Kouichi_Jun%27ichi_-_Namakura_Gatana_%281917%29_-_4-minute_restored_version.webm",
+    posterUrl:"https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Kouichi_Jun%27ichi_-_Namakura_Gatana_%281917%29_-_4-minute_restored_version.webm/330px-Kouichi_Jun%27ichi_-_Namakura_Gatana_%281917%29_-_4-minute_restored_version.webm.jpg",
+    sourceUrl:"https://commons.wikimedia.org/wiki/File:Kouichi_Jun%27ichi_-_Namakura_Gatana_(1917)_-_4-minute_restored_version.webm",
+    sourceId:"wikimedia-commons:namakura-gatana-1917",
+    attribution:"Jun'ichi Kōuchi; digitized file hosted by Wikimedia Commons."
+  },
+  {
+    slug:"kobu-tori-jiisan-1929", name:"Kobu-tori Jiisan", year:1929, duration:"10m 25s",
+    description:"A classic Japanese animated folktale about an old man, a mysterious mountain gathering, and a remarkable encounter with the mountain spirits.",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/3/32/Kobu-tori_Jiisan_%281929%29.webm",
+    posterUrl:"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Kobu-tori_Jiisan_%281929%29.webm/330px-Kobu-tori_Jiisan_%281929%29.webm.jpg",
+    sourceUrl:"https://commons.wikimedia.org/wiki/File:Kobu-tori_Jiisan_(1929).webm",
+    sourceId:"wikimedia-commons:kobu-tori-jiisan-1929",
+    attribution:"Chūzō Aoji and Yasuji Murata; digitized file hosted by Wikimedia Commons."
+  }
+];
+for (const item of personalAnime) {
+  db.prepare(`INSERT OR IGNORE INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,video_url,featured,status,source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified)
+    VALUES(?,?,'movie',?,'Anime','NR',?,?,?,?,?,0,'published','direct',?,?,'file','Public Domain Mark 1.0','https://creativecommons.org/publicdomain/mark/1.0/',?,1,1)`)
+    .run(item.slug,item.name,item.year,item.duration,item.description,item.posterUrl,item.posterUrl,item.videoUrl,item.sourceId,item.sourceUrl,item.attribution);
 }
 
 class PersistentSessionStore extends session.Store {
@@ -283,25 +310,24 @@ app.get("/api/seasons/:id/episodes",(req,res)=>{
   res.json({ok:true,season,episodes});
 });
 app.get("/api/playback/title/:slug",requireUser,(req,res)=>{
-  const row=db.prepare(`SELECT id,video_url AS playbackUrl,kind,playback_type AS playbackType,youtube_video_id AS videoId,
+  const row=db.prepare(`SELECT id,video_url AS playbackUrl,kind,playback_type AS playbackType,
     source_provider AS sourceProvider,source_url AS sourceUrl,license_name AS licenseName,license_url AS licenseUrl,attribution
-    FROM titles WHERE slug=? AND kind='movie' AND status='published' AND source_provider!='' AND rights_verified=1 AND playback_verified=1`).get(req.params.slug) as {id:number;playbackUrl:string;kind:string;playbackType:string;videoId:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string}|undefined;
+    FROM titles WHERE slug=? AND kind='movie' AND status='published' AND source_provider!='' AND rights_verified=1 AND playback_verified=1`).get(req.params.slug) as {id:number;playbackUrl:string;kind:string;playbackType:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string}|undefined;
   if(!row)return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
-  if(row.playbackType==="youtube"?!/^[A-Za-z0-9_-]{11}$/.test(row.videoId):!row.playbackUrl)
-    return res.status(404).json({ok:false,error:"Playback source is unavailable.",code:"NO_PLAYBACK"});
-  res.json({ok:true,playbackUrl:row.playbackUrl,playbackType:row.playbackType,videoId:row.videoId,sourceProvider:row.sourceProvider,sourceUrl:row.sourceUrl,licenseName:row.licenseName,licenseUrl:row.licenseUrl,attribution:row.attribution});
+  if(!["file","hls"].includes(row.playbackType)||!row.playbackUrl)
+    return res.status(404).json({ok:false,error:"Only direct video files and HLS streams can play in Lumen.",code:"NO_PLAYBACK"});
+  res.json({ok:true,playbackUrl:row.playbackUrl,playbackType:row.playbackType,sourceProvider:row.sourceProvider,sourceUrl:row.sourceUrl,licenseName:row.licenseName,licenseUrl:row.licenseUrl,attribution:row.attribution});
 });
 app.get("/api/playback/episodes/:id",requireUser,(req,res)=>{
-  const row=db.prepare(`SELECT e.playback_url AS playbackUrl,e.playback_type AS playbackType,e.youtube_video_id AS videoId,
+  const row=db.prepare(`SELECT e.playback_url AS playbackUrl,e.playback_type AS playbackType,
     e.source_provider AS sourceProvider,e.source_url AS sourceUrl,e.license_name AS licenseName,e.license_url AS licenseUrl,e.attribution
     FROM episodes e JOIN seasons s ON s.id=e.season_id JOIN titles t ON t.id=s.series_id
     WHERE e.id=? AND e.status='published' AND t.status='published' AND e.source_provider!=''
       AND e.rights_verified=1 AND e.playback_verified=1`)
-    .get(Number(req.params.id)) as {playbackUrl:string;playbackType:string;videoId:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string}|undefined;
+    .get(Number(req.params.id)) as {playbackUrl:string;playbackType:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string}|undefined;
   if(!row)return res.status(404).json({ok:false,error:"Episode not found.",code:"NOT_FOUND"});
-  if(row.playbackType==="youtube"&&!/^[A-Za-z0-9_-]{11}$/.test(row.videoId))return res.status(404).json({ok:false,error:"YouTube video ID is unavailable.",code:"NO_PLAYBACK"});
-  if(row.playbackType!=="youtube"&&!row.playbackUrl)return res.status(404).json({ok:false,error:"Playback is not configured for this episode.",code:"NO_PLAYBACK"});
-  res.json({ok:true,playbackUrl:row.playbackUrl,playbackType:row.playbackType,videoId:row.videoId,sourceProvider:row.sourceProvider,sourceUrl:row.sourceUrl,licenseName:row.licenseName,licenseUrl:row.licenseUrl,attribution:row.attribution});
+  if(!["file","hls"].includes(row.playbackType)||!row.playbackUrl)return res.status(404).json({ok:false,error:"Only direct video files and HLS streams can play in Lumen.",code:"NO_PLAYBACK"});
+  res.json({ok:true,playbackUrl:row.playbackUrl,playbackType:row.playbackType,sourceProvider:row.sourceProvider,sourceUrl:row.sourceUrl,licenseName:row.licenseName,licenseUrl:row.licenseUrl,attribution:row.attribution});
 });
 
 app.get("/api/watchlist",requireUser,(req:AuthRequest,res)=>{
@@ -432,71 +458,18 @@ app.post("/api/admin/providers/direct",requireAdmin,rateLimit(30,60*1000),(req,r
     return res.status(201).json({ok:true,kind:"episode",id:Number(result.lastInsertRowid),status:"draft"});
   }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This stream or episode number is already in the library.",code:"CONFLICT"});throw error}
 });
-app.post("/api/admin/providers/youtube/inspect",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
-  const videoId=text(req.body,"videoId",11,11);
-  if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId))
-    return res.status(400).json({ok:false,error:"Enter a valid YouTube video ID.",code:"VALIDATION"});
-  try{
-    const video=await getYouTubeEmbedInfo(videoId);
-    res.json({ok:true,...video});
-  }catch(error){next(error)}
-});
-app.post("/api/admin/providers/youtube",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
-  const videoId=text(req.body,"videoId",11,11),channel=text(req.body,"channel",120,2),kind=req.body.kind;
-  if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId)||!channel||!["movie","episode"].includes(String(kind)))
-    return res.status(400).json({ok:false,error:"Enter a valid YouTube video ID, channel, and content type.",code:"VALIDATION"});
-  if(req.body.rightsConfirmed!==true||req.body.embeddingConfirmed!==true||req.body.playbackConfirmed!==true||req.body.completenessConfirmed!==true||req.body.artworkConfirmed!==true)
-    return res.status(400).json({ok:false,error:"Confirm the rights-holder channel, enabled embedding, complete work, relevant artwork, and successful preview.",code:"REVIEW_REQUIRED"});
-  let embed:{title:string;channel:string;sourceUrl:string};
-  try{embed=await getYouTubeEmbedInfo(videoId)}
-  catch(error){next(error);return;}
-  if(channel.trim().toLocaleLowerCase()!==embed.channel.trim().toLocaleLowerCase())
-    return res.status(400).json({ok:false,error:`The video belongs to the YouTube channel "${embed.channel}". Verify this is the rights holder before importing.`,code:"CHANNEL_MISMATCH"});
-  const duplicate=db.prepare(`SELECT 1 FROM titles WHERE source_provider='youtube' AND source_id=?
-    UNION ALL SELECT 1 FROM episodes WHERE source_provider='youtube' AND source_id=? LIMIT 1`).get(videoId,videoId);
-  if(duplicate)return res.status(409).json({ok:false,error:"This YouTube video is already in the library.",code:"CONFLICT"});
-  const sourceUrl=embed.sourceUrl;
-  const sourceValues=["youtube",videoId,sourceUrl,"YouTube official embed (rights-holder verification required)","https://www.youtube.com/t/terms",embed.channel];
-  if(kind==="movie"){
-    const name=text(req.body,"name",100,1),genre=text(req.body,"genre",50,1),description=text(req.body,"description",1200,1);
-    const year=Number(req.body.year),posterUrl=text(req.body,"posterUrl",500,1)??`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-    if(!name||!genre||!description||!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2||posterUrl!==`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`)
-      return res.status(400).json({ok:false,error:"Add a title, description, valid release year, genre, and artwork URL.",code:"VALIDATION"});
-    try{
-      const duration=text(req.body,"duration",30,0)??"";
-      const result=db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,
-        featured,status,source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,
-        rights_verified,playback_verified,metadata_refreshed_at,youtube_video_id)
-        VALUES(?,?,'movie',?,?, 'Unrated',?,?,?, ?,0,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP,?)`)
-        .run(uniqueSlug(name),name,year,genre,duration,description,posterUrl,posterUrl,...sourceValues.slice(0,3),"youtube",...sourceValues.slice(3),videoId);
-      return res.status(201).json({ok:true,kind:"movie",id:Number(result.lastInsertRowid),status:"draft"});
-    }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This YouTube video is already in the library.",code:"CONFLICT"});throw error}
-  }
-  const seasonId=Number(req.body.seasonId),episodeNumber=Number(req.body.episodeNumber);
-  const name=text(req.body,"name",100,1),description=text(req.body,"description",1200,0)??"";
-  const posterUrl=`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-  if(!db.prepare("SELECT id FROM seasons WHERE id=?").get(seasonId)||!Number.isInteger(episodeNumber)||episodeNumber<1||!name)
-    return res.status(400).json({ok:false,error:"Choose a season and enter a title and positive episode number.",code:"VALIDATION"});
-  try{
-    const runtime=text(req.body,"duration",30,0)??"";
-    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,runtime,thumbnail_url,status,source_provider,source_id,
-      source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,
-      metadata_refreshed_at,youtube_video_id) VALUES(?,?,?,?,?,?,'draft',?,?,?,'youtube',?,?,?,1,1,CURRENT_TIMESTAMP,?)`)
-      .run(seasonId,episodeNumber,name,description,runtime,posterUrl,...sourceValues.slice(0,3),...sourceValues.slice(3),videoId);
-    res.status(201).json({ok:true,kind:"episode",id:Number(result.lastInsertRowid),status:"draft"});
-  }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This video or episode number is already in the library.",code:"CONFLICT"});throw error}
-});
+
 app.get("/api/admin/imports/recent",requireAdmin,(_req,res)=>{
-  const rows=db.prepare(`SELECT id,kind,name,sourceProvider,sourceId,sourceUrl,playbackUrl,playbackType,videoId,licenseName,licenseUrl,attribution,
+  const rows=db.prepare(`SELECT id,kind,name,sourceProvider,sourceId,sourceUrl,playbackUrl,playbackType,licenseName,licenseUrl,attribution,
     rightsVerified,playbackVerified,status,createdAt FROM (
       SELECT id,'movie' AS kind,name,source_provider AS sourceProvider,source_id AS sourceId,source_url AS sourceUrl,
-        video_url AS playbackUrl,playback_type AS playbackType,youtube_video_id AS videoId,
+        video_url AS playbackUrl,playback_type AS playbackType,
         license_name AS licenseName,license_url AS licenseUrl,attribution,rights_verified AS rightsVerified,
         playback_verified AS playbackVerified,status,created_at AS createdAt
         FROM titles WHERE source_provider!=''
       UNION ALL
       SELECT e.id,'episode' AS kind,e.title AS name,e.source_provider AS sourceProvider,e.source_id AS sourceId,
-        e.source_url AS sourceUrl,e.playback_url AS playbackUrl,e.playback_type AS playbackType,e.youtube_video_id AS videoId,
+        e.source_url AS sourceUrl,e.playback_url AS playbackUrl,e.playback_type AS playbackType,
         e.license_name AS licenseName,e.license_url AS licenseUrl,e.attribution,
         e.rights_verified AS rightsVerified,e.playback_verified AS playbackVerified,e.status,e.created_at AS createdAt
         FROM episodes e WHERE e.source_provider!=''

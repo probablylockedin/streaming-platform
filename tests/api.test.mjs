@@ -34,7 +34,6 @@ const serverBootstrap=`
       extmetadata:{ObjectName:{value:"Commons Film"},ImageDescription:{value:"A complete short film."},DateTimeOriginal:{value:"1955-01-01"},
         LicenseShortName:{value:"CC BY-SA 4.0"},LicenseUrl:{value:"https://creativecommons.org/licenses/by-sa/4.0/"},Artist:{value:"Commons Artist"}}
     }]}}}});
-    if(url.hostname==="www.youtube.com"&&url.pathname==="/oembed")return json({title:"Official Fixture Film",author_name:"Fixture Rights Holder"});
     return nativeFetch(input,init);
   };
   import("./server/index.ts").catch(error=>{console.error(error);process.exitCode=1});
@@ -82,7 +81,7 @@ test.after(()=>{fixtureDb?.close();server.kill("SIGTERM")});
 test("health and catalog search",async()=>{
   const health=await request("/api/health");assert.equal(health.status,200);assert.equal(health.body.database,true);
   assert.equal(health.body.databasePathConfigured,true);assert.equal("storage" in health.body,false);
-  const movies=await request("/api/titles?kind=movie&sort=alphabetical");assert.equal(movies.status,200);assert.equal(movies.body.titles.length,1);
+  const movies=await request("/api/titles?kind=movie&sort=alphabetical");assert.equal(movies.status,200);assert.equal(movies.body.titles.length,3);
   fixtureDb.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,status,
     source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,video_url)
     VALUES('test-film-extra','Test Licensed Film Extra','movie',2023,'Documentary','Unrated','','Related test fixture',
@@ -90,7 +89,7 @@ test("health and catalog search",async()=>{
     'file','CC BY 4.0','https://creativecommons.org/licenses/by/4.0/','Test creator',1,1,'https://upload.wikimedia.org/wikipedia/commons/test-extra.mp4')`).run();
   const search=await request("/api/titles?q=Test");assert.ok(search.body.titles.some(t=>t.name==="Test Licensed Film"));
   const exactSearch=await request("/api/titles?q=Test%20Licensed%20Film");assert.equal(exactSearch.body.titles[0].name,"Test Licensed Film");
-  assert.deepEqual((await request("/api/genres")).body.genres,["Documentary"]);
+  assert.deepEqual((await request("/api/genres")).body.genres,["Anime","Documentary"]);
   const publicTitle=await request("/api/titles/test-film");
   assert.equal("videoUrl" in publicTitle.body.title,false);
   assert.equal("playbackUrl" in publicTitle.body.title,false);
@@ -126,6 +125,20 @@ test("administrator authorization and member data",async()=>{
   const login=await request("/api/auth/login",{method:"POST",body:JSON.stringify({email:"admin@lumen.test",password:"TestAdminPass123"})});
   assert.equal(login.status,200);
   assert.equal(login.body.user.role,"admin");
+  const testSeriesId=fixtureDb.prepare("SELECT id FROM titles WHERE slug='test-series'").get().id;
+  for (const [slug, expectedUrl] of [
+    ["namakura-gatana-1917","https://upload.wikimedia.org/wikipedia/commons/b/bf/Kouichi_Jun%27ichi_-_Namakura_Gatana_%281917%29_-_4-minute_restored_version.webm"],
+    ["kobu-tori-jiisan-1929","https://upload.wikimedia.org/wikipedia/commons/3/32/Kobu-tori_Jiisan_%281929%29.webm"]
+  ]) {
+    const catalogTitle=await request("/api/titles/"+slug);
+    assert.equal(catalogTitle.status,200);
+    assert.equal(Boolean(catalogTitle.body.title.hasPlayback),true);
+    const native=await request("/api/playback/title/"+slug);
+    assert.equal(native.status,200);
+    assert.equal(native.body.playbackType,"file");
+    assert.equal(native.body.playbackUrl,expectedUrl);
+    assert.equal("videoId" in native.body,false);
+  }
   const summary=await request("/api/admin/summary");assert.equal(summary.status,200);
   assert.equal((await request("/api/discovery")).status,404);
   const savedDraft=await request("/api/admin/titles",{method:"POST",body:JSON.stringify({name:"Persistent Anime Draft",kind:"series",year:2024,genre:"Anime",rating:"TV-14",duration:"",description:"Draft persistence test.",posterUrl:"/poster.svg",backdropUrl:"/backdrop.svg",trailerUrl:"",videoUrl:"",featured:false,status:"draft"})});
@@ -137,29 +150,11 @@ test("administrator authorization and member data",async()=>{
   assert.equal((await request("/api/admin/providers/search?provider=all&q=film&page=1")).status,404);
   assert.equal((await request("/api/admin/providers/import",{method:"POST",body:JSON.stringify({provider:"archive",sourceId:"test",kind:"movie"})})).status,404);
   assert.equal((await request("/api/admin/titles",{method:"POST",body:JSON.stringify({name:"Unverified",kind:"movie",year:2024,genre:"Drama",rating:"Unrated",duration:"",description:"Unverified item",posterUrl:"/poster.svg",backdropUrl:"/backdrop.svg",trailerUrl:"",videoUrl:"",featured:false,status:"published"})})).status,400);
-  const season=await request("/api/admin/titles/2/seasons",{method:"POST",body:JSON.stringify({seasonNumber:1,title:"Season One",artworkUrl:"/art/season.svg"})});
+  const season=await request("/api/admin/titles/"+testSeriesId+"/seasons",{method:"POST",body:JSON.stringify({seasonNumber:1,title:"Season One",artworkUrl:"/art/season.svg"})});
   assert.equal(season.status,201);
   const seasonId=season.body.season.id;
   const seriesSeason=seasonId;
-  assert.equal((await request("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId:"invalid"})})).status,400);
-  const inspectedYoutube=await request("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk"})});
-  assert.deepEqual({title:inspectedYoutube.body.title,channel:inspectedYoutube.body.channel},{title:"Official Fixture Film",channel:"Fixture Rights Holder"});
-  const youtubeMismatch=await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk",channel:"Wrong Channel",kind:"movie",
-    name:"Official Fixture Film",genre:"Documentary",year:2024,description:"Fixture",posterUrl:"https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
-    rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true,completenessConfirmed:true,artworkConfirmed:true})});
-  assert.equal(youtubeMismatch.status,400);
-  const youtube=await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk",channel:"Fixture Rights Holder",kind:"movie",
-    name:"Official Fixture Film",genre:"Documentary",year:2024,description:"Fixture",posterUrl:"https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
-    rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true,completenessConfirmed:true,artworkConfirmed:true})});
-  assert.equal(youtube.status,201);
-  assert.equal(fixtureDb.prepare("SELECT duration,status,source_provider FROM titles WHERE id=?").get(youtube.body.id).status,"draft");
-  const youtubeTitle=fixtureDb.prepare("SELECT slug FROM titles WHERE id=?").get(youtube.body.id);
-  const youtubeEpisode=await request("/api/admin/providers/youtube",{method:"POST",body:JSON.stringify({videoId:"zyxwvutsrqp",channel:"Fixture Rights Holder",kind:"episode",
-    seasonId:seriesSeason,episodeNumber:5,name:"Official Episode",duration:"22m",rightsConfirmed:true,embeddingConfirmed:true,playbackConfirmed:true,
-    completenessConfirmed:true,artworkConfirmed:true})});
-  assert.equal(youtubeEpisode.status,201);
-  assert.deepEqual({...fixtureDb.prepare("SELECT runtime,status,thumbnail_url FROM episodes WHERE id=?").get(youtubeEpisode.body.id)},
-    {runtime:"22m",status:"draft",thumbnail_url:"https://i.ytimg.com/vi/zyxwvutsrqp/hqdefault.jpg"});
+  assert.equal((await request("/api/admin/providers/youtube/inspect",{method:"POST",body:JSON.stringify({videoId:"abcdefghijk"})})).status,404);
   const directStream=await request("/api/admin/providers/direct",{method:"POST",body:JSON.stringify({kind:"movie",playbackType:"hls",mediaUrl:"https://media.example.test/private/index.m3u8",name:"Native Stream Fixture",genre:"Anime",year:2024,description:"Native player integration test.",posterUrl:"https://images.example.test/poster.jpg",backdropUrl:"https://images.example.test/backdrop.jpg",rightsConfirmed:true,playbackConfirmed:true,completenessConfirmed:true})});
   assert.equal(directStream.status,201);
   const directRow=fixtureDb.prepare("SELECT video_url,playback_type,source_provider,status,rights_verified,playback_verified FROM titles WHERE id=?").get(directStream.body.id);
@@ -174,7 +169,7 @@ test("administrator authorization and member data",async()=>{
   const directEpisodeRow=fixtureDb.prepare("SELECT playback_url,playback_type,source_provider,status,rights_verified,playback_verified FROM episodes WHERE id=?").get(directEpisode.body.id);
   assert.deepEqual({...directEpisodeRow},{playback_url:"https://media.example.test/anime/episode-01.mp4",playback_type:"file",source_provider:"direct",status:"draft",rights_verified:1,playback_verified:1});
   assert.equal((await request("/api/admin/episodes/"+directEpisode.body.id,{method:"PUT",body:JSON.stringify({episodeNumber:6,title:"Native Episode Fixture",playbackUrl:"https://media.example.test/anime/episode-01.mp4",status:"published"})})).status,200);
-  fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=2").run();
+  fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=?").run(testSeriesId);
   const nativeEpisodePlayback=await request("/api/playback/episodes/"+directEpisode.body.id);
   assert.equal(nativeEpisodePlayback.status,200);
   assert.equal(nativeEpisodePlayback.body.playbackType,"file");
@@ -194,18 +189,13 @@ test("administrator authorization and member data",async()=>{
     VALUES(?,2,'Unverified episode','published','commons','unverified-episode','https://commons.wikimedia.org/wiki/File:Unverified',
     'file','CC BY 4.0','https://creativecommons.org/licenses/by/4.0/','Test creator',1,0,'https://media.example.test/unverified.mp4')`)
     .run(seasonId);
-  fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=2").run();
+  fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=?").run(testSeriesId);
   const publicEpisodes=await request(`/api/seasons/${seasonId}/episodes`);
   assert.equal(publicEpisodes.body.episodes.length,2);
   assert.equal("playbackUrl" in publicEpisodes.body.episodes[0],false);
   assert.equal(publicEpisodes.body.episodes[0].hasPlayback,1);
   assert.equal((await request(`/api/playback/episodes/${episode.body.episodeId}`)).status,200);
   assert.equal((await request("/api/playback/title/test-film")).body.playbackUrl,"https://upload.wikimedia.org/wikipedia/commons/test.mp4");
-  fixtureDb.prepare("UPDATE titles SET status='published' WHERE id=?").run(youtube.body.id);
-  const youtubePlayback=await request(`/api/playback/title/${youtubeTitle.slug}`);
-  assert.equal(youtubePlayback.status,200);
-  assert.equal(youtubePlayback.body.playbackType,"youtube");
-  assert.equal(youtubePlayback.body.videoId,"abcdefghijk");
   cookie="";
   assert.equal((await request(`/api/playback/episodes/${episode.body.episodeId}`)).status,401);
   const unauthorized=await request("/api/admin/summary");assert.equal(unauthorized.status,401);
