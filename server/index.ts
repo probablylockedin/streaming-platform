@@ -6,7 +6,7 @@ import session from "express-session";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDatabase } from "./db";
-import { getProviderMedia, getYouTubeEmbedInfo, isApprovedLicense, MediaProviderError, searchAllMediaProviders, searchMediaProvider, type MediaProvider, type MediaSearchPage } from "./mediaProviders";
+import { getYouTubeEmbedInfo } from "./mediaProviders";
 
 declare module "express-session" {
   interface SessionData { userId?: number; csrf?: string }
@@ -146,8 +146,6 @@ const playableTitlePredicate=`((titles.kind='movie' AND titles.source_provider!=
     WHERE ps.series_id=titles.id AND pe.status='published' AND pe.source_provider!=''
       AND pe.rights_verified=1 AND pe.playback_verified=1
   )))`;
-const providerSearchCache=new Map<string,{expires:number;result:MediaSearchPage}>();
-
 app.get("/api/health",(_req,res)=>{
   const dbOk=db.prepare("PRAGMA quick_check").get() as {quick_check:string};
   res.json({ok:true,status:"healthy",database:dbOk.quick_check==="ok",databaseConnected:Boolean(process.env.DATABASE_URL),databasePathConfigured:Boolean(process.env.DATABASE_FILE)});
@@ -369,47 +367,6 @@ app.delete("/api/progress/:titleId",requireUser,(req:AuthRequest,res)=>{
   res.status(204).end();
 });
 
-app.get("/api/discovery",(_req,res)=>{
-  const user=currentUser(_req);
-  const visible=`titles.status='published' AND ${playableTitlePredicate}`;
-  const featured=db.prepare(`${titleSelect} WHERE ${visible} AND titles.featured=1 ORDER BY titles.updated_at DESC LIMIT 10`).all();
-  const recent=db.prepare(`${titleSelect} WHERE ${visible} ORDER BY titles.created_at DESC LIMIT 12`).all();
-  const movies=db.prepare(`${titleSelect} WHERE ${visible} AND titles.kind='movie' ORDER BY
-    (SELECT COUNT(*) FROM playback_progress p WHERE p.title_id=titles.id) DESC,titles.created_at DESC LIMIT 12`).all();
-  const series=db.prepare(`${titleSelect} WHERE ${visible} AND titles.kind='series' ORDER BY
-    (SELECT COUNT(*) FROM playback_progress p WHERE p.title_id=titles.id) DESC,titles.created_at DESC LIMIT 12`).all();
-  const genres=db.prepare(`SELECT DISTINCT genre FROM titles WHERE status='published' AND ${playableTitlePredicate} ORDER BY genre`).all() as {genre:string}[];
-  const watched=user?db.prepare(`${titleSelect} JOIN playback_progress p ON p.title_id=titles.id
-    WHERE ${visible} AND p.user_id=? GROUP BY titles.id ORDER BY MAX(p.updated_at) DESC LIMIT 12`).all(user.id):[];
-  const continueSelect=titleSelect.replace("FROM titles",",p.episode_id AS episodeId,p.position_seconds AS progressSeconds,p.duration_seconds AS durationSeconds FROM titles JOIN playback_progress p ON p.title_id=titles.id");
-  const continueWatching=user?db.prepare(`${continueSelect}
-    WHERE ${visible} AND p.user_id=? AND p.completed=0
-      AND p.rowid=(SELECT latest.rowid FROM playback_progress latest WHERE latest.user_id=p.user_id
-        AND latest.title_id=p.title_id AND latest.episode_id IS p.episode_id
-        ORDER BY latest.updated_at DESC,latest.rowid DESC LIMIT 1)
-    ORDER BY p.updated_at DESC LIMIT 12`).all(user.id):[];
-  let recommendations:Record<string,unknown>[]=[];
-  if(user){
-    const liked=db.prepare(`SELECT genre,COUNT(*) AS score FROM (
-      SELECT t.genre FROM titles t JOIN watchlist w ON w.title_id=t.id WHERE w.user_id=?
-      UNION ALL SELECT t.genre FROM titles t JOIN playback_progress p ON p.title_id=t.id WHERE p.user_id=?
-    ) GROUP BY genre ORDER BY score DESC LIMIT 3`).all(user.id,user.id) as {genre:string;score:number}[];
-    const excluded=db.prepare(`SELECT title_id AS id FROM watchlist WHERE user_id=?
-      UNION SELECT title_id FROM playback_progress WHERE user_id=?`).all(user.id,user.id) as {id:number}[];
-    const genresToRecommend=liked.map(row=>row.genre);
-    if(genresToRecommend.length){
-      const placeholders=genresToRecommend.map(()=>"?").join(",");
-      const excludedIds=excluded.map(row=>row.id);
-      const notSeen=excludedIds.length?` AND titles.id NOT IN (${excludedIds.map(()=>"?").join(",")})`:"";
-      recommendations=db.prepare(`${titleSelect} WHERE ${visible} AND titles.genre IN (${placeholders})${notSeen}
-        ORDER BY titles.created_at DESC LIMIT 12`).all(...genresToRecommend,...excludedIds) as Record<string,unknown>[];
-    }
-  }
-  res.json({ok:true,featured:featured.map(serializeTitle),recent:recent.map(serializeTitle),movies:movies.map(serializeTitle),
-    series:series.map(serializeTitle),genres:genres.map(r=>r.genre),recentlyWatched:watched.map(serializeTitle),
-    continueWatching:continueWatching.map(serializeTitle),recommended:recommendations.map(serializeTitle)});
-});
-
 app.get("/api/admin/summary",requireAdmin,(_req,res)=>{
   const counts=db.prepare(`SELECT
     (SELECT COUNT(*) FROM titles) titles,
@@ -443,72 +400,6 @@ app.get("/api/admin/members",requireAdmin,(req,res)=>{
       FROM users u LEFT JOIN profiles p ON p.user_id=u.id ORDER BY u.created_at DESC`).all();
   res.json({ok:true,members:rows});
 });
-app.get("/api/admin/providers/search",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
-  const provider=req.query.provider,query=typeof req.query.q==="string"?req.query.q.trim():"";
-  const page=Number(req.query.page??1);
-  if(provider!=="archive"&&provider!=="commons"&&provider!=="all")return res.status(400).json({ok:false,error:"Choose Internet Archive, Wikimedia Commons, or all sources.",code:"VALIDATION"});
-  if(query.length<2||query.length>100)return res.status(400).json({ok:false,error:"Search terms must be 2–100 characters.",code:"VALIDATION"});
-  if(!Number.isInteger(page)||page<1||page>1000)return res.status(400).json({ok:false,error:"Page must be between 1 and 1000.",code:"VALIDATION"});
-  const refresh=req.query.refresh==="1";
-  const key=`${provider}:${query.toLowerCase()}:${page}`,cached=providerSearchCache.get(key);
-  if(!refresh&&cached&&cached.expires>Date.now())return res.json({ok:true,...cached.result,cached:true});
-  try{
-    const result=provider==="all"
-      ?await searchAllMediaProviders(query,{limit:8,page})
-      :await searchMediaProvider(provider as MediaProvider,query,{limit:8,page});
-    if(providerSearchCache.size>=100)providerSearchCache.delete(providerSearchCache.keys().next().value as string);
-    providerSearchCache.set(key,{expires:Date.now()+5*60*1000,result});
-    res.json({ok:true,...result,cached:false});
-  }catch(error){providerFailure(res,next,error)}
-});
-app.post("/api/admin/providers/import",requireAdmin,rateLimit(12,60*1000),async(req:AuthRequest,res,next)=>{
-  const provider=req.body.provider,sourceId=text(req.body,"sourceId",100,1),kind=req.body.kind;
-  if((provider!=="archive"&&provider!=="commons")||!sourceId||!["movie","episode"].includes(String(kind)))
-    return res.status(400).json({ok:false,error:"Provider, source ID, and content type are required.",code:"VALIDATION"});
-  if(req.body.rightsConfirmed!==true||req.body.playbackConfirmed!==true||req.body.completenessConfirmed!==true)
-    return res.status(400).json({ok:false,error:"Review the item license, confirm it is a complete work, and preview playback before importing.",code:"REVIEW_REQUIRED"});
-  try{
-    const candidate=await getProviderMedia(provider as MediaProvider,sourceId);
-    if(!candidate)return res.status(404).json({ok:false,error:"This provider item has no supported public video file.",code:"NOT_PLAYABLE"});
-    if(!candidate.eligible||!isApprovedLicense(candidate.licenseUrl))
-      return res.status(400).json({ok:false,error:"This item's license is not in the supported redistribution allowlist.",code:"LICENSE_NOT_APPROVED"});
-    const duplicate=db.prepare(`SELECT 1 FROM titles WHERE source_provider=? AND source_id=?
-      UNION ALL SELECT 1 FROM episodes WHERE source_provider=? AND source_id=? LIMIT 1`).get(provider,sourceId,provider,sourceId);
-    if(duplicate)return res.status(409).json({ok:false,error:"This source item is already in the library.",code:"CONFLICT"});
-    const posterUrl=text(req.body,"posterUrl",500,1)??candidate.posterUrl;
-    if(req.body.artworkConfirmed!==true||posterUrl!==candidate.posterUrl)
-      return res.status(400).json({ok:false,error:"Review and confirm the provider artwork before importing.",code:"ARTWORK_REVIEW_REQUIRED"});
-    const sourceValues=[provider,sourceId,candidate.sourceUrl,candidate.licenseName,candidate.licenseUrl,candidate.attribution];
-    if(kind==="movie"){
-      const name=text(req.body,"name",100,1)??candidate.title,genre=text(req.body,"genre",50,1),description=text(req.body,"description",1200,1)??candidate.description;
-      const year=Number(req.body.year??candidate.year);
-      const duration=text(req.body,"duration",30,0)??candidate.duration;
-      if(!genre||!description||!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2||!validUrl(posterUrl))
-        return res.status(400).json({ok:false,error:"Add a valid genre, description, year, and artwork URL before importing.",code:"VALIDATION"});
-      const create=db.transaction(()=>{
-        const result=db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,
-          video_url,featured,status,source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,
-          rights_verified,playback_verified,metadata_refreshed_at)
-          VALUES(?,?,'movie',?,?, 'Unrated',?,?,?,? ,?,0,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP)`)
-          .run(uniqueSlug(name),name,year,genre,duration,description,posterUrl,posterUrl,candidate.playbackUrl,...sourceValues.slice(0,2),sourceValues[2],candidate.playbackType,...sourceValues.slice(3));
-        return Number(result.lastInsertRowid);
-      });
-      const titleId=create();
-      return res.status(201).json({ok:true,kind:"movie",id:titleId,status:"draft"});
-    }
-    const seasonId=Number(req.body.seasonId),episodeNumber=Number(req.body.episodeNumber);
-    const season=db.prepare("SELECT id FROM seasons WHERE id=?").get(seasonId);
-    const episodeTitle=text(req.body,"name",100,1)??candidate.title,description=text(req.body,"description",1200,0)??candidate.description;
-    const runtime=text(req.body,"duration",30,0)??candidate.duration;
-    if(!season||!Number.isInteger(episodeNumber)||episodeNumber<1)
-      return res.status(400).json({ok:false,error:"Choose a series season and positive episode number.",code:"VALIDATION"});
-    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,runtime,thumbnail_url,playback_url,status,source_provider,
-      source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,metadata_refreshed_at)
-      VALUES(?,?,?,?,?,?,?,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP)`)
-      .run(seasonId,episodeNumber,episodeTitle,description,runtime,posterUrl,candidate.playbackUrl,...sourceValues.slice(0,3),candidate.playbackType,...sourceValues.slice(3));
-    res.status(201).json({ok:true,kind:"episode",id:Number(result.lastInsertRowid),status:"draft"});
-  }catch(error){providerFailure(res,next,error)}
-});
 app.post("/api/admin/providers/youtube/inspect",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
   const videoId=text(req.body,"videoId",11,11);
   if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId))
@@ -516,7 +407,7 @@ app.post("/api/admin/providers/youtube/inspect",requireAdmin,rateLimit(12,60*100
   try{
     const video=await getYouTubeEmbedInfo(videoId);
     res.json({ok:true,...video});
-  }catch(error){providerFailure(res,next,error)}
+  }catch(error){next(error)}
 });
 app.post("/api/admin/providers/youtube",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
   const videoId=text(req.body,"videoId",11,11),channel=text(req.body,"channel",120,2),kind=req.body.kind;
@@ -526,7 +417,7 @@ app.post("/api/admin/providers/youtube",requireAdmin,rateLimit(12,60*1000),async
     return res.status(400).json({ok:false,error:"Confirm the rights-holder channel, enabled embedding, complete work, relevant artwork, and successful preview.",code:"REVIEW_REQUIRED"});
   let embed:{title:string;channel:string;sourceUrl:string};
   try{embed=await getYouTubeEmbedInfo(videoId)}
-  catch(error){return providerFailure(res,next,error)}
+  catch(error){next(error);return;}
   if(channel.trim().toLocaleLowerCase()!==embed.channel.trim().toLocaleLowerCase())
     return res.status(400).json({ok:false,error:`The video belongs to the YouTube channel "${embed.channel}". Verify this is the rights holder before importing.`,code:"CHANNEL_MISMATCH"});
   const duplicate=db.prepare(`SELECT 1 FROM titles WHERE source_provider='youtube' AND source_id=?
@@ -580,63 +471,6 @@ app.get("/api/admin/imports/recent",requireAdmin,(_req,res)=>{
     ) ORDER BY createdAt DESC LIMIT 20`).all();
   res.json({ok:true,imports:rows});
 });
-app.post("/api/admin/providers/refresh",requireAdmin,rateLimit(10,60*1000),async(req,res,next)=>{
-  const kind=req.body.kind,id=Number(req.body.id);
-  if((kind!=="title"&&kind!=="episode")||!Number.isInteger(id)||id<1)
-    return res.status(400).json({ok:false,error:"Choose an imported title or episode.",code:"VALIDATION"});
-  const table=kind==="title"?"titles":"episodes";
-  const item=db.prepare(`SELECT source_provider AS provider,source_id AS sourceId,license_url AS licenseUrl FROM ${table} WHERE id=?`)
-    .get(id) as {provider:string;sourceId:string;licenseUrl:string}|undefined;
-  if(!item||!item.provider)return res.status(404).json({ok:false,error:"Imported source not found.",code:"NOT_FOUND"});
-  try{
-    if(item.provider==="youtube"){
-      const embed=await getYouTubeEmbedInfo(item.sourceId);
-      db.prepare(`UPDATE ${table} SET source_url=?,attribution=?,rights_verified=0,playback_verified=0,status='draft',metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`)
-        .run(embed.sourceUrl,embed.channel,id);
-      return res.json({ok:true,available:true,needsPreview:true,provider:"youtube",message:"YouTube embed is available; preview it again before publishing."});
-    }
-    if(item.provider!=="archive"&&item.provider!=="commons")return res.status(400).json({ok:false,error:"Unsupported source provider.",code:"VALIDATION"});
-    const media=await getProviderMedia(item.provider as MediaProvider,item.sourceId);
-    if(!media||!media.eligible){
-      db.prepare(`UPDATE ${table} SET rights_verified=0,playback_verified=0,status='draft',metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`).run(id);
-      return res.json({ok:true,available:false,needsReview:true,message:"The source is unavailable or its current license is not approved; content was unpublished."});
-    }
-    const rightsVerified=Number(item.licenseUrl===media.licenseUrl&&isApprovedLicense(media.licenseUrl));
-    if(kind==="title"){
-      db.prepare(`UPDATE titles SET video_url=?,source_url=?,license_name=?,license_url=?,attribution=?,rights_verified=?,
-        playback_verified=0,status='draft',metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`)
-        .run(media.playbackUrl,media.sourceUrl,media.licenseName,media.licenseUrl,media.attribution,rightsVerified,id);
-    }else{
-      db.prepare(`UPDATE episodes SET playback_url=?,source_url=?,license_name=?,license_url=?,attribution=?,rights_verified=?,
-        playback_verified=0,status='draft',metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`)
-        .run(media.playbackUrl,media.sourceUrl,media.licenseName,media.licenseUrl,media.attribution,rightsVerified,id);
-    }
-    res.json({ok:true,available:true,needsPreview:true,rightsVerified:Boolean(rightsVerified),message:"Source metadata refreshed; preview and re-verify before republishing."});
-  }catch(error){providerFailure(res,next,error)}
-});
-app.post("/api/admin/providers/reverify",requireAdmin,async(req,res,next)=>{
-  const kind=req.body.kind,id=Number(req.body.id);
-  if((kind!=="title"&&kind!=="episode")||!Number.isInteger(id)||id<1||req.body.rightsConfirmed!==true||req.body.playbackConfirmed!==true)
-    return res.status(400).json({ok:false,error:"Review the current source rights and preview before re-verifying.",code:"REVIEW_REQUIRED"});
-  const table=kind==="title"?"titles":"episodes";
-  const playbackColumn=kind==="title"?"video_url":"playback_url";
-  const item=db.prepare(`SELECT source_provider AS provider,source_id AS sourceId,license_url AS licenseUrl,
-    ${playbackColumn} AS playbackUrl FROM ${table} WHERE id=?`).get(id) as {provider:string;sourceId:string;licenseUrl:string;playbackUrl:string}|undefined;
-  if(!item||!item.provider)return res.status(404).json({ok:false,error:"Imported source not found.",code:"NOT_FOUND"});
-  try{
-    let available=false,licenseStillApproved=false;
-    if(item.provider==="youtube"){
-      await getYouTubeEmbedInfo(item.sourceId);available=true;licenseStillApproved=item.licenseUrl==="https://www.youtube.com/t/terms";
-    }else if(item.provider==="archive"||item.provider==="commons"){
-      const media=await getProviderMedia(item.provider,item.sourceId);
-      available=Boolean(media&&media.playbackUrl===item.playbackUrl);
-      licenseStillApproved=Boolean(media?.eligible&&media.licenseUrl===item.licenseUrl);
-    }
-    if(!available||!licenseStillApproved)return res.status(409).json({ok:false,error:"The source or license changed. Refresh and preview it again before publishing.",code:"SOURCE_CHANGED"});
-    db.prepare(`UPDATE ${table} SET rights_verified=1,playback_verified=1,metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`).run(id);
-    res.json({ok:true,status:"draft",message:"Rights and playback re-verified. Publish the draft from the library when ready."});
-  }catch(error){providerFailure(res,next,error)}
-});
 app.patch("/api/admin/members/:id",requireAdmin,(req:AuthRequest,res)=>{
   const id=Number(req.params.id),user=db.prepare("SELECT id,role FROM users WHERE id=?").get(id) as {id:number;role:string}|undefined;
   if(!user)return res.status(404).json({ok:false,error:"Member not found.",code:"NOT_FOUND"});
@@ -646,12 +480,6 @@ app.patch("/api/admin/members/:id",requireAdmin,(req:AuthRequest,res)=>{
   db.prepare("UPDATE users SET disabled=? WHERE id=?").run(req.body.disabled?1:0,id);
   res.json({ok:true,message:req.body.disabled?"Member disabled.":"Member re-enabled."});
 });
-
-function providerFailure(res:Response,next:NextFunction,error:unknown){
-  if(error instanceof MediaProviderError)
-    return res.status(502).json({ok:false,error:"The selected media provider is temporarily unavailable. Try again later.",code:"PROVIDER_UNAVAILABLE"});
-  next(error);
-}
 
 function uniqueSlug(name:string,excludeId?:number){
   const base=name.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"title";
@@ -786,6 +614,7 @@ app.use((error:unknown,_req:Request,res:Response,_next:NextFunction)=>{
 });
 
 const port=Number(process.env.PORT??3001);
+app.use("/api",(_req,res)=>res.status(404).json({ok:false,error:"API endpoint not found.",code:"NOT_FOUND"}));
 if(production){
   app.use(express.static(path.join(projectRoot,"dist")));
   app.get("*",(_req,res)=>res.sendFile(path.join(projectRoot,"dist","index.html")));
