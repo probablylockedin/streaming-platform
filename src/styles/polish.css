@@ -149,3 +149,306 @@ table{border-collapse:collapse}tbody tr:last-child td{border-bottom:0}.episode-r
  .brand-word{font-size:16px}.search-box{width:95px}.top-actions{gap:5px}
  .catalog-tools{gap:7px}.catalog-tools select{padding-left:10px;padding-right:30px}.account-sidebar{grid-template-columns:1fr}
 }
+
+/* Detail pass: real footer system, useful poster actions, and polished Studio confirmations. */
+
+/* Global footer — shared across every route, not an afterthought on the homepage. */
+.footer {
+  display:block;
+  width:100%;
+  min-height:0;
+  margin:76px 0 0;
+  padding:0 clamp(22px,6.4vw,112px);
+  border-top:1px solid rgba(235,226,211,.1);
+  background:
+    radial-gradient(ellipse 54% 110% at 12% 0%,rgba(198,168,120,.075),transparent 72%),
+    linear-gradient(180deg,#101115 0%,#0b0c10 100%);
+  color:#aaa69e;
+  font-size:12px;
+}
+.footer-main {
+  display:grid;
+  grid-template-columns:minmax(220px,1.45fr) minmax(110px,.65fr) minmax(140px,.8fr) minmax(220px,1.1fr);
+  gap:clamp(26px,4vw,66px);
+  max-width:1440px;
+  margin:0 auto;
+  padding:48px 0 42px;
+}
+.footer-identity { min-width:0; }
+.footer-brand {
+  display:inline-flex;
+  align-items:center;
+  gap:11px;
+  color:#f1ede5;
+  font:800 25px/1 var(--font-display);
+  letter-spacing:-1.2px;
+  text-decoration:none;
+}
+.footer-brand .brand-mark { width:30px;height:30px;border-radius:9px; }
+.footer-identity>p,.footer-note>p {
+  max-width:285px;
+  margin:17px 0 18px;
+  color:#a7a198;
+  font-size:12px;
+  line-height:1.8;
+}
+.footer-private {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:#c7b18d;
+  font-size:10px;
+  letter-spacing:.035em;
+}
+.footer-private>span {
+  width:7px;height:7px;border-radius:50%;
+  background:#b7a078;
+  box-shadow:0 0 12px rgba(198,168,120,.42);
+}
+.footer-column { display:flex;flex-direction:column;align-items:flex-start;gap:12px; }
+.footer-column h3 {
+  margin:3px 0 8px;
+  color:#eee9df;
+  font:700 12px/1.2 var(--font-display);
+  letter-spacing:.04em;
+}
+.footer-column a {
+  color:#a7a39b;
+  font-size:11px;
+  text-decoration:none;
+  transition:color .18s,transform .18s;
+}
+.footer-column a:hover { color:#e2cba7;transform:translateX(2px); }
+.footer-note {
+  min-width:0;
+  padding:20px 22px;
+  border:1px solid rgba(220,198,161,.14);
+  border-radius:10px;
+  background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+}
+.footer-note-kicker {
+  color:#d4bc95;
+  font-size:9px;
+  font-weight:750;
+  letter-spacing:.16em;
+}
+.footer-note>p { margin:12px 0 16px;font-size:11px; }
+.footer-back-top {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:#e0c8a1;
+  font-size:10px;
+  font-weight:650;
+  text-decoration:none;
+}
+.footer-back-top:hover { color:#fff1d8; }
+.footer-bottom {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+  max-width:1440px;
+  margin:0 auto;
+  padding:17px 0 20px;
+  border-top:1px solid rgba(235,226,211,.08);
+  color:#77746e;
+  font-size:10px;
+}
+.footer-bottom a { color:#aaa49a;text-decoration:none; }
+.footer-bottom a:hover { color:#e0c8a1; }
+
+/* Poster cards: the actual playback action belongs below the artwork, not over it. */
+.poster-card { display:flex;flex-direction:column;min-width:0; }
+.poster-card .poster-art { flex:0 0 auto;width:100%; }
+.poster-grid .poster-card { min-width:0; }
+.poster-info { bottom:14px; }
+.poster-resume {
+  position:relative;
+  inset:auto;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  width:100%;
+  min-height:42px;
+  margin-top:9px;
+  padding:0 13px;
+  border:1px solid rgba(220,198,161,.28);
+  border-radius:7px;
+  background:linear-gradient(135deg,#dfd1b8,#c8b18b);
+  color:#1b1812;
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.015em;
+  text-decoration:none;
+  opacity:1;
+  box-shadow:0 5px 16px rgba(0,0,0,.16);
+  transition:background .2s,border-color .2s,box-shadow .2s,transform .2s;
+}
+.poster-resume span { flex:0 1 auto; }
+.poster-resume svg:last-child { margin-left:auto;opacity:.72; }
+.poster-resume:hover {
+  background:linear-gradient(135deg,#f2e8d7,#dfc9a5);
+  border-color:rgba(235,216,183,.72);
+  color:#14120e;
+  box-shadow:0 8px 22px rgba(0,0,0,.25),0 0 0 3px rgba(198,168,120,.08);
+  transform:translateY(-1px);
+}
+.poster-resume:focus-visible { opacity:1;outline:2px solid #e0c8a1;outline-offset:3px; }
+.poster-art .poster-play {
+  width:44px;height:44px;
+  border:1px solid rgba(255,255,255,.7);
+  background:rgba(12,13,16,.78);
+  color:#f2e9d9;
+  box-shadow:0 8px 22px rgba(0,0,0,.3);
+  backdrop-filter:blur(12px);
+}
+.poster-art:hover .poster-play,.poster-art:focus-visible .poster-play {
+  background:#e4d3b5;color:#17140f;border-color:#e4d3b5;
+}
+.poster-card:hover .poster-save,.poster-save.saved,.poster-save:focus-visible { opacity:1; }
+
+/* Studio confirmations: large, calm selectable tiles with a clear checked state. */
+.official-confirmations {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  padding:18px;
+  border:1px solid rgba(235,226,211,.1);
+  border-radius:10px;
+  background:linear-gradient(145deg,#15171c,#101115);
+}
+.official-confirmations .provider-confirm {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  min-width:0;
+  min-height:76px;
+  padding:15px 16px;
+  border:1px solid rgba(235,226,211,.12);
+  border-radius:9px;
+  background:rgba(255,255,255,.018);
+  color:#d5d1c8!important;
+  font-size:11px!important;
+  line-height:1.55;
+  cursor:pointer;
+  transition:border-color .2s,background .2s,box-shadow .2s;
+}
+.official-confirmations .provider-confirm:hover {
+  border-color:rgba(220,198,161,.36);
+  background:rgba(198,168,120,.045);
+}
+.official-confirmations .provider-confirm:has(input:checked) {
+  border-color:rgba(198,168,120,.58);
+  background:linear-gradient(120deg,rgba(198,168,120,.105),rgba(198,168,120,.035));
+  box-shadow:inset 0 0 0 1px rgba(198,168,120,.07);
+}
+.official-confirmations .provider-confirm input[type="checkbox"] {
+  appearance:none;
+  -webkit-appearance:none;
+  display:grid;
+  place-items:center;
+  flex:0 0 21px;
+  width:21px;
+  min-width:21px;
+  height:21px;
+  min-height:21px;
+  margin:0;
+  padding:0;
+  border:1px solid rgba(235,226,211,.32);
+  border-radius:6px;
+  background:#0b0c10;
+  cursor:pointer;
+  transition:background .18s,border-color .18s,box-shadow .18s;
+}
+.official-confirmations .provider-confirm input[type="checkbox"]::after {
+  content:"";
+  width:5px;
+  height:9px;
+  margin-top:-2px;
+  border:solid #19150f;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg) scale(0);
+  transition:transform .15s ease;
+}
+.official-confirmations .provider-confirm input[type="checkbox"]:checked {
+  border-color:#d5bd98;
+  background:linear-gradient(145deg,#e4d2b1,#c5a979);
+  box-shadow:0 0 0 3px rgba(198,168,120,.1);
+}
+.official-confirmations .provider-confirm input[type="checkbox"]:checked::after { transform:rotate(45deg) scale(1); }
+.official-confirmations .provider-confirm input[type="checkbox"]:focus-visible {
+  outline:2px solid #e0c8a1;
+  outline-offset:3px;
+}
+.official-confirmations .provider-import-footer {
+  grid-column:1/-1;
+  align-items:center;
+  margin-top:3px;
+  padding-top:16px;
+  border-top:1px solid rgba(235,226,211,.1);
+}
+.official-confirmations .provider-import-footer>span { max-width:60ch;line-height:1.6; }
+
+/* Responsive details for the shared footer and studio confirmation tiles. */
+@media(max-width:900px) {
+  .footer-main { grid-template-columns:1.2fr .7fr .8fr; }
+  .footer-note { grid-column:1/-1;max-width:none; }
+}
+@media(max-width:600px) {
+  .footer { margin-top:54px;padding:0 5%; }
+  .footer-main { grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px;padding:35px 0 30px; }
+  .footer-identity { grid-column:1/-1; }
+  .footer-identity>p { margin:12px 0 13px; }
+  .footer-note { grid-column:1/-1;padding:17px 18px; }
+  .footer-bottom { display:grid;grid-template-columns:1fr auto;gap:9px 16px;padding:15px 0 18px; }
+  .footer-bottom>span:nth-child(2) { grid-column:1/-1;grid-row:2; }
+  .footer-bottom>a { grid-column:2;grid-row:1; }
+  .official-confirmations { grid-template-columns:1fr;padding:13px;gap:9px; }
+  .official-confirmations .provider-confirm { min-height:68px;padding:13px; }
+  .official-confirmations .provider-import-footer { align-items:stretch;flex-direction:column; }
+  .official-confirmations .provider-import-footer>span { max-width:none; }
+  .official-confirmations .provider-import-footer .primary-button { width:100%;justify-content:center; }
+  .poster-resume { min-height:40px;margin-top:7px;font-size:10px; }
+}
+
+/* Anime library composition: three balanced columns for its current curated set. */
+.catalog-anime .poster-grid {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:30px 24px;
+  max-width:1020px;
+  margin-inline:auto;
+}
+.catalog-anime .poster-art {
+  aspect-ratio:2/3;
+  border-radius:10px;
+  background-position:center;
+  background-size:cover;
+}
+.catalog-anime .poster-info { left:18px;right:18px;bottom:18px;gap:8px; }
+.catalog-anime .poster-info>span {
+  display:-webkit-box;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  font-size:clamp(15px,1.35vw,19px);
+  line-height:1.22;
+}
+.catalog-anime .poster-info small { font-size:10px; }
+.catalog-anime .poster-type { top:14px;left:14px; }
+.catalog-anime .poster-save { top:13px;right:13px; }
+.catalog-anime .poster-resume { min-height:46px;margin-top:11px;font-size:12px; }
+.catalog-anime .poster-play { width:48px;height:48px; }
+@media(max-width:900px) {
+  .catalog-anime .poster-grid { grid-template-columns:repeat(2,minmax(0,1fr));max-width:700px;gap:24px 18px; }
+}
+@media(max-width:520px) {
+  .catalog-anime .poster-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 12px; }
+  .catalog-anime .poster-info { left:10px;right:10px;bottom:12px;gap:5px; }
+  .catalog-anime .poster-info>span { font-size:12px; }
+  .catalog-anime .poster-info small { font-size:8px; }
+  .catalog-anime .poster-resume { min-height:39px;margin-top:7px;padding:0 9px;font-size:10px;gap:6px; }
+}
