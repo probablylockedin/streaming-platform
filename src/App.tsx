@@ -361,27 +361,28 @@ function ResetPassword({onDone,onToast}:{onDone:()=>void;onToast:(v:string)=>voi
 }
 
 function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
+  const location=useLocation();
+  const accountPath=location.pathname.replace(/\/+$/, "")||"/account";
+  const sections=["overview","profile","security","billing","membership"] as const;
+  const section=accountPath.startsWith("/account/")?accountPath.slice("/account/".length):"";
+  if(!sections.includes(section as typeof sections[number]))return <Navigate to="/account/overview" replace/>;
   return <main className="account-page">
     <div className="account-heading"><div><span className="eyebrow">YOUR LUMEN ACCOUNT</span><h1>Account settings</h1><p>Your account, your preferences, all in one place.</p></div><button className="account-signout" onClick={onSignOut}><LogOut size={15}/>Sign out</button></div>
     <div className="account-layout">
       <aside className="account-sidebar" aria-label="Account settings navigation">
         <span className="account-sidebar-label">SETTINGS</span>
-        <NavLink to="overview" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Overview</NavLink>
-        <NavLink to="profile" className={({isActive})=>isActive?"account-tab active":"account-tab"}><UserRound size={16}/>Profile</NavLink>
-        <NavLink to="security" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Shield size={16}/>Security</NavLink>
-        <NavLink to="billing" className={({isActive})=>isActive?"account-tab active":"account-tab"}><CreditCard size={16}/>Billing</NavLink>
-        <NavLink to="membership" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Crown size={16}/>Membership</NavLink>
+        <NavLink end to="/account/overview" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Overview</NavLink>
+        <NavLink end to="/account/profile" className={({isActive})=>isActive?"account-tab active":"account-tab"}><UserRound size={16}/>Profile</NavLink>
+        <NavLink end to="/account/security" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Shield size={16}/>Security</NavLink>
+        <NavLink end to="/account/billing" className={({isActive})=>isActive?"account-tab active":"account-tab"}><CreditCard size={16}/>Billing</NavLink>
+        <NavLink end to="/account/membership" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Crown size={16}/>Membership</NavLink>
       </aside>
       <section className="account-content">
-        <Routes>
-          <Route index element={<Navigate to="overview" replace/>}/>
-          <Route path="overview" element={<AccountOverview user={user}/>}/>
-          <Route path="profile" element={<AccountProfile user={user} setUser={setUser} onToast={onToast}/>}/>
-          <Route path="security" element={<AccountSecurity onToast={onToast} onSignOut={onSignOut}/>}/>
-          <Route path="billing" element={<AccountBilling/>}/>
-          <Route path="membership" element={<AccountMembership/>}/>
-          <Route path="*" element={<Navigate to="overview" replace/>}/>
-        </Routes>
+        {section==="overview"&&<AccountOverview user={user}/>}
+        {section==="profile"&&<AccountProfile user={user} setUser={setUser} onToast={onToast}/>}
+        {section==="security"&&<AccountSecurity onToast={onToast} onSignOut={onSignOut}/>}
+        {section==="billing"&&<AccountBilling/>}
+        {section==="membership"&&<AccountMembership/>}
       </section>
     </div>
   </main>
