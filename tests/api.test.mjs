@@ -93,7 +93,12 @@ test("health and catalog search",async()=>{
   const animeCatalog=await request("/api/titles?genre=Anime&sort=alphabetical");
   assert.equal(animeCatalog.status,200);
   assert.equal(animeCatalog.body.total,6);
-  assert.deepEqual(animeCatalog.body.titles.map(title=>title.slug),["arichan-the-ant-1941","kobu-tori-jiisan-1929","my-big-emergency-1936","namakura-gatana-1917","old-man-goichi-1931","the-quack-infantry-troop-1940"]);\n  for (const title of animeCatalog.body.titles) { const detail=await request(`/api/titles/${title.slug}`); assert.equal(detail.status,200,`missing detail page for ${title.slug}`); }\n  const quack=fixtureDb.prepare("SELECT video_url AS videoUrl,playback_type AS playbackType FROM titles WHERE slug=?").get("the-quack-infantry-troop-1940");\n  const arichan=fixtureDb.prepare("SELECT video_url AS videoUrl,playback_type AS playbackType FROM titles WHERE slug=?").get("arichan-the-ant-1941");\n  assert.match(quack.videoUrl,/\\.240p\\.vp9\\.webm$/); assert.equal(quack.playbackType,"file");\n  assert.match(arichan.videoUrl,/\\.240p\\.vp9\\.webm$/); assert.equal(arichan.playbackType,"file");
+  assert.deepEqual(animeCatalog.body.titles.map(title=>title.slug),["arichan-the-ant-1941","kobu-tori-jiisan-1929","my-big-emergency-1936","namakura-gatana-1917","old-man-goichi-1931","the-quack-infantry-troop-1940"]);
+  for (const title of animeCatalog.body.titles) { const detail=await request(`/api/titles/${title.slug}`); assert.equal(detail.status,200,`missing detail page for ${title.slug}`); }
+  const quack=fixtureDb.prepare("SELECT video_url AS videoUrl,playback_type AS playbackType FROM titles WHERE slug=?").get("the-quack-infantry-troop-1940");
+  const arichan=fixtureDb.prepare("SELECT video_url AS videoUrl,playback_type AS playbackType FROM titles WHERE slug=?").get("arichan-the-ant-1941");
+  assert.match(quack.videoUrl,/\.240p\.vp9\.webm$/); assert.equal(quack.playbackType,"file");
+  assert.match(arichan.videoUrl,/\.240p\.vp9\.webm$/); assert.equal(arichan.playbackType,"file");
   assert.ok(animeCatalog.body.titles.every(title=>title.kind==="movie"&&title.hasPlayback));
   const publicTitle=await request("/api/titles/test-film");
   assert.equal("videoUrl" in publicTitle.body.title,false);
