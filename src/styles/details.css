@@ -1,0 +1,87 @@
+/* Details component styles. */
+
+.detail-page { min-height:100vh;padding-top:74px }
+
+.detail-hero { min-height:520px;background-position:center;background-size:cover;display:flex;align-items:flex-end;padding:90px 9.2% 55px }
+
+.detail-copy { max-width:620px }
+
+.detail-copy h1 { font:800 clamp(44px,7vw,72px)/1 var(--font-display);letter-spacing:-4px;margin:12px 0 18px }
+
+.detail-copy>p { max-width:560px;color:#c2c4ca;font-size:13px;line-height:1.75 }
+
+.episode-section { max-width:1210px;margin:35px auto 70px;padding:0 35px }
+
+.episode-list { display:grid;gap:8px }
+
+.episode-card { min-height:118px;width:100%;border:1px solid var(--line);border-radius:6px;background:#11141b;text-align:left;display:grid;grid-template-columns:170px 1fr 70px;align-items:center;gap:16px;padding:8px }
+
+.episode-card:hover { border-color:rgba(215,243,106,.38) }
+
+.episode-thumb { height:100px;border-radius:4px;background-size:cover;background-position:center;display:grid;place-items:center }
+
+.episode-thumb span { width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:#12170b }
+
+.episode-card>div:nth-child(2) { display:grid;grid-template-columns:25px 1fr;gap:5px }
+
+.episode-card>div:nth-child(2)>span { color:var(--lime);font-size:10px }
+
+.episode-card strong { font-size:12px }
+
+.episode-card p { grid-column:2;color:#9296a0;font-size:10px;line-height:1.5;margin:3px 0 0 }
+
+.episode-card>small { color:#858a95;text-align:right }
+
+.detail-page .related-section { max-width:1210px;margin:0 auto 55px;padding:0 35px }
+
+
+.detail-page { padding-top:82px; }
+
+.detail-hero {
+  min-height:600px;padding:110px clamp(24px,8vw,144px) 68px;
+  background-position:center 38%;position:relative;isolation:isolate;
+}
+
+.detail-hero:before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,rgba(8,9,13,.94),rgba(8,9,13,.72) 38%,rgba(8,9,13,.12) 100%),
+    linear-gradient(0deg,#08090d 0%,rgba(8,9,13,.3) 24%,transparent 70%);
+}
+
+.detail-copy { max-width:690px; }
+
+.detail-copy h1 { color:#f7f4ed;font-size:clamp(46px,6.6vw,86px);letter-spacing:-.065em;margin:14px 0 20px;text-wrap:balance; }
+
+.detail-copy>p { color:#d0cdc7;font-size:14px;line-height:1.8; }
+
+.detail-copy .title-meta { margin-bottom:20px; }
+
+.detail-copy .media-credit { font-size:11px; }
+
+.episode-section,.detail-page .related-section { max-width:1440px;margin:44px auto 76px;padding:0 clamp(24px,6.4vw,112px); }
+
+.episode-list { gap:11px; }
+
+.episode-card {
+  min-height:128px;border-color:rgba(255,255,255,.1);border-radius:7px;background:#111318;
+  grid-template-columns:minmax(150px,200px) minmax(0,1fr) 70px;padding:10px;gap:20px;
+  text-decoration:none;color:#f4f1eb;transition:border-color .2s,background .2s,transform .2s;
+}
+
+.episode-card:hover { border-color:rgba(220,198,161,.48);background:#17181d;transform:translateY(-1px); }
+
+.episode-thumb { height:108px;border-radius:5px;background-color:#202126; }
+
+.episode-thumb span { width:38px;height:38px;background:#e9e4db;color:#171614; }
+
+.episode-card>div:nth-child(2)>span { color:#d8c09b;font-size:11px; }
+
+.episode-card strong { font-size:14px; }
+
+.episode-card p { color:#aaa7a1;font-size:11px; }
+
+.episode-card>small { color:#aaa7a1; }
+
+.episode-card.unavailable { opacity:.62; }
+
+.episode-detail-page>.player-back { margin:20px clamp(24px,6.4vw,112px) 0; }
