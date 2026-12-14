@@ -204,93 +204,38 @@ function EpisodeDetail({onToggle}:{onToggle:(t:Title)=>Promise<boolean>}){
 function PlayerPage(){
   const {slug}=useParams(),navigate=useNavigate(),location=useLocation(),search=new URLSearchParams(location.search);
   const [title,setTitle]=useState<(Title&{seasons:Season[]})|null>(null),[episode,setEpisode]=useState<Episode|null>(null),[playback,setPlayback]=useState<Playback|null>(null);
-  const [episodes,setEpisodes]=useState<Episode[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),videoRef=useRef<HTMLVideoElement>(null),lastProgressSave=useRef(0);
-  useEffect(()=>{
-    let active=true;
-    const load=async()=>{
-      setLoading(true);setError("");setTitle(null);setEpisode(null);setPlayback(null);
-      try{
-        const {title:detail}=await api<{title:Title&{seasons:Season[]}}>(`/api/titles/${slug}`);
-        if(!active)return;setTitle(detail);
-        const allEpisodes:Episode[]=[];
-        for(const season of detail.seasons){
-          const data=await api<{episodes:Episode[]}>(`/api/seasons/${season.id}/episodes`);
-          allEpisodes.push(...data.episodes);
-        }
-        setEpisodes(allEpisodes);
-        const episodeId=Number(search.get("episode"));
-        if(episodeId){
-          const selected=allEpisodes.find(item=>item.id===episodeId);
-          if(!selected)throw new Error("This episode is unavailable.");
-          const media=await api<Playback>(`/api/playback/episodes/${selected.id}`);
-          if(active){setEpisode(selected);setPlayback(media)}
-        }else{
-          const media=await api<Playback>(`/api/playback/title/${slug}`);
-          if(active)setPlayback(media);
-        }
-      }catch(loadError){if(active)setError(loadError instanceof Error?loadError.message:"Playback is unavailable")}
-      finally{if(active)setLoading(false)}
-    };
-    void load();return()=>{active=false};
-  },[slug,location.search]);
-  const saveProgress=(position:number,duration:number)=>{
-    if(!title)return;
-    void api("/api/progress",{method:"PUT",body:JSON.stringify({titleId:title.id,episodeId:episode?.id,positionSeconds:position,durationSeconds:duration})}).catch(()=>{});
-  };
-  useEffect(()=>{
-    const video=videoRef.current;if(!video||!playback?.playbackUrl)return;
-    let cancelled=false,hls:import("hls.js").default|null=null;
-    const clear=()=>{video.pause();video.removeAttribute("src");video.load()};
-    if(playback.playbackType==="hls"){
-      void import("hls.js").then(({default:Hls})=>{
-        if(cancelled)return;
-        if(Hls.isSupported()){
-          hls=new Hls({enableWorker:true,capLevelToPlayerSize:true});hls.loadSource(playback.playbackUrl);hls.attachMedia(video);
-          hls.on(Hls.Events.ERROR,(_event,data)=>{if(data.fatal)setError(data.type==="networkError"?"The stream could not be reached. Check the stream URL and access permissions.":"This HLS stream could not be decoded by the browser.")});
-        }else if(video.canPlayType("application/vnd.apple.mpegurl"))video.src=playback.playbackUrl;
-        else setError("This browser cannot play HLS streams.");
-      }).catch(()=>setError("The HLS playback engine could not load."));
-      return()=>{cancelled=true;hls?.destroy();clear()};
-    }
-    video.src=playback.playbackUrl;
-    return clear;
-  },[playback?.playbackUrl,playback?.playbackType]);
-  useEffect(()=>{
-    const onKey=(event:KeyboardEvent)=>{
-      if(event.target instanceof HTMLElement&&["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;
-      const video=videoRef.current;if(!video)return;
-      if(event.code==="Space"){event.preventDefault();if(video.paused)void video.play();else video.pause()}
-      if(event.key==="ArrowLeft")video.currentTime=Math.max(0,video.currentTime-10);
-      if(event.key==="ArrowRight")video.currentTime=Math.min(video.duration||Infinity,video.currentTime+10);
-      if(event.key.toLowerCase()==="m")video.muted=!video.muted;
-      if(event.key.toLowerCase()==="f")void (video.requestFullscreen?.()??Promise.resolve());
-    };
-    window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);
-  },[]);
-  const goToEpisode=(item:Episode)=>{
-    if(!item.hasPlayback)return;
-    navigate(`/play/${slug}?episode=${item.id}`);
-  };
-  const index=episode?episodes.findIndex(item=>item.id===episode.id):-1;
-  const previous=index>0?episodes[index-1]:undefined,next=index>=0?episodes[index+1]:undefined;
+  const [episodes,setEpisodes]=useState<Episode[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),videoRef=useRef<HTMLVideoElement>(null),shellRef=useRef<HTMLDivElement>(null),lastProgressSave=useRef(0);
+  const [playing,setPlaying]=useState(false),[currentTime,setCurrentTime]=useState(0),[duration,setDuration]=useState(0),[volume,setVolume]=useState(1),[muted,setMuted]=useState(false),[buffering,setBuffering]=useState(false),[fullscreen,setFullscreen]=useState(false),[speed,setSpeed]=useState(1);
+  useEffect(()=>{let active=true;const load=async()=>{setLoading(true);setError("");setTitle(null);setEpisode(null);setPlayback(null);setPlaying(false);setCurrentTime(0);setDuration(0);try{const {title:detail}=await api<{title:Title&{seasons:Season[]}}>(`/api/titles/${slug}`);if(!active)return;setTitle(detail);const allEpisodes:Episode[]=[];for(const season of detail.seasons){const data=await api<{episodes:Episode[]}>(`/api/seasons/${season.id}/episodes`);allEpisodes.push(...data.episodes)}setEpisodes(allEpisodes);const episodeId=Number(search.get("episode"));if(episodeId){const selected=allEpisodes.find(item=>item.id===episodeId);if(!selected)throw new Error("This episode is unavailable.");const media=await api<Playback>(`/api/playback/episodes/${selected.id}`);if(active){setEpisode(selected);setPlayback(media)}}else{const media=await api<Playback>(`/api/playback/title/${slug}`);if(active)setPlayback(media)}}catch(loadError){if(active)setError(loadError instanceof Error?loadError.message:"Playback is unavailable")}finally{if(active)setLoading(false)}};void load();return()=>{active=false}},[slug,location.search]);
+  const saveProgress=(position:number,total:number)=>{if(!title)return;void api("/api/progress",{method:"PUT",body:JSON.stringify({titleId:title.id,episodeId:episode?.id,positionSeconds:position,durationSeconds:total})}).catch(()=>{})};
+  useEffect(()=>{const video=videoRef.current;if(!video||!playback?.playbackUrl)return;let cancelled=false,hls:import("hls.js").default|null=null;const clear=()=>{video.pause();video.removeAttribute("src");video.load()};if(playback.playbackType==="hls"){void import("hls.js").then(({default:Hls})=>{if(cancelled)return;if(Hls.isSupported()){hls=new Hls({enableWorker:true,capLevelToPlayerSize:true});hls.loadSource(playback.playbackUrl);hls.attachMedia(video);hls.on(Hls.Events.ERROR,(_event,data)=>{if(data.fatal)setError(data.type==="networkError"?"The stream could not be reached. Check the stream URL and access permissions.":"This HLS stream could not be decoded by the browser.")})}else if(video.canPlayType("application/vnd.apple.mpegurl"))video.src=playback.playbackUrl;else setError("This browser cannot play HLS streams.")}).catch(()=>setError("The HLS playback engine could not load."));return()=>{cancelled=true;hls?.destroy();clear()}}video.src=playback.playbackUrl;return clear},[playback?.playbackUrl,playback?.playbackType]);
+  useEffect(()=>{const onFullscreen=()=>setFullscreen(Boolean(document.fullscreenElement));document.addEventListener("fullscreenchange",onFullscreen);return()=>document.removeEventListener("fullscreenchange",onFullscreen)},[]);
+  const toggleFullscreen=async()=>{const target=shellRef.current;if(!target)return;try{if(document.fullscreenElement)await document.exitFullscreen();else if(target.requestFullscreen)await target.requestFullscreen();else if(videoRef.current&&"webkitEnterFullscreen" in videoRef.current)(videoRef.current as HTMLVideoElement&{webkitEnterFullscreen:()=>void}).webkitEnterFullscreen()}catch{/* Fullscreen unavailable. */}};
+  useEffect(()=>{const onKey=(event:KeyboardEvent)=>{if(event.target instanceof HTMLElement&&(["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName)||event.target.isContentEditable))return;const video=videoRef.current;if(!video)return;if(event.code==="Space"){event.preventDefault();if(video.paused)void video.play().catch(()=>{});else video.pause()}if(event.key==="ArrowLeft"){event.preventDefault();video.currentTime=Math.max(0,video.currentTime-10)}if(event.key==="ArrowRight"){event.preventDefault();video.currentTime=Math.min(video.duration||Infinity,video.currentTime+10)}if(event.key.toLowerCase()==="m"){video.muted=!video.muted;setMuted(video.muted)}if(event.key.toLowerCase()==="f")void toggleFullscreen()};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)});
+  const togglePlay=()=>{const video=videoRef.current;if(!video)return;if(video.paused)void video.play().catch(()=>setError("Playback could not start. Tap play again or check the media source."));else video.pause()};
+  const formatTime=(value:number)=>{if(!Number.isFinite(value)||value<0)return "0:00";const seconds=Math.floor(value),hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),rest=seconds%60;return hours?`${hours}:${String(minutes).padStart(2,"0")}:${String(rest).padStart(2,"0")}`:`${minutes}:${String(rest).padStart(2,"0")}`};
+  const goToEpisode=(item:Episode)=>{if(item.hasPlayback)navigate(`/play/${slug}?episode=${item.id}`)};
+  const index=episode?episodes.findIndex(item=>item.id===episode.id):-1,previous=index>0?episodes[index-1]:undefined,next=index>=0?episodes[index+1]:undefined,percent=duration>0?Math.min(100,currentTime/duration*100):0;
   return <main className="player-page">
-    <Link className="player-back" to={`/title/${slug}`}><ArrowLeft size={17}/>Back to details</Link>
-    <div className="player-heading"><div><span className="eyebrow">{episode?"NOW PLAYING":"FEATURE FILM"}</span><h1>{episode?episode.title:title?.name||"Loading title"}</h1></div>
-      {playback&&<span className="native-player-label">LUMEN NATIVE PLAYER · {playback.playbackType.toUpperCase()}</span>}
-    </div>
-    <div className="player-shell">
-      {loading?<div className="player-placeholder"><span className="loading-spinner"/><h2>Preparing playback</h2></div>
-        :error?<div className="player-placeholder"><Clapperboard size={28}/><h2>Playback unavailable</h2><p>{error}</p><button className="outline-button" onClick={()=>window.location.reload()}>Try again</button></div>
-        :playback?.playbackUrl?<video ref={videoRef} controls playsInline autoPlay preload="metadata" className="native-player"
-          onLoadedMetadata={async event=>{try{const data=await api<{titles:Record<string,unknown>[]}>("/api/progress/continue");const row=data.titles.find(item=>item.title_id===title?.id&&(episode?item.episode_id===episode.id:!item.episode_id));const position=Number(row?.position_seconds||0);if(position>5&&position<event.currentTarget.duration)event.currentTarget.currentTime=position}catch{/* Resume is unavailable until progress exists. */}}}
-          onTimeUpdate={event=>{const video=event.currentTarget;if(video.currentTime-lastProgressSave.current>=10){lastProgressSave.current=video.currentTime;saveProgress(video.currentTime,video.duration||0)}}}
-          onPause={event=>saveProgress(event.currentTarget.currentTime,event.currentTarget.duration||0)}
-          onEnded={event=>{saveProgress(event.currentTarget.currentTime,event.currentTarget.duration||0);if(next)goToEpisode(next)}}
-          onError={()=>setError("The provider could not play this file. It may have been removed or use an unsupported format.")}/>
-        :<div className="player-placeholder"><Clapperboard size={28}/><h2>No verified playback source</h2><p>This title is not available for playback.</p></div>}
-    </div>
-    {playback?.attribution&&<p className="player-attribution">Attribution: {playback.attribution}{playback.licenseUrl&&<> · <a href={playback.licenseUrl} target="_blank" rel="noreferrer">{playback.licenseName||"License"}</a></>}</p>}
-    {episode&&<div className="player-episode-controls"><button className="outline-button" onClick={()=>previous&&goToEpisode(previous)} disabled={!previous}>Previous episode</button><button className="outline-button" onClick={()=>next&&goToEpisode(next)} disabled={!next}>Next episode<ArrowRight size={14}/></button><span>Shortcuts: Space play/pause · ←/→ seek · M mute · F fullscreen</span></div>}
+    <div className="player-topbar"><Link className="player-back" to={`/title/${slug}`}><ArrowLeft size={17}/><span>Back to title</span></Link><span className="player-topbar-brand"><span className="lumen-dot"/> LUMEN ORIGINAL PLAYER</span></div>
+    <section className="player-stage">
+      <div className="player-heading"><div><span className="eyebrow">{episode?"NOW PLAYING":"FEATURE FILM"}</span><h1>{episode?episode.title:title?.name||"Loading title"}</h1><div className="player-submeta">{title&&<><span>{title.year}</span><i/><span>{title.genre}</span><i/><span>{episode?episode.runtime:title.duration}</span></>}</div></div>{playback&&<span className="native-player-label"><span className="player-live-dot"/> LUMEN PLAYER · {playback.playbackType.toUpperCase()}</span>}</div>
+      <div className={`player-shell ${playing?"is-playing":""}`} ref={shellRef}>
+        {loading?<div className="player-placeholder"><span className="loading-spinner"/><h2>Preparing your film</h2><p>Connecting to the original video source…</p></div>:error?<div className="player-placeholder"><Clapperboard size={30}/><h2>Playback unavailable</h2><p>{error}</p><button className="outline-button" onClick={()=>window.location.reload()}>Try again</button></div>:playback?.playbackUrl?<>
+          <video ref={videoRef} playsInline preload="metadata" className="native-player" onLoadedMetadata={async event=>{setDuration(event.currentTarget.duration||0);try{const data=await api<{titles:Record<string,unknown>[]}>("/api/progress/continue");const row=data.titles.find(item=>item.title_id===title?.id&&(episode?item.episode_id===episode.id:!item.episode_id));const position=Number(row?.position_seconds||0);if(position>5&&position<event.currentTarget.duration)event.currentTarget.currentTime=position}catch{/* Resume unavailable until progress exists. */}}} onDurationChange={event=>setDuration(event.currentTarget.duration||0)} onTimeUpdate={event=>{const video=event.currentTarget;setCurrentTime(video.currentTime);if(video.currentTime-lastProgressSave.current>=10){lastProgressSave.current=video.currentTime;saveProgress(video.currentTime,video.duration||0)}}} onPlay={()=>setPlaying(true)} onPause={event=>{setPlaying(false);saveProgress(event.currentTarget.currentTime,event.currentTarget.duration||0)}} onWaiting={()=>setBuffering(true)} onCanPlay={()=>setBuffering(false)} onPlaying={()=>setBuffering(false)} onVolumeChange={event=>{setVolume(event.currentTarget.volume);setMuted(event.currentTarget.muted)}} onEnded={event=>{saveProgress(event.currentTarget.currentTime,event.currentTarget.duration||0);if(next)goToEpisode(next)}} onError={()=>setError("The provider could not play this file. It may have been removed or use an unsupported format.")}/>
+          {(!playing||buffering)&&<div className="player-center-layer">{buffering&&playing?<span className="player-buffering"><span/><span/><span/></span>:<button className="player-big-play" onClick={togglePlay} aria-label="Play video"><Play size={32} fill="currentColor"/></button>}</div>}
+          <div className="player-controls" onClick={event=>event.stopPropagation()}><div className="player-progress-wrap"><input aria-label="Seek video" className="player-progress" type="range" min="0" max={duration||100} step="0.1" value={Math.min(currentTime,duration||100)} style={{"--played":`${percent}%`} as React.CSSProperties} onChange={event=>{const value=Number(event.target.value);if(videoRef.current){videoRef.current.currentTime=value;setCurrentTime(value)}}}/></div>
+            <div className="player-control-row"><div className="player-control-group"><button className="player-control-button" onClick={togglePlay} aria-label={playing?"Pause":"Play"}>{playing?<span className="player-pause-icon"><i/><i/></span>:<Play size={20} fill="currentColor"/>}</button><button className="player-control-button" onClick={()=>{if(videoRef.current)videoRef.current.currentTime=Math.max(0,videoRef.current.currentTime-10)}} aria-label="Back 10 seconds"><span className="player-skip-icon">−10</span></button><button className="player-control-button" onClick={()=>{if(videoRef.current)videoRef.current.currentTime=Math.min(duration,videoRef.current.currentTime+10)}} aria-label="Forward 10 seconds"><span className="player-skip-icon">+10</span></button><span className="player-time">{formatTime(currentTime)} <em>/</em> {formatTime(duration)}</span></div>
+              <div className="player-control-group"><div className="player-volume"><button className="player-control-button" onClick={()=>{if(videoRef.current){videoRef.current.muted=!videoRef.current.muted;setMuted(videoRef.current.muted)}}} aria-label={muted||volume===0?"Unmute":"Mute"}>{muted||volume===0?<span className="player-volume-word">OFF</span>:<span className="player-volume-word">VOL</span>}</button><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={muted?0:volume} onChange={event=>{const value=Number(event.target.value);if(videoRef.current){videoRef.current.volume=value;videoRef.current.muted=value===0;setVolume(value);setMuted(value===0)}}}/></div><select className="player-speed" aria-label="Playback speed" value={speed} onChange={event=>{const value=Number(event.target.value);setSpeed(value);if(videoRef.current)videoRef.current.playbackRate=value}}><option value="0.75">0.75×</option><option value="1">Normal</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button className="player-control-button" onClick={()=>void toggleFullscreen()} aria-label={fullscreen?"Exit fullscreen":"Enter fullscreen"}>{fullscreen?<span className="player-full-word">EXIT</span>:<span className="player-full-word">FULL</span>}</button></div>
+            </div>
+          </div>
+        </>:<div className="player-placeholder"><Clapperboard size={30}/><h2>No verified playback source</h2><p>This title is not available for playback.</p></div>}
+      </div>
+      <div className="player-underbar"><span><span className="player-quality-dot"/> STREAMING INSIDE LUMEN</span><span>Keyboard: Space play/pause · ←/→ seek 10s · M mute · F fullscreen</span></div>
+    </section>
+    <section className="player-information"><div className="player-info-main"><span className="eyebrow">NOW SHOWING ON LUMEN</span><h2>{episode?episode.title:title?.name||""}</h2><p>{episode?.description||title?.description||""}</p><div className="player-info-tags">{title&&<><span>{title.year}</span><span>{title.rating}</span><span>{title.genre}</span><span>{episode?episode.runtime:title.duration}</span></>}</div>{playback?.attribution&&<p className="player-attribution">Source: {playback.attribution}{playback.licenseUrl&&<> · <a href={playback.licenseUrl} target="_blank" rel="noreferrer">{playback.licenseName||"License"}</a></>}</p>}</div>
+      <div className="player-info-side"><div className="player-side-card"><span className="eyebrow">PLAYBACK EXPERIENCE</span><strong>Native Lumen playback</strong><p>Your film plays right here in Lumen. No external video site or embedded third-party player.</p></div>{episode&&<div className="player-episode-controls"><button className="outline-button" onClick={()=>previous&&goToEpisode(previous)} disabled={!previous}>Previous episode</button><button className="outline-button" onClick={()=>next&&goToEpisode(next)} disabled={!next}>Next episode <ArrowRight size={14}/></button></div>}</div>
+    </section>
   </main>
 }
 
