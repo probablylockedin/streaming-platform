@@ -131,12 +131,39 @@ export function openDatabase(databaseFile: string) {
   addColumn("users", "disabled", "INTEGER NOT NULL DEFAULT 0");
   addColumn("users", "avatar", "TEXT NOT NULL DEFAULT 'spark'");
   addColumn("users", "updated_at", "TEXT NOT NULL DEFAULT ''");
+  addColumn("titles", "source_provider", "TEXT NOT NULL DEFAULT ''");
+  addColumn("titles", "source_id", "TEXT NOT NULL DEFAULT ''");
+  addColumn("titles", "source_url", "TEXT NOT NULL DEFAULT ''");
+  addColumn("titles", "playback_type", "TEXT NOT NULL DEFAULT 'file'");
+  addColumn("titles", "license_name", "TEXT NOT NULL DEFAULT ''");
+  addColumn("titles", "license_url", "TEXT NOT NULL DEFAULT ''");
+  addColumn("titles", "attribution", "TEXT NOT NULL DEFAULT ''");
+  addColumn("titles", "rights_verified", "INTEGER NOT NULL DEFAULT 0");
+  addColumn("titles", "playback_verified", "INTEGER NOT NULL DEFAULT 0");
+  addColumn("titles", "metadata_refreshed_at", "TEXT");
+  addColumn("titles", "cast_crew", "TEXT NOT NULL DEFAULT ''");
+  addColumn("episodes", "source_provider", "TEXT NOT NULL DEFAULT ''");
+  addColumn("episodes", "source_id", "TEXT NOT NULL DEFAULT ''");
+  addColumn("episodes", "source_url", "TEXT NOT NULL DEFAULT ''");
+  addColumn("episodes", "playback_type", "TEXT NOT NULL DEFAULT 'file'");
+  addColumn("episodes", "license_name", "TEXT NOT NULL DEFAULT ''");
+  addColumn("episodes", "license_url", "TEXT NOT NULL DEFAULT ''");
+  addColumn("episodes", "attribution", "TEXT NOT NULL DEFAULT ''");
+  addColumn("episodes", "rights_verified", "INTEGER NOT NULL DEFAULT 0");
+  addColumn("episodes", "playback_verified", "INTEGER NOT NULL DEFAULT 0");
+  addColumn("episodes", "metadata_refreshed_at", "TEXT");
+  addColumn("episodes", "youtube_video_id", "TEXT NOT NULL DEFAULT ''");
+  addColumn("titles", "youtube_video_id", "TEXT NOT NULL DEFAULT ''");
   db.exec("UPDATE titles SET updated_at=created_at WHERE updated_at=''");
   db.exec("UPDATE users SET updated_at=created_at WHERE updated_at=''");
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_titles_kind_status ON titles(kind,status);
     CREATE INDEX IF NOT EXISTS idx_titles_featured ON titles(featured,status);
     CREATE INDEX IF NOT EXISTS idx_titles_created ON titles(created_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_title_provider_source ON titles(source_provider,source_id)
+      WHERE source_provider!='' AND source_id!='';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_episode_provider_source ON episodes(source_provider,source_id)
+      WHERE source_provider!='' AND source_id!='';
   `);
   migration.run(2);
 
@@ -146,6 +173,7 @@ export function openDatabase(databaseFile: string) {
 
   db.exec("DROP INDEX IF EXISTS idx_progress_unique_episode");
   migration.run(4);
+  migration.run(5);
 
   return db;
 }

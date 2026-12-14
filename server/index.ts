@@ -6,6 +6,7 @@ import session from "express-session";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDatabase } from "./db";
+import { getProviderMedia, getYouTubeEmbedInfo, isApprovedLicense, searchMediaProvider, type MediaProvider } from "./mediaProviders";
 
 declare module "express-session" {
   interface SessionData { userId?: number; csrf?: string }
@@ -22,19 +23,6 @@ if (production && !process.env.DATABASE_FILE) {
 }
 const databaseFile = process.env.DATABASE_FILE ?? path.join(projectRoot, ".data/lumen.sqlite");
 const db = openDatabase(databaseFile);
-
-const starterTitles = [
-  ["the-last-light","The Last Light","movie",2025,"Sci-Fi","PG-13","2h 08m","When the stars begin to disappear, one lighthouse keeper discovers a signal that could bring the sky back to life.","/art/the-last-light.svg","/art/the-last-light.svg","",1,"published"],
-  ["blue-hour","Blue Hour","series",2025,"Drama","TV-MA","2 Seasons","An oceanographer returns to her island home and uncovers the stories her family buried beneath the tide.","/art/blue-hour.svg","/art/blue-hour.svg","",0,"published"],
-  ["after-the-quiet","After the Quiet","movie",2024,"Thriller","R","1h 52m","A radio host receives a call from a town that has been silent for twenty years.","/art/after-the-quiet.svg","/art/after-the-quiet.svg","",0,"published"],
-  ["wild-meridian","Wild Meridian","series",2024,"Adventure","TV-14","1 Season","Two estranged siblings cross an untamed continent to return a lost collection of letters.","/art/wild-meridian.svg","/art/wild-meridian.svg","",0,"published"],
-  ["small-worlds","Small Worlds","movie",2023,"Documentary","PG","1h 36m","A stunning journey into the overlooked universes that thrive just beyond our front doors.","/art/small-worlds.svg","/art/small-worlds.svg","",0,"published"],
-  ["the-golden-ones","The Golden Ones","series",2025,"Comedy","TV-14","1 Season","A struggling neighborhood theater gets one last chance, thanks to its very unlikely new owners.","/art/the-golden-ones.svg","/art/the-golden-ones.svg","",0,"published"],
-] as const;
-const seedTitles = db.prepare(`INSERT OR IGNORE INTO titles
-  (slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,trailer_url,featured,status)
-  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`);
-starterTitles.forEach((title) => seedTitles.run(...title));
 
 if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
   if (process.env.ADMIN_PASSWORD.length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters.");
@@ -142,13 +130,23 @@ const validUrl=(value:string,allowRelative=true)=>{
 };
 const titleSelect=`SELECT titles.id,titles.slug,titles.name,titles.kind,titles.year,titles.genre,titles.rating,titles.duration,
   titles.description,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.trailer_url AS trailerUrl,
-  CASE WHEN titles.video_url!='' THEN 1 ELSE 0 END AS hasPlayback,
+  CASE WHEN titles.source_provider!='' AND titles.rights_verified=1 AND titles.playback_verified=1 THEN 1 ELSE 0 END AS hasPlayback,
+  titles.cast_crew AS castCrew,
+  titles.source_provider AS sourceProvider,titles.source_url AS sourceUrl,titles.license_name AS licenseName,
+  titles.license_url AS licenseUrl,titles.attribution,
   titles.featured,titles.status,titles.created_at AS createdAt,titles.updated_at AS updatedAt
   FROM titles`;
 const serializeTitle=(row:unknown)=>{
   const title=row as Record<string,unknown>&{featured:number;status:string};
   return {...title,featured:Boolean(title.featured)};
 };
+const playableTitlePredicate=`((titles.kind='movie' AND titles.source_provider!='' AND titles.rights_verified=1 AND titles.playback_verified=1)
+  OR (titles.kind='series' AND EXISTS (
+    SELECT 1 FROM seasons ps JOIN episodes pe ON pe.season_id=ps.id
+    WHERE ps.series_id=titles.id AND pe.status='published' AND pe.source_provider!=''
+      AND pe.rights_verified=1 AND pe.playback_verified=1
+  )))`;
+const providerSearchCache=new Map<string,{expires:number;results:Awaited<ReturnType<typeof searchMediaProvider>>}>();
 
 app.get("/api/health",(_req,res)=>{
   const dbOk=db.prepare("PRAGMA quick_check").get() as {quick_check:string};
@@ -250,18 +248,25 @@ app.get("/api/titles",(req,res)=>{
   const genre=typeof req.query.genre==="string"?req.query.genre.trim():null;
   const sort=req.query.sort==="oldest"?"titles.year ASC,titles.created_at ASC":req.query.sort==="alphabetical"?"titles.name COLLATE NOCASE ASC":req.query.sort==="year"?"titles.year DESC,titles.name ASC":"titles.created_at DESC";
   const page=Math.max(1,Number(req.query.page)||1),limit=Math.min(100,Math.max(1,Number(req.query.limit)||24)),offset=(page-1)*limit;
-  const clauses=["titles.status='published'"],params:unknown[]=[];
+  const clauses=[`titles.status='published' AND ${playableTitlePredicate}`],params:unknown[]=[];
   if(q){clauses.push("(titles.name LIKE ? OR titles.genre LIKE ? OR titles.description LIKE ?)");const qLike=`%${q}%`;params.push(qLike,qLike,qLike);}
   if(kind){clauses.push("titles.kind=?");params.push(kind);}
   if(genre){clauses.push("titles.genre=?");params.push(genre);}
   const count=db.prepare(`SELECT COUNT(*) AS count FROM titles WHERE ${clauses.join(" AND ")}`).get(...params) as {count:number};
-  const rows=db.prepare(`${titleSelect} WHERE ${clauses.join(" AND ")} ORDER BY ${sort} LIMIT ? OFFSET ?`).all(...params,limit,offset) as Record<string,unknown>[];
   const user=currentUser(req);
   const saved=user?new Set((db.prepare("SELECT title_id FROM watchlist WHERE user_id=?").all(user.id) as {title_id:number}[]).map(r=>r.title_id)):new Set();
-  res.json({ok:true,titles:rows.map(row=>({...serializeTitle(row),inWatchlist:saved.has(row.id as number)})),page,total:count.count,pages:Math.max(1,Math.ceil(count.count/limit))});
+  const relevance=q?`CASE WHEN titles.name=? COLLATE NOCASE THEN 0 WHEN titles.name LIKE ? COLLATE NOCASE THEN 1 WHEN titles.genre LIKE ? COLLATE NOCASE THEN 2 ELSE 3 END,`:"";
+  const relevanceParams=q?[q,`${q}%`,`${q}%`]:[];
+  const orderedRows=db.prepare(`${titleSelect} WHERE ${clauses.join(" AND ")} ORDER BY ${relevance}${sort} LIMIT ? OFFSET ?`)
+    .all(...params,...relevanceParams,limit,offset) as Record<string,unknown>[];
+  res.json({ok:true,titles:orderedRows.map(row=>({...serializeTitle(row),inWatchlist:saved.has(row.id as number)})),page,total:count.count,pages:Math.max(1,Math.ceil(count.count/limit))});
+});
+app.get("/api/genres",(_req,res)=>{
+  const genres=db.prepare(`SELECT DISTINCT genre FROM titles WHERE status='published' AND ${playableTitlePredicate} ORDER BY genre`).all() as {genre:string}[];
+  res.json({ok:true,genres:genres.map(row=>row.genre)});
 });
 app.get("/api/titles/:slug",(req,res)=>{
-  const row=db.prepare(`${titleSelect} WHERE titles.slug=? AND titles.status='published'`).get(req.params.slug) as Record<string,unknown>|undefined;
+  const row=db.prepare(`${titleSelect} WHERE titles.slug=? AND titles.status='published' AND ${playableTitlePredicate}`).get(req.params.slug) as Record<string,unknown>|undefined;
   if(!row) return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
   const seasons=row.kind==="series"?db.prepare(`SELECT id,season_number AS seasonNumber,title,description,artwork_url AS artworkUrl,release_year AS releaseYear FROM seasons WHERE series_id=? ORDER BY season_number`).all(row.id):[];
   const user=currentUser(req),inWatchlist=user?Boolean(db.prepare("SELECT 1 FROM watchlist WHERE user_id=? AND title_id=?").get(user.id,row.id)):false;
@@ -273,27 +278,37 @@ app.get("/api/seasons/:id/episodes",(req,res)=>{
     t.id AS seriesId,t.slug AS seriesSlug,t.name AS seriesName FROM seasons s JOIN titles t ON t.id=s.series_id WHERE s.id=? AND t.status='published'`).get(seasonId);
   if(!season) return res.status(404).json({ok:false,error:"Season not found.",code:"NOT_FOUND"});
   const episodes=db.prepare(`SELECT id,episode_number AS episodeNumber,title,description,runtime,thumbnail_url AS thumbnailUrl,
-    CASE WHEN playback_url!='' THEN 1 ELSE 0 END AS hasPlayback,status,release_date AS releaseDate
-    FROM episodes WHERE season_id=? AND status='published' ORDER BY episode_number`).all(seasonId);
+    CASE WHEN source_provider!='' AND rights_verified=1 AND playback_verified=1 THEN 1 ELSE 0 END AS hasPlayback,
+    source_provider AS sourceProvider,license_name AS licenseName,license_url AS licenseUrl,attribution,playback_type AS playbackType,
+    status,release_date AS releaseDate
+    FROM episodes WHERE season_id=? AND status='published' AND source_provider!='' AND rights_verified=1 AND playback_verified=1 ORDER BY episode_number`).all(seasonId);
   res.json({ok:true,season,episodes});
 });
 app.get("/api/playback/title/:slug",requireUser,(req,res)=>{
-  const row=db.prepare("SELECT id,video_url AS playbackUrl,kind FROM titles WHERE slug=? AND status='published'").get(req.params.slug) as {id:number;playbackUrl:string;kind:string}|undefined;
+  const row=db.prepare(`SELECT id,video_url AS playbackUrl,kind,playback_type AS playbackType,youtube_video_id AS videoId,
+    source_provider AS sourceProvider,source_url AS sourceUrl,license_name AS licenseName,license_url AS licenseUrl,attribution
+    FROM titles WHERE slug=? AND kind='movie' AND status='published' AND source_provider!='' AND rights_verified=1 AND playback_verified=1`).get(req.params.slug) as {id:number;playbackUrl:string;kind:string;playbackType:string;videoId:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string}|undefined;
   if(!row)return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
-  if(!row.playbackUrl)return res.status(404).json({ok:false,error:"Playback is not configured for this title.",code:"NO_PLAYBACK"});
-  res.json({ok:true,playbackUrl:row.playbackUrl});
+  if(row.playbackType==="youtube"?!/^[A-Za-z0-9_-]{11}$/.test(row.videoId):!row.playbackUrl)
+    return res.status(404).json({ok:false,error:"Playback source is unavailable.",code:"NO_PLAYBACK"});
+  res.json({ok:true,playbackUrl:row.playbackUrl,playbackType:row.playbackType,videoId:row.videoId,sourceProvider:row.sourceProvider,sourceUrl:row.sourceUrl,licenseName:row.licenseName,licenseUrl:row.licenseUrl,attribution:row.attribution});
 });
 app.get("/api/playback/episodes/:id",requireUser,(req,res)=>{
-  const row=db.prepare(`SELECT e.playback_url AS playbackUrl FROM episodes e JOIN seasons s ON s.id=e.season_id
-    JOIN titles t ON t.id=s.series_id WHERE e.id=? AND e.status='published' AND t.status='published'`)
-    .get(Number(req.params.id)) as {playbackUrl:string}|undefined;
+  const row=db.prepare(`SELECT e.playback_url AS playbackUrl,e.playback_type AS playbackType,e.youtube_video_id AS videoId,
+    e.source_provider AS sourceProvider,e.source_url AS sourceUrl,e.license_name AS licenseName,e.license_url AS licenseUrl,e.attribution
+    FROM episodes e JOIN seasons s ON s.id=e.season_id JOIN titles t ON t.id=s.series_id
+    WHERE e.id=? AND e.status='published' AND t.status='published' AND e.source_provider!=''
+      AND e.rights_verified=1 AND e.playback_verified=1`)
+    .get(Number(req.params.id)) as {playbackUrl:string;playbackType:string;videoId:string;sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string}|undefined;
   if(!row)return res.status(404).json({ok:false,error:"Episode not found.",code:"NOT_FOUND"});
-  if(!row.playbackUrl)return res.status(404).json({ok:false,error:"Playback is not configured for this episode.",code:"NO_PLAYBACK"});
-  res.json({ok:true,playbackUrl:row.playbackUrl});
+  if(row.playbackType==="youtube"&&!/^[A-Za-z0-9_-]{11}$/.test(row.videoId))return res.status(404).json({ok:false,error:"YouTube video ID is unavailable.",code:"NO_PLAYBACK"});
+  if(row.playbackType!=="youtube"&&!row.playbackUrl)return res.status(404).json({ok:false,error:"Playback is not configured for this episode.",code:"NO_PLAYBACK"});
+  res.json({ok:true,playbackUrl:row.playbackUrl,playbackType:row.playbackType,videoId:row.videoId,sourceProvider:row.sourceProvider,sourceUrl:row.sourceUrl,licenseName:row.licenseName,licenseUrl:row.licenseUrl,attribution:row.attribution});
 });
 
 app.get("/api/watchlist",requireUser,(req:AuthRequest,res)=>{
-  const rows=db.prepare(`${titleSelect} JOIN watchlist w ON w.title_id=titles.id WHERE w.user_id=? AND titles.status='published' ORDER BY w.created_at DESC`).all(req.user!.id) as Record<string,unknown>[];
+  const rows=db.prepare(`${titleSelect} JOIN watchlist w ON w.title_id=titles.id
+    WHERE w.user_id=? AND titles.status='published' AND ${playableTitlePredicate} ORDER BY w.created_at DESC`).all(req.user!.id) as Record<string,unknown>[];
   res.json({ok:true,titles:rows.map(row=>({...serializeTitle(row),inWatchlist:true}))});
 });
 app.post("/api/watchlist/:id",requireUser,(req:AuthRequest,res)=>{
@@ -311,9 +326,10 @@ app.put("/api/progress",requireUser,(req:AuthRequest,res)=>{
   const titleId=Number(req.body.titleId),episodeId=req.body.episodeId?Number(req.body.episodeId):null;
   const position=Math.max(0,Number(req.body.positionSeconds)||0),duration=Math.max(0,Number(req.body.durationSeconds)||0);
   if(!Number.isInteger(titleId)) return res.status(400).json({ok:false,error:"A valid title is required.",code:"VALIDATION"});
-  const title=db.prepare("SELECT id,kind FROM titles WHERE id=? AND status='published'").get(titleId) as {id:number;kind:string}|undefined; if(!title)return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
+  const title=db.prepare(`SELECT id,kind FROM titles WHERE id=? AND status='published' AND ${playableTitlePredicate}`).get(titleId) as {id:number;kind:string}|undefined; if(!title)return res.status(404).json({ok:false,error:"Playable title not found.",code:"NOT_FOUND"});
   if(episodeId){const episode=db.prepare(`SELECT e.id FROM episodes e JOIN seasons s ON s.id=e.season_id
-    WHERE e.id=? AND s.series_id=? AND e.status='published'`).get(episodeId,titleId);if(!episode||title.kind!=="series")return res.status(404).json({ok:false,error:"Episode not found for this series.",code:"NOT_FOUND"});
+    WHERE e.id=? AND s.series_id=? AND e.status='published' AND e.source_provider!=''
+      AND e.rights_verified=1 AND e.playback_verified=1`).get(episodeId,titleId);if(!episode||title.kind!=="series")return res.status(404).json({ok:false,error:"Episode not found for this series.",code:"NOT_FOUND"});
   }
   const completed=duration>0&&position/duration>=0.92?1:0;
   db.transaction(()=>{
@@ -334,7 +350,7 @@ app.get("/api/progress/continue",requireUser,(req:AuthRequest,res)=>{
   const rows=db.prepare(`SELECT pp.*,titles.name,titles.slug,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.kind,
     episodes.title AS episodeTitle,episodes.id AS episodeId FROM playback_progress pp
     JOIN titles ON titles.id=pp.title_id LEFT JOIN episodes ON episodes.id=pp.episode_id
-    WHERE pp.user_id=? AND pp.completed=0
+    WHERE pp.user_id=? AND pp.completed=0 AND titles.status='published' AND ${playableTitlePredicate}
       AND pp.rowid=(SELECT latest.rowid FROM playback_progress latest
         WHERE latest.user_id=pp.user_id AND latest.title_id=pp.title_id AND latest.episode_id IS pp.episode_id
         ORDER BY latest.updated_at DESC,latest.rowid DESC LIMIT 1)
@@ -344,7 +360,8 @@ app.get("/api/progress/continue",requireUser,(req:AuthRequest,res)=>{
 app.get("/api/history",requireUser,(req:AuthRequest,res)=>{
   const rows=db.prepare(`SELECT pp.*,titles.name,titles.slug,titles.kind,episodes.title AS episodeTitle FROM playback_progress pp
     JOIN titles ON titles.id=pp.title_id LEFT JOIN episodes ON episodes.id=pp.episode_id
-    WHERE pp.user_id=? ORDER BY pp.updated_at DESC LIMIT 100`).all(req.user!.id);
+    WHERE pp.user_id=? AND titles.status='published' AND ${playableTitlePredicate}
+    ORDER BY pp.updated_at DESC LIMIT 100`).all(req.user!.id);
   res.json({ok:true,history:rows});
 });
 app.delete("/api/progress/:titleId",requireUser,(req:AuthRequest,res)=>{
@@ -353,12 +370,44 @@ app.delete("/api/progress/:titleId",requireUser,(req:AuthRequest,res)=>{
 });
 
 app.get("/api/discovery",(_req,res)=>{
-  const featured=db.prepare(`${titleSelect} WHERE titles.status='published' AND titles.featured=1 ORDER BY titles.updated_at DESC`).all();
-  const recent=db.prepare(`${titleSelect} WHERE titles.status='published' ORDER BY titles.created_at DESC LIMIT 12`).all();
-  const movies=db.prepare(`${titleSelect} WHERE titles.status='published' AND titles.kind='movie' ORDER BY titles.created_at DESC LIMIT 12`).all();
-  const series=db.prepare(`${titleSelect} WHERE titles.status='published' AND titles.kind='series' ORDER BY titles.created_at DESC LIMIT 12`).all();
-  const genres=db.prepare(`SELECT DISTINCT genre FROM titles WHERE status='published' ORDER BY genre`).all() as {genre:string}[];
-  res.json({ok:true,featured:featured.map(serializeTitle),recent:recent.map(serializeTitle),movies:movies.map(serializeTitle),series:series.map(serializeTitle),genres:genres.map(r=>r.genre)});
+  const user=currentUser(_req);
+  const visible=`titles.status='published' AND ${playableTitlePredicate}`;
+  const featured=db.prepare(`${titleSelect} WHERE ${visible} AND titles.featured=1 ORDER BY titles.updated_at DESC LIMIT 10`).all();
+  const recent=db.prepare(`${titleSelect} WHERE ${visible} ORDER BY titles.created_at DESC LIMIT 12`).all();
+  const movies=db.prepare(`${titleSelect} WHERE ${visible} AND titles.kind='movie' ORDER BY
+    (SELECT COUNT(*) FROM playback_progress p WHERE p.title_id=titles.id) DESC,titles.created_at DESC LIMIT 12`).all();
+  const series=db.prepare(`${titleSelect} WHERE ${visible} AND titles.kind='series' ORDER BY
+    (SELECT COUNT(*) FROM playback_progress p WHERE p.title_id=titles.id) DESC,titles.created_at DESC LIMIT 12`).all();
+  const genres=db.prepare(`SELECT DISTINCT genre FROM titles WHERE status='published' AND ${playableTitlePredicate} ORDER BY genre`).all() as {genre:string}[];
+  const watched=user?db.prepare(`${titleSelect} JOIN playback_progress p ON p.title_id=titles.id
+    WHERE ${visible} AND p.user_id=? GROUP BY titles.id ORDER BY MAX(p.updated_at) DESC LIMIT 12`).all(user.id):[];
+  const continueSelect=titleSelect.replace("FROM titles",",p.episode_id AS episodeId,p.position_seconds AS progressSeconds,p.duration_seconds AS durationSeconds FROM titles JOIN playback_progress p ON p.title_id=titles.id");
+  const continueWatching=user?db.prepare(`${continueSelect}
+    WHERE ${visible} AND p.user_id=? AND p.completed=0
+      AND p.rowid=(SELECT latest.rowid FROM playback_progress latest WHERE latest.user_id=p.user_id
+        AND latest.title_id=p.title_id AND latest.episode_id IS p.episode_id
+        ORDER BY latest.updated_at DESC,latest.rowid DESC LIMIT 1)
+    ORDER BY p.updated_at DESC LIMIT 12`).all(user.id):[];
+  let recommendations:Record<string,unknown>[]=[];
+  if(user){
+    const liked=db.prepare(`SELECT genre,COUNT(*) AS score FROM (
+      SELECT t.genre FROM titles t JOIN watchlist w ON w.title_id=t.id WHERE w.user_id=?
+      UNION ALL SELECT t.genre FROM titles t JOIN playback_progress p ON p.title_id=t.id WHERE p.user_id=?
+    ) GROUP BY genre ORDER BY score DESC LIMIT 3`).all(user.id,user.id) as {genre:string;score:number}[];
+    const excluded=db.prepare(`SELECT title_id AS id FROM watchlist WHERE user_id=?
+      UNION SELECT title_id FROM playback_progress WHERE user_id=?`).all(user.id,user.id) as {id:number}[];
+    const genresToRecommend=liked.map(row=>row.genre);
+    if(genresToRecommend.length){
+      const placeholders=genresToRecommend.map(()=>"?").join(",");
+      const excludedIds=excluded.map(row=>row.id);
+      const notSeen=excludedIds.length?` AND titles.id NOT IN (${excludedIds.map(()=>"?").join(",")})`:"";
+      recommendations=db.prepare(`${titleSelect} WHERE ${visible} AND titles.genre IN (${placeholders})${notSeen}
+        ORDER BY titles.created_at DESC LIMIT 12`).all(...genresToRecommend,...excludedIds) as Record<string,unknown>[];
+    }
+  }
+  res.json({ok:true,featured:featured.map(serializeTitle),recent:recent.map(serializeTitle),movies:movies.map(serializeTitle),
+    series:series.map(serializeTitle),genres:genres.map(r=>r.genre),recentlyWatched:watched.map(serializeTitle),
+    continueWatching:continueWatching.map(serializeTitle),recommended:recommendations.map(serializeTitle)});
 });
 
 app.get("/api/admin/summary",requireAdmin,(_req,res)=>{
@@ -376,7 +425,10 @@ app.get("/api/admin/summary",requireAdmin,(_req,res)=>{
 app.get("/api/admin/titles",requireAdmin,(_req,res)=>{
   const rows=db.prepare(`SELECT titles.id,titles.slug,titles.name,titles.kind,titles.year,titles.genre,titles.rating,titles.duration,
     titles.description,titles.poster_url AS posterUrl,titles.backdrop_url AS backdropUrl,titles.trailer_url AS trailerUrl,
-    titles.video_url AS videoUrl,titles.featured,titles.status,titles.created_at AS createdAt,titles.updated_at AS updatedAt
+    titles.video_url AS videoUrl,titles.featured,titles.status,titles.source_provider AS sourceProvider,
+    titles.source_id AS sourceId,titles.source_url AS sourceUrl,titles.license_name AS licenseName,titles.license_url AS licenseUrl,
+    titles.attribution,titles.rights_verified AS rightsVerified,titles.playback_verified AS playbackVerified,
+    titles.cast_crew AS castCrew,titles.created_at AS createdAt,titles.updated_at AS updatedAt
     FROM titles ORDER BY titles.updated_at DESC`).all() as Record<string,unknown>[];
   res.json({ok:true,titles:rows.map(serializeTitle)});
 });
@@ -388,6 +440,173 @@ app.get("/api/admin/members",requireAdmin,(req,res)=>{
       FROM users u LEFT JOIN profiles p ON p.user_id=u.id ORDER BY u.created_at DESC`).all();
   res.json({ok:true,members:rows});
 });
+app.get("/api/admin/providers/search",requireAdmin,rateLimit(12,60*1000),async(req,res,next)=>{
+  const provider=req.query.provider,query=typeof req.query.q==="string"?req.query.q.trim():"";
+  if(provider!=="archive"&&provider!=="commons")return res.status(400).json({ok:false,error:"Choose Internet Archive or Wikimedia Commons.",code:"VALIDATION"});
+  if(query.length<2||query.length>100)return res.status(400).json({ok:false,error:"Search terms must be 2–100 characters.",code:"VALIDATION"});
+  const key=`${provider}:${query.toLowerCase()}`,cached=providerSearchCache.get(key);
+  if(cached&&cached.expires>Date.now())return res.json({ok:true,results:cached.results,cached:true});
+  try{
+    const results=await searchMediaProvider(provider as MediaProvider,query,8);
+    if(providerSearchCache.size>=100)providerSearchCache.delete(providerSearchCache.keys().next().value as string);
+    providerSearchCache.set(key,{expires:Date.now()+5*60*1000,results});
+    res.json({ok:true,results,cached:false});
+  }catch(error){providerFailure(res,next,error)}
+});
+app.post("/api/admin/providers/import",requireAdmin,async(req:AuthRequest,res,next)=>{
+  const provider=req.body.provider,sourceId=text(req.body,"sourceId",100,1),kind=req.body.kind;
+  if((provider!=="archive"&&provider!=="commons")||!sourceId||!["movie","episode"].includes(String(kind)))
+    return res.status(400).json({ok:false,error:"Provider, source ID, and content type are required.",code:"VALIDATION"});
+  if(req.body.rightsConfirmed!==true||req.body.playbackConfirmed!==true)
+    return res.status(400).json({ok:false,error:"Review the license and preview playback before importing.",code:"REVIEW_REQUIRED"});
+  try{
+    const candidate=await getProviderMedia(provider as MediaProvider,sourceId);
+    if(!candidate)return res.status(404).json({ok:false,error:"This provider item has no supported public video file.",code:"NOT_PLAYABLE"});
+    if(!candidate.eligible||!isApprovedLicense(candidate.licenseUrl))
+      return res.status(400).json({ok:false,error:"This item's license is not in the supported redistribution allowlist.",code:"LICENSE_NOT_APPROVED"});
+    const duplicate=db.prepare(`SELECT 1 FROM titles WHERE source_provider=? AND source_id=?
+      UNION ALL SELECT 1 FROM episodes WHERE source_provider=? AND source_id=? LIMIT 1`).get(provider,sourceId,provider,sourceId);
+    if(duplicate)return res.status(409).json({ok:false,error:"This source item is already in the library.",code:"CONFLICT"});
+    const sourceValues=[provider,sourceId,candidate.sourceUrl,candidate.licenseName,candidate.licenseUrl,candidate.attribution];
+    if(kind==="movie"){
+      const name=text(req.body,"name",100,1)??candidate.title,genre=text(req.body,"genre",50,1),description=text(req.body,"description",1200,1)??candidate.description;
+      const year=Number(req.body.year??candidate.year),posterUrl=text(req.body,"posterUrl",500,1)??candidate.posterUrl;
+      if(!genre||!description||!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2||!validUrl(posterUrl))
+        return res.status(400).json({ok:false,error:"Add a valid genre, description, year, and artwork URL before importing.",code:"VALIDATION"});
+      const create=db.transaction(()=>{
+        const result=db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,
+          video_url,featured,status,source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,
+          rights_verified,playback_verified,metadata_refreshed_at)
+          VALUES(?,?,'movie',?,?, 'Unrated','',?,?,? ,?,0,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP)`)
+          .run(uniqueSlug(name),name,year,genre,description,posterUrl,posterUrl,candidate.playbackUrl,...sourceValues.slice(0,2),sourceValues[2],candidate.playbackType,...sourceValues.slice(3));
+        return Number(result.lastInsertRowid);
+      });
+      const titleId=create();
+      return res.status(201).json({ok:true,kind:"movie",id:titleId,status:"draft"});
+    }
+    const seasonId=Number(req.body.seasonId),episodeNumber=Number(req.body.episodeNumber);
+    const season=db.prepare("SELECT id FROM seasons WHERE id=?").get(seasonId);
+    const episodeTitle=text(req.body,"name",100,1)??candidate.title,description=text(req.body,"description",1200,0)??candidate.description;
+    if(!season||!Number.isInteger(episodeNumber)||episodeNumber<1)
+      return res.status(400).json({ok:false,error:"Choose a series season and positive episode number.",code:"VALIDATION"});
+    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,playback_url,status,source_provider,
+      source_id,source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,metadata_refreshed_at)
+      VALUES(?,?,?,?,?,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP)`)
+      .run(seasonId,episodeNumber,episodeTitle,description,candidate.playbackUrl,...sourceValues.slice(0,3),candidate.playbackType,...sourceValues.slice(3));
+    res.status(201).json({ok:true,kind:"episode",id:Number(result.lastInsertRowid),status:"draft"});
+  }catch(error){providerFailure(res,next,error)}
+});
+app.post("/api/admin/providers/youtube",requireAdmin,(req,res)=>{
+  const videoId=text(req.body,"videoId",11,11),channel=text(req.body,"channel",120,2),kind=req.body.kind;
+  if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId)||!channel||!["movie","episode"].includes(String(kind)))
+    return res.status(400).json({ok:false,error:"Enter a valid YouTube video ID, channel, and content type.",code:"VALIDATION"});
+  if(req.body.rightsConfirmed!==true||req.body.embeddingConfirmed!==true||req.body.playbackConfirmed!==true)
+    return res.status(400).json({ok:false,error:"Confirm the official rights-holder channel, enabled embedding, and successful preview.",code:"REVIEW_REQUIRED"});
+  const duplicate=db.prepare(`SELECT 1 FROM titles WHERE source_provider='youtube' AND source_id=?
+    UNION ALL SELECT 1 FROM episodes WHERE source_provider='youtube' AND source_id=? LIMIT 1`).get(videoId,videoId);
+  if(duplicate)return res.status(409).json({ok:false,error:"This YouTube video is already in the library.",code:"CONFLICT"});
+  const sourceUrl=`https://www.youtube.com/watch?v=${videoId}`;
+  const sourceValues=["youtube",videoId,sourceUrl,"YouTube official embed (rights-holder verification required)","https://www.youtube.com/t/terms",channel];
+  if(kind==="movie"){
+    const name=text(req.body,"name",100,1),genre=text(req.body,"genre",50,1),description=text(req.body,"description",1200,1);
+    const year=Number(req.body.year),posterUrl=text(req.body,"posterUrl",500,1)??`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+    if(!name||!genre||!description||!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2||!validUrl(posterUrl))
+      return res.status(400).json({ok:false,error:"Add a title, description, valid release year, genre, and artwork URL.",code:"VALIDATION"});
+    try{
+      const result=db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,
+        featured,status,source_provider,source_id,source_url,playback_type,license_name,license_url,attribution,
+        rights_verified,playback_verified,metadata_refreshed_at,youtube_video_id)
+        VALUES(?,?,'movie',?,?, 'Unrated','',?,?,?,0,'draft',?,?,?,?,?,?,?,1,1,CURRENT_TIMESTAMP,?)`)
+        .run(uniqueSlug(name),name,year,genre,description,posterUrl,posterUrl,...sourceValues.slice(0,3),"youtube",...sourceValues.slice(3),videoId);
+      return res.status(201).json({ok:true,kind:"movie",id:Number(result.lastInsertRowid),status:"draft"});
+    }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This YouTube video is already in the library.",code:"CONFLICT"});throw error}
+  }
+  const seasonId=Number(req.body.seasonId),episodeNumber=Number(req.body.episodeNumber);
+  const name=text(req.body,"name",100,1),description=text(req.body,"description",1200,0)??"";
+  if(!db.prepare("SELECT id FROM seasons WHERE id=?").get(seasonId)||!Number.isInteger(episodeNumber)||episodeNumber<1||!name)
+    return res.status(400).json({ok:false,error:"Choose a season and enter a title and positive episode number.",code:"VALIDATION"});
+  try{
+    const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,status,source_provider,source_id,
+      source_url,playback_type,license_name,license_url,attribution,rights_verified,playback_verified,
+      metadata_refreshed_at,youtube_video_id) VALUES(?,?,?,?,'draft',?,?,?,'youtube',?,?,?,1,1,CURRENT_TIMESTAMP,?)`)
+      .run(seasonId,episodeNumber,name,description,...sourceValues.slice(0,3),...sourceValues.slice(3),videoId);
+    res.status(201).json({ok:true,kind:"episode",id:Number(result.lastInsertRowid),status:"draft"});
+  }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"This video or episode number is already in the library.",code:"CONFLICT"});throw error}
+});
+app.get("/api/admin/imports/recent",requireAdmin,(_req,res)=>{
+  const rows=db.prepare(`SELECT id,kind,name,sourceProvider,sourceId,sourceUrl,playbackUrl,playbackType,videoId,licenseName,licenseUrl,attribution,
+    rightsVerified,playbackVerified,status,createdAt FROM (
+      SELECT id,'movie' AS kind,name,source_provider AS sourceProvider,source_id AS sourceId,source_url AS sourceUrl,
+        video_url AS playbackUrl,playback_type AS playbackType,youtube_video_id AS videoId,
+        license_name AS licenseName,license_url AS licenseUrl,attribution,rights_verified AS rightsVerified,
+        playback_verified AS playbackVerified,status,created_at AS createdAt
+        FROM titles WHERE source_provider!=''
+      UNION ALL
+      SELECT e.id,'episode' AS kind,e.title AS name,e.source_provider AS sourceProvider,e.source_id AS sourceId,
+        e.source_url AS sourceUrl,e.playback_url AS playbackUrl,e.playback_type AS playbackType,e.youtube_video_id AS videoId,
+        e.license_name AS licenseName,e.license_url AS licenseUrl,e.attribution,
+        e.rights_verified AS rightsVerified,e.playback_verified AS playbackVerified,e.status,e.created_at AS createdAt
+        FROM episodes e WHERE e.source_provider!=''
+    ) ORDER BY createdAt DESC LIMIT 20`).all();
+  res.json({ok:true,imports:rows});
+});
+app.post("/api/admin/providers/refresh",requireAdmin,rateLimit(10,60*1000),async(req,res,next)=>{
+  const kind=req.body.kind,id=Number(req.body.id);
+  if((kind!=="title"&&kind!=="episode")||!Number.isInteger(id)||id<1)
+    return res.status(400).json({ok:false,error:"Choose an imported title or episode.",code:"VALIDATION"});
+  const table=kind==="title"?"titles":"episodes";
+  const item=db.prepare(`SELECT source_provider AS provider,source_id AS sourceId,license_url AS licenseUrl FROM ${table} WHERE id=?`)
+    .get(id) as {provider:string;sourceId:string;licenseUrl:string}|undefined;
+  if(!item||!item.provider)return res.status(404).json({ok:false,error:"Imported source not found.",code:"NOT_FOUND"});
+  try{
+    if(item.provider==="youtube"){
+      const embed=await getYouTubeEmbedInfo(item.sourceId);
+      db.prepare(`UPDATE ${table} SET source_url=?,attribution=?,rights_verified=0,playback_verified=0,status='draft',metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`)
+        .run(embed.sourceUrl,embed.channel,id);
+      return res.json({ok:true,available:true,needsPreview:true,provider:"youtube",message:"YouTube embed is available; preview it again before publishing."});
+    }
+    if(item.provider!=="archive"&&item.provider!=="commons")return res.status(400).json({ok:false,error:"Unsupported source provider.",code:"VALIDATION"});
+    const media=await getProviderMedia(item.provider as MediaProvider,item.sourceId);
+    if(!media||!media.eligible){
+      db.prepare(`UPDATE ${table} SET rights_verified=0,playback_verified=0,status='draft',metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`).run(id);
+      return res.json({ok:true,available:false,needsReview:true,message:"The source is unavailable or its current license is not approved; content was unpublished."});
+    }
+    const rightsVerified=Number(item.licenseUrl===media.licenseUrl&&isApprovedLicense(media.licenseUrl));
+    if(kind==="title"){
+      db.prepare(`UPDATE titles SET video_url=?,source_url=?,license_name=?,license_url=?,attribution=?,rights_verified=?,
+        playback_verified=0,status='draft',metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`)
+        .run(media.playbackUrl,media.sourceUrl,media.licenseName,media.licenseUrl,media.attribution,rightsVerified,id);
+    }else{
+      db.prepare(`UPDATE episodes SET playback_url=?,source_url=?,license_name=?,license_url=?,attribution=?,rights_verified=?,
+        playback_verified=0,status='draft',metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`)
+        .run(media.playbackUrl,media.sourceUrl,media.licenseName,media.licenseUrl,media.attribution,rightsVerified,id);
+    }
+    res.json({ok:true,available:true,needsPreview:true,rightsVerified:Boolean(rightsVerified),message:"Source metadata refreshed; preview and re-verify before republishing."});
+  }catch(error){providerFailure(res,next,error)}
+});
+app.post("/api/admin/providers/reverify",requireAdmin,async(req,res,next)=>{
+  const kind=req.body.kind,id=Number(req.body.id);
+  if((kind!=="title"&&kind!=="episode")||!Number.isInteger(id)||id<1||req.body.rightsConfirmed!==true||req.body.playbackConfirmed!==true)
+    return res.status(400).json({ok:false,error:"Review the current source rights and preview before re-verifying.",code:"REVIEW_REQUIRED"});
+  const table=kind==="title"?"titles":"episodes";
+  const playbackColumn=kind==="title"?"video_url":"playback_url";
+  const item=db.prepare(`SELECT source_provider AS provider,source_id AS sourceId,license_url AS licenseUrl,
+    ${playbackColumn} AS playbackUrl FROM ${table} WHERE id=?`).get(id) as {provider:string;sourceId:string;licenseUrl:string;playbackUrl:string}|undefined;
+  if(!item||!item.provider)return res.status(404).json({ok:false,error:"Imported source not found.",code:"NOT_FOUND"});
+  try{
+    let available=false,licenseStillApproved=false;
+    if(item.provider==="youtube"){
+      await getYouTubeEmbedInfo(item.sourceId);available=true;licenseStillApproved=item.licenseUrl==="https://www.youtube.com/t/terms";
+    }else if(item.provider==="archive"||item.provider==="commons"){
+      const media=await getProviderMedia(item.provider,item.sourceId);
+      available=Boolean(media&&media.playbackUrl===item.playbackUrl);
+      licenseStillApproved=Boolean(media?.eligible&&media.licenseUrl===item.licenseUrl);
+    }
+    if(!available||!licenseStillApproved)return res.status(409).json({ok:false,error:"The source or license changed. Refresh and preview it again before publishing.",code:"SOURCE_CHANGED"});
+    db.prepare(`UPDATE ${table} SET rights_verified=1,playback_verified=1,metadata_refreshed_at=CURRENT_TIMESTAMP WHERE id=?`).run(id);
+    res.json({ok:true,status:"draft",message:"Rights and playback re-verified. Publish the draft from the library when ready."});
+  }catch(error){providerFailure(res,next,error)}
+});
 app.patch("/api/admin/members/:id",requireAdmin,(req:AuthRequest,res)=>{
   const id=Number(req.params.id),user=db.prepare("SELECT id,role FROM users WHERE id=?").get(id) as {id:number;role:string}|undefined;
   if(!user)return res.status(404).json({ok:false,error:"Member not found.",code:"NOT_FOUND"});
@@ -398,49 +617,68 @@ app.patch("/api/admin/members/:id",requireAdmin,(req:AuthRequest,res)=>{
   res.json({ok:true,message:req.body.disabled?"Member disabled.":"Member re-enabled."});
 });
 
+function providerFailure(res:Response,next:NextFunction,error:unknown){
+  if(error instanceof TypeError||error instanceof Error&&(error.name==="TimeoutError"||error.message.startsWith("Media provider returned HTTP ")))
+    return res.status(502).json({ok:false,error:"The selected media provider is temporarily unavailable. Try again later.",code:"PROVIDER_UNAVAILABLE"});
+  next(error);
+}
+
 function uniqueSlug(name:string,excludeId?:number){
   const base=name.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"title";
   let slug=base,i=2;
   while(db.prepare(excludeId?"SELECT id FROM titles WHERE slug=? AND id!=?":"SELECT id FROM titles WHERE slug=?").get(...(excludeId?[slug,excludeId]:[slug])))slug=`${base}-${i++}`;
   return slug;
 }
+function titleHasVerifiedPlayback(id:number,kind:string):boolean{
+  if(kind==="movie")return Boolean(db.prepare(`SELECT id FROM titles WHERE id=? AND source_provider!=''
+    AND rights_verified=1 AND playback_verified=1`).get(id));
+  return Boolean(db.prepare(`SELECT 1 FROM seasons s JOIN episodes e ON e.season_id=s.id
+    WHERE s.series_id=? AND e.status='published' AND e.source_provider!=''
+      AND e.rights_verified=1 AND e.playback_verified=1 LIMIT 1`).get(id));
+}
 function validateTitle(body:Record<string,unknown>) {
   const name=text(body,"name",100,1),genre=text(body,"genre",50,1),rating=text(body,"rating",12,1),duration=text(body,"duration",30,0);
   const description=text(body,"description",1200,1),posterUrl=text(body,"posterUrl",500,1),backdropUrl=text(body,"backdropUrl",500,1);
+  const castCrew=body.castCrew===undefined?"":text(body,"castCrew",600,0);
   const trailerUrl=typeof body.trailerUrl==="string"&&body.trailerUrl.length<=1000?body.trailerUrl.trim():null;
   const videoUrl=typeof body.videoUrl==="string"&&body.videoUrl.length<=1000?body.videoUrl.trim():null;
   const kind=body.kind==="movie"||body.kind==="series"?body.kind:null,status=body.status==="draft"||body.status==="published"?body.status:null;
   const year=Number(body.year);
-  if(!name||!genre||!rating||!duration||!description||!posterUrl||!backdropUrl||trailerUrl===null||videoUrl===null||!kind||!status)
+  if(!name||!genre||!rating||duration===null||!description||!posterUrl||!backdropUrl||castCrew===null||trailerUrl===null||videoUrl===null||!kind||!status)
     return {error:"Complete every required field with a valid value."};
   if(!Number.isInteger(year)||year<1888||year>new Date().getFullYear()+2)return {error:"Enter a valid release year."};
   if(!validUrl(posterUrl)||!validUrl(backdropUrl)||(trailerUrl&&!validUrl(trailerUrl,false))||(videoUrl&&!validUrl(videoUrl,false)))
     return {error:"Enter valid HTTP(S) media URLs or app-relative artwork paths."};
   if(typeof body.featured!=="boolean")return {error:"Choose whether this title is featured."};
-  return {title:{name,kind,year,genre,rating,duration,description,posterUrl,backdropUrl,trailerUrl,videoUrl,status,featured:body.featured as boolean}};
+  return {title:{name,kind,year,genre,rating,duration,description,posterUrl,backdropUrl,trailerUrl,videoUrl,castCrew,status,featured:body.featured as boolean}};
 }
 
 app.post("/api/admin/titles",requireAdmin,(req,res)=>{
   const validation=validateTitle(req.body);if("error"in validation)return res.status(400).json({ok:false,error:validation.error,code:"VALIDATION"});
   const data=validation.title;
+  if(data.status==="published")return res.status(400).json({ok:false,error:"Import and verify licensed playback before publishing.",code:"UNVERIFIED_MEDIA"});
   const create=db.transaction(()=>{
     if(data.featured)db.prepare("UPDATE titles SET featured=0").run();
-    return db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,trailer_url,video_url,featured,status)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(uniqueSlug(data.name),data.name,data.kind,data.year,data.genre,data.rating,data.duration,data.description,data.posterUrl,data.backdropUrl,data.trailerUrl,data.videoUrl,data.featured?1:0,data.status);
+    return db.prepare(`INSERT INTO titles(slug,name,kind,year,genre,rating,duration,description,poster_url,backdrop_url,trailer_url,video_url,cast_crew,featured,status)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(uniqueSlug(data.name),data.name,data.kind,data.year,data.genre,data.rating,data.duration,data.description,data.posterUrl,data.backdropUrl,data.trailerUrl,data.videoUrl,data.castCrew,data.featured?1:0,data.status);
   });
   const result=create(),title=db.prepare(`${titleSelect} WHERE titles.id=?`).get(result.lastInsertRowid);
   res.status(201).json({ok:true,title:serializeTitle(title)});
 });
 app.put("/api/admin/titles/:id",requireAdmin,(req,res)=>{
-  const id=Number(req.params.id),existing=db.prepare("SELECT id FROM titles WHERE id=?").get(id);
+  const id=Number(req.params.id),existing=db.prepare("SELECT id,kind,source_provider,video_url FROM titles WHERE id=?").get(id) as {id:number;kind:string;source_provider:string;video_url:string}|undefined;
   if(!existing)return res.status(404).json({ok:false,error:"Title not found.",code:"NOT_FOUND"});
   const validation=validateTitle(req.body);if("error"in validation)return res.status(400).json({ok:false,error:validation.error,code:"VALIDATION"});
   const data=validation.title;
+  if(existing.source_provider&&(data.kind!==existing.kind||data.videoUrl!==existing.video_url))
+    return res.status(400).json({ok:false,error:"Provider-managed playback cannot be changed in the metadata form.",code:"SOURCE_MANAGED"});
+  if(data.status==="published"&&!titleHasVerifiedPlayback(id,data.kind))
+    return res.status(400).json({ok:false,error:"Import and verify licensed playback before publishing.",code:"UNVERIFIED_MEDIA"});
   db.transaction(()=>{
     if(data.featured)db.prepare("UPDATE titles SET featured=0 WHERE id!=?").run(id);
     db.prepare(`UPDATE titles SET name=?,slug=?,kind=?,year=?,genre=?,rating=?,duration=?,description=?,poster_url=?,backdrop_url=?,
-      trailer_url=?,video_url=?,featured=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-      .run(data.name,uniqueSlug(data.name,id),data.kind,data.year,data.genre,data.rating,data.duration,data.description,data.posterUrl,data.backdropUrl,data.trailerUrl,data.videoUrl,data.featured?1:0,data.status,id);
+      trailer_url=?,video_url=?,cast_crew=?,featured=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      .run(data.name,uniqueSlug(data.name,id),data.kind,data.year,data.genre,data.rating,data.duration,data.description,data.posterUrl,data.backdropUrl,data.trailerUrl,data.videoUrl,data.castCrew,data.featured?1:0,data.status,id);
   })();
   res.json({ok:true,title:serializeTitle(db.prepare(`${titleSelect} WHERE titles.id=?`).get(id))});
 });
@@ -468,20 +706,26 @@ app.put("/api/admin/seasons/:id",requireAdmin,(req,res)=>{
   const id=Number(req.params.id),number=Number(req.body.seasonNumber),title=text(req.body,"title",100,0)??"",description=text(req.body,"description",1200,0)??"",artworkUrl=typeof req.body.artworkUrl==="string"?req.body.artworkUrl.trim(): "",releaseYear=req.body.releaseYear?Number(req.body.releaseYear):null;
   if(!db.prepare("SELECT id FROM seasons WHERE id=?").get(id))return res.status(404).json({ok:false,error:"Season not found.",code:"NOT_FOUND"});
   if(!Number.isInteger(number)||number<1)return res.status(400).json({ok:false,error:"Season number must be positive.",code:"VALIDATION"});
-  db.prepare("UPDATE seasons SET season_number=?,title=?,description=?,artwork_url=?,release_year=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(number,title,description,artworkUrl,releaseYear,id);
-  res.json({ok:true});
+  if(artworkUrl&&!validUrl(artworkUrl)||releaseYear!==null&&(!Number.isInteger(releaseYear)||releaseYear<1888||releaseYear>new Date().getFullYear()+2))return res.status(400).json({ok:false,error:"Enter valid season artwork and release year.",code:"VALIDATION"});
+  try{
+    db.prepare("UPDATE seasons SET season_number=?,title=?,description=?,artwork_url=?,release_year=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(number,title,description,artworkUrl,releaseYear,id);
+    res.json({ok:true});
+  }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"That season number already exists.",code:"CONFLICT"});throw error}
 });
 app.delete("/api/admin/seasons/:id",requireAdmin,(req,res)=>{
   const result=db.prepare("DELETE FROM seasons WHERE id=?").run(Number(req.params.id));if(!result.changes)return res.status(404).json({ok:false,error:"Season not found.",code:"NOT_FOUND"});res.status(204).end();
 });
 
 app.get("/api/admin/seasons/:id/episodes",requireAdmin,(req,res)=>{
-  res.json({ok:true,episodes:db.prepare(`SELECT id,episode_number AS episodeNumber,title,description,runtime,thumbnail_url AS thumbnailUrl,playback_url AS playbackUrl,status,release_date AS releaseDate
+  res.json({ok:true,episodes:db.prepare(`SELECT id,episode_number AS episodeNumber,title,description,runtime,thumbnail_url AS thumbnailUrl,
+    playback_url AS playbackUrl,status,release_date AS releaseDate,source_provider AS sourceProvider,source_id AS sourceId,
+    source_url AS sourceUrl,license_name AS licenseName,license_url AS licenseUrl,attribution,
+    rights_verified AS rightsVerified,playback_verified AS playbackVerified
     FROM episodes WHERE season_id=? ORDER BY episode_number`).all(Number(req.params.id))});
 });
 app.post("/api/admin/seasons/:id/episodes",requireAdmin,(req,res)=>{
   const seasonId=Number(req.params.id);if(!db.prepare("SELECT id FROM seasons WHERE id=?").get(seasonId))return res.status(404).json({ok:false,error:"Season not found.",code:"NOT_FOUND"});
-  const number=Number(req.body.episodeNumber),title=text(req.body,"title",100,1),description=text(req.body,"description",1200,0)??"",runtime=text(req.body,"runtime",30,0)??"",thumbnailUrl=typeof req.body.thumbnailUrl==="string"?req.body.thumbnailUrl.trim(): "",playbackUrl=typeof req.body.playbackUrl==="string"?req.body.playbackUrl.trim(): "",status=req.body.status==="draft"||req.body.status==="published"?req.body.status:"published",releaseDate=typeof req.body.releaseDate==="string"?req.body.releaseDate:null;
+  const number=Number(req.body.episodeNumber),title=text(req.body,"title",100,1),description=text(req.body,"description",1200,0)??"",runtime=text(req.body,"runtime",30,0)??"",thumbnailUrl=typeof req.body.thumbnailUrl==="string"?req.body.thumbnailUrl.trim(): "",playbackUrl=typeof req.body.playbackUrl==="string"?req.body.playbackUrl.trim(): "",status="draft",releaseDate=typeof req.body.releaseDate==="string"?req.body.releaseDate:null;
   if(!title||!Number.isInteger(number)||number<1)return res.status(400).json({ok:false,error:"Episode title and a positive episode number are required.",code:"VALIDATION"});
   if(thumbnailUrl&&!validUrl(thumbnailUrl)||(playbackUrl&&!validUrl(playbackUrl,false)))return res.status(400).json({ok:false,error:"Enter valid HTTP(S) media URLs or app-relative artwork.",code:"VALIDATION"});
   try{const result=db.prepare(`INSERT INTO episodes(season_id,episode_number,title,description,runtime,thumbnail_url,playback_url,status,release_date)
@@ -489,12 +733,18 @@ app.post("/api/admin/seasons/:id/episodes",requireAdmin,(req,res)=>{
   catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"That episode number already exists.",code:"CONFLICT"});throw error;}
 });
 app.put("/api/admin/episodes/:id",requireAdmin,(req,res)=>{
-  const id=Number(req.params.id);if(!db.prepare("SELECT id FROM episodes WHERE id=?").get(id))return res.status(404).json({ok:false,error:"Episode not found.",code:"NOT_FOUND"});
+  const id=Number(req.params.id),existing=db.prepare("SELECT id,source_provider,playback_url,rights_verified,playback_verified FROM episodes WHERE id=?").get(id) as {id:number;source_provider:string;playback_url:string;rights_verified:number;playback_verified:number}|undefined;if(!existing)return res.status(404).json({ok:false,error:"Episode not found.",code:"NOT_FOUND"});
   const number=Number(req.body.episodeNumber),title=text(req.body,"title",100,1),description=text(req.body,"description",1200,0)??"",runtime=text(req.body,"runtime",30,0)??"",thumbnailUrl=typeof req.body.thumbnailUrl==="string"?req.body.thumbnailUrl.trim(): "",playbackUrl=typeof req.body.playbackUrl==="string"?req.body.playbackUrl.trim(): "",status=req.body.status==="draft"||req.body.status==="published"?req.body.status:"published",releaseDate=typeof req.body.releaseDate==="string"?req.body.releaseDate:null;
   if(!title||!Number.isInteger(number)||number<1)return res.status(400).json({ok:false,error:"Episode title and a positive episode number are required.",code:"VALIDATION"});
-  db.prepare(`UPDATE episodes SET episode_number=?,title=?,description=?,runtime=?,thumbnail_url=?,playback_url=?,status=?,release_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
-    .run(number,title,description,runtime,thumbnailUrl,playbackUrl,status,releaseDate,id);
-  res.json({ok:true});
+  if(thumbnailUrl&&!validUrl(thumbnailUrl)||(playbackUrl&&!validUrl(playbackUrl,false)))return res.status(400).json({ok:false,error:"Enter valid HTTP(S) media URLs or app-relative artwork.",code:"VALIDATION"});
+  if(existing.source_provider&&playbackUrl!==existing.playback_url)return res.status(400).json({ok:false,error:"Provider-managed playback cannot be changed in the episode form.",code:"SOURCE_MANAGED"});
+  if(status==="published"&&(!existing.source_provider||existing.rights_verified!==1||existing.playback_verified!==1))
+    return res.status(400).json({ok:false,error:"Import and verify licensed playback before publishing.",code:"UNVERIFIED_MEDIA"});
+  try{
+    db.prepare(`UPDATE episodes SET episode_number=?,title=?,description=?,runtime=?,thumbnail_url=?,playback_url=?,status=?,release_date=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      .run(number,title,description,runtime,thumbnailUrl,playbackUrl,status,releaseDate,id);
+    res.json({ok:true});
+  }catch(error){if(error instanceof Error&&error.message.includes("UNIQUE"))return res.status(409).json({ok:false,error:"That episode number already exists.",code:"CONFLICT"});throw error}
 });
 app.delete("/api/admin/episodes/:id",requireAdmin,(req,res)=>{
   const result=db.prepare("DELETE FROM episodes WHERE id=?").run(Number(req.params.id));if(!result.changes)return res.status(404).json({ok:false,error:"Episode not found.",code:"NOT_FOUND"});res.status(204).end();

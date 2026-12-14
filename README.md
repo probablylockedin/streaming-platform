@@ -1,32 +1,47 @@
 # Lumen
 
-A cinematic streaming-platform application for content you own or are licensed to distribute. It includes route-based discovery, members and profiles, watchlists, playback progress, seasons and episodes, and a relational admin Studio.
+A cinematic streaming-platform prototype for content you own or are licensed to distribute. Lumen includes a member catalog, profiles, watchlists, playback progress, movie and series pages, episodes, and an administrator Studio.
 
 ## Run locally
 
-1. Install Node.js 22 or newer.
-2. Install dependencies: `npm install`
-3. Copy `.env.example` to `.env` and set a unique `SESSION_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
-4. Start the frontend and API: `npm run dev`
-5. Open the Vite URL printed in the terminal (usually `http://localhost:5173`). Sign in with the admin credentials to open **Studio**.
+1. Install Node.js 22 or newer and run `npm install`.
+2. Copy `.env.example` to `.env`; configure a unique `SESSION_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
+3. Run `npm run dev` and open the Vite URL printed in the terminal (usually `http://localhost:5173`).
+4. Sign in with the configured administrator credentials to use Studio.
 
-SQLite data is created in `.data/lumen.sqlite` locally. Render configuration declares a persistent `/var/data` disk and requires `DATABASE_FILE=/var/data/lumen.sqlite`. Local development uses ephemeral storage unless `DATABASE_FILE` points to a durable volume.
+Local SQLite data defaults to `.data/lumen.sqlite`. Render configuration uses a persistent `/var/data` disk and must set `DATABASE_FILE=/var/data/lumen.sqlite`; confirm the disk mount and environment variable match in the Render service settings. Local storage is not durable unless `DATABASE_FILE` points to persistent storage.
 
-## What’s included
+## Free media discovery and publishing
 
-- Browse, search, and filter movie/series catalog titles.
-- Register, sign in/out, edit a profile, and save titles to My List.
-- Admin dashboard with catalog/member counts and create, edit, feature, and delete actions.
-- Playback for an administrator-provided video URL, shown in the browser’s native player.
-- Session cookies are HTTP-only and same-site; account passwords are hashed with bcrypt.
+Studio's **Discover content** searches Internet Archive and Wikimedia Commons public metadata APIs. Candidate files are screened for supported video formats and an allowlist of CC BY, CC BY-SA, CC0, or Public Domain Mark license URLs. This is a conservative filter, not a legal determination: administrators must inspect the original source, rights, license, attribution, and preview before importing. Imports remain drafts. Publishing requires explicit rights and playback verification; unverified and unpublished media is excluded from the public catalog.
 
-In Studio, add poster and backdrop image URLs and (optionally) a playback URL from a video host/CDN you control. The sample catalog is illustrative and has no playable media. For a production service, connect a licensed streaming provider (for example, Mux), object storage, signed playback URLs, payment/subscription handling, rate limiting, email verification, and operational monitoring before launch. This starter is not a content hosting or DRM system.
+YouTube content can be added by known video ID and channel information, then played only through YouTube's official embedded player. Lumen does not search YouTube (the official search API requires a separately configured API key), download, proxy, or extract its video. Internet Archive and Wikimedia media play directly from their hosts; playback depends on each host's availability, browser support, and CORS/range behavior. HLS playback is available only in browsers with native HLS support. Lumen does not re-host video or bypass provider restrictions.
 
-## Production build
+Imported metadata records provider, source item, license, attribution, and verification state. Include required attribution on public title and playback pages. A source may become unavailable or its rights may change; review imported items periodically and use Studio's refresh/re-verification tools. Search results are not automatically published, and the admin's verification is not legal advice.
+
+## Features
+
+- Search, genre filtering, catalog pagination, movie and series discovery, and metadata-based recommendations.
+- Registration, login/logout, profiles, My List, account settings, and playback progress.
+- Movie and series detail pages, season/episode listings, source attribution, and responsive playback pages.
+- Studio administration for members, catalog items, provider discovery/import, drafts, publishing, metadata refresh, and source re-verification.
+- Direct browser playback for imported files and official YouTube embeds. Player controls are limited to controls supported by the selected provider/browser.
+
+## Verification
+
+Run `npm test` for API, migration, and provider-normalization tests; `npm run typecheck` for TypeScript checks; and `npm run build` for the production frontend build.
+
+Provider search and playback require outbound network access to the relevant media hosts. Automated provider tests use deterministic mocked responses and do not establish that a specific live item is licensed, available, or playable. Verify each item's terms and playback in the deployment environment before publishing.
+
+## Production limitations
+
+This is a prototype, not a commercial streaming service or DRM/content-delivery system. It does not provide legal review, automated rights determination, content moderation, email verification, billing, subscriptions, transcoding, adaptive streaming in browsers without native HLS, or uptime guarantees. Keep the existing free-only constraint: do not add a paid provider, API, or service without explicit approval.
+
+Build and run:
 
 ```sh
 npm run build
 NODE_ENV=production npm start
 ```
 
-Set the environment values in `.env` or your hosting provider’s secret manager before production startup. Never use the example credentials or development session secret in a deployed service.
+Set production secrets through the hosting provider's secret manager. Never use example credentials or a development session secret in a deployed service.
