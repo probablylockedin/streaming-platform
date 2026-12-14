@@ -71,6 +71,24 @@ const personalAnime = [
     sourceUrl:"https://commons.wikimedia.org/wiki/File:Sanae_Yamamoto-_My_Big_Emergency_(1936).ogv",
     sourceId:"wikimedia-commons:my-big-emergency-1936",
     attribution:"Sanae Yamamoto; digitized by the National Film Archive of Japan and hosted by Wikimedia Commons."
+  },
+  {
+    slug:"the-quack-infantry-troop-1940", name:"The Quack Infantry Troop", year:1940, duration:"13m 19s",
+    description:"A Japanese sound-era animated short in which a quarrel between ducklings and frogs escalates into a comical war. Preserved by the National Film Archive of Japan.",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/6/60/Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv",
+    posterUrl:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv/500px-Mitsuyo_Seo-_The_Quack_Infantry_Troop_%281940%29.ogv.jpg",
+    sourceUrl:"https://commons.wikimedia.org/wiki/File:Mitsuyo_Seo-_The_Quack_Infantry_Troop_(1940).ogv",
+    sourceId:"wikimedia-commons:the-quack-infantry-troop-1940",
+    attribution:"Mitsuyo Seo; digitized by the National Film Archive of Japan and hosted by Wikimedia Commons."
+  },
+  {
+    slug:"arichan-the-ant-1941", name:"Arichan the Ant", year:1941, duration:"11m 24s",
+    description:"A Japanese sound-era animated short about an ant who finds a violin and returns it to its owner. Preserved by the National Film Archive of Japan.",
+    videoUrl:"https://upload.wikimedia.org/wikipedia/commons/c/c8/Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv",
+    posterUrl:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv/500px-Mitsuyo_Seo-_Arichan_the_Ant_%281941%29.ogv.jpg",
+    sourceUrl:"https://commons.wikimedia.org/wiki/File:Mitsuyo_Seo-_Arichan_the_Ant_(1941).ogv",
+    sourceId:"wikimedia-commons:arichan-the-ant-1941",
+    attribution:"Mitsuyo Seo; digitized by the National Film Archive of Japan and hosted by Wikimedia Commons."
   }
 ];
 for (const item of personalAnime) {
