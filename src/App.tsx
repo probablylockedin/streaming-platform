@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Music2, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
 
 type User={id:number;name:string;email:string;role:"member"|"admin";displayName:string;avatar:string;disabled:number};
@@ -36,6 +36,9 @@ function AppRoutes(){
       <Route path="/movies" element={<Catalog kind="movie" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/anime" element={<Catalog kind="anime" titles={titles} onToggle={toggleList}/>}/>
+      <Route path="/manga" element={<CollectionLanding kind="manga"/>}/>
+      <Route path="/music" element={<CollectionLanding kind="music"/>}/>
+      <Route path="/group-buy" element={user?<GroupBuyPage/>:<Navigate to="/login"/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
       <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
       <Route path="/login" element={<AuthPage mode="login" setUser={setUser} onToast={setToast}/>}/>
@@ -47,7 +50,7 @@ function AppRoutes(){
       <Route path="/studio/*" element={user?.role==="admin"?<Studio onToast={setToast} onUpdated={loadTitles}/>:<Navigate to="/"/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>
-    <Footer/>
+    <Footer user={user}/>
     {authOpen&&<AuthModal mode={authMode} setMode={setAuthMode} close={()=>setAuthOpen(false)} setUser={setUser} onToast={setToast}/>}
     {toast&&<div className="toast"><span className="toast-check"><Check size={14}/></span>{toast}</div>}
   </div>
@@ -64,16 +67,16 @@ function Header({user,onAuth,onSignOut,mobile,setMobile}:{user:User|null;onAuth:
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/movies" onClick={()=>setMobile(false)}>Movies</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/series" onClick={()=>setMobile(false)}>Series</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/anime" onClick={()=>setMobile(false)}>Anime</NavLink>
+      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/manga" onClick={()=>setMobile(false)}><BookOpen size={14}/>Manga</NavLink>
+      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/music" onClick={()=>setMobile(false)}><Music2 size={14}/>Music</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/list" onClick={()=>setMobile(false)}>My List</NavLink>
-      {user?.role==="admin"&&<NavLink className={({isActive})=>isActive?"nav-link selected admin-link":"nav-link admin-link"} to="/admin" onClick={()=>setMobile(false)}><Shield size={14}/>Admin</NavLink>}
-      {user?.role==="admin"&&<NavLink className={({isActive})=>isActive?"nav-link selected admin-link":"nav-link admin-link"} to="/studio" onClick={()=>setMobile(false)}><Film size={14}/>Studio</NavLink>}
       {user&&<NavLink className={({isActive})=>isActive?"nav-link selected mobile-account-link":"nav-link mobile-account-link"} to="/account" onClick={()=>setMobile(false)}><Settings size={14}/>Account settings</NavLink>}
     </nav>
     <div className="top-actions">
       <form className="search-box" onSubmit={submit}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Titles, genres..." aria-label="Search titles"/>{search&&<button type="button" className="icon-button clear-search" onClick={()=>setSearch("")} aria-label="Clear search"><X size={14}/></button>}</form>
       {user?<div className="profile-menu-wrap">
         <button className="profile-button" type="button" aria-label="Open account menu" aria-expanded={profileOpen} onClick={()=>setProfileOpen(v=>!v)}><span className="avatar">{user.avatar==="spark"?"L":user.displayName.charAt(0).toUpperCase()}</span><ChevronDown size={14}/></button>
-        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button></div>}
+        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button></div>}
       </div>:<button className="sign-in" onClick={onAuth}>Sign in</button>}
       <button className="mobile-toggle icon-button" type="button" onClick={()=>setMobile(!mobile)} aria-label={mobile?"Close navigation menu":"Open navigation menu"} aria-expanded={mobile} aria-controls="primary-navigation">{mobile?<X size={20}/>:<Menu size={20}/>}</button>
     </div>
@@ -488,10 +491,13 @@ function TitleForm({title,editing,busy,error,setTitle,close,submit}:{title:Title
   </section>
 }
 
+type GroupBuy={id:number;title:string;description:string;contentTarget:string;goalCents:number;currency:string;deadline:string|null;status:"open"|"closed";raisedCents:number;createdAt:string};
+function CollectionLanding({kind}:{kind:"manga"|"music"}){const manga=kind==="manga";return <main className="collection-landing"><div className="collection-hero"><span className="eyebrow">THE LUMEN COLLECTIONS</span><div className="collection-symbol">{manga?<BookOpen size={27}/>:<Music2 size={27}/>}</div><h1>{manga?"Manga":"Music"}</h1><p>{manga?"A dedicated home for manga volumes, series, and graphic storytelling.":"A dedicated home for albums, soundtracks, and music to enjoy alongside your library."}</p><span className="collection-status">COLLECTION SPACE</span></div><section className="collection-empty"><span className="eyebrow">COMING TO LUMEN</span><h2>{manga?"Your next chapter starts here.":"Your soundtrack starts here."}</h2><p>{manga?"The manga collection is being prepared. When titles are added, they will have their own dedicated pages and reading experience.":"The music collection is being prepared. Albums and tracks will appear here with a dedicated listening experience."}</p></section></main>}
+function GroupBuyPage(){const [campaigns,setCampaigns]=useState<GroupBuy[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");useEffect(()=>{api<{groupBuys:GroupBuy[]}>("/api/group-buys").then(data=>setCampaigns(data.groupBuys)).catch(reason=>setError(reason instanceof Error?reason.message:"Unable to load group buys")).finally(()=>setLoading(false))},[]);return <main className="group-buy-page"><header className="group-buy-hero"><span className="eyebrow">BACK THE NEXT ADDITION</span><h1>Grow the Lumen library, together.</h1><p>Group buys let the community pool funds toward licensed content and additional library access. Every campaign will show its goal, purpose, and progress.</p><div className="group-buy-principles"><span>Transparent goals</span><span>Clear content targets</span><span>Progress updates</span></div></header><section className="group-buy-list"><div className="group-buy-section-heading"><div><span className="eyebrow">COMMUNITY FUNDING</span><h2>Open group buys</h2></div><span className="group-buy-count">{campaigns.length} {campaigns.length===1?"campaign":"campaigns"}</span></div>{loading?<div className="group-buy-empty">Loading current campaigns…</div>:error?<div className="group-buy-empty" role="alert">{error}</div>:campaigns.length===0?<div className="group-buy-empty"><span className="collection-symbol"><CreditCard size={23}/></span><h3>No active group buys yet</h3><p>When a new content goal is announced, it will appear here with its funding target and details.</p></div>:<div className="group-buy-cards">{campaigns.map(item=><article className="group-buy-card" key={item.id}><div className="group-buy-card-top"><span className="group-buy-open">OPEN</span>{item.deadline&&<span>Closes {new Date(item.deadline+"T00:00:00").toLocaleDateString()}</span>}</div><h3>{item.title}</h3>{item.contentTarget&&<span className="group-buy-target">{item.contentTarget}</span>}<p>{item.description}</p><div className="group-buy-progress-label"><span>Funding progress</span><strong>{Math.min(100,Math.round(item.raisedCents/Math.max(item.goalCents,1)*100))}%</strong></div><div className="group-buy-progress"><span style={{width:`${Math.min(100,item.raisedCents/Math.max(item.goalCents,1)*100)}%`}}/></div><div className="group-buy-amounts"><strong>{new Intl.NumberFormat("en-US",{style:"currency",currency:item.currency}).format(item.raisedCents/100)} raised</strong><span>Goal {new Intl.NumberFormat("en-US",{style:"currency",currency:item.currency}).format(item.goalCents/100)}</span></div><button className="primary-button group-buy-contribute" type="button" disabled>Contributions opening soon</button></article>)}</div>}<p className="group-buy-disclaimer">Campaigns are displayed for transparency. Secure contribution checkout will be enabled once Lumen’s payment provider is connected; no payments are accepted on this page yet.</p></section></main>}
 function SkeletonHero(){return <div className="skeleton-hero"/>}
 function EmptyState({title,detail}:{title:string;detail:string}){return <div className="empty-state"><span className="empty-mark"><Bookmark size={21}/></span><h2>{title}</h2><p>{detail}</p></div>}
 function NotFound(){return <main className="not-found"><span className="eyebrow">404 · LUMEN</span><h1>This scene isn’t here.</h1><p>The title or page may have moved.</p><Link className="primary-button" to="/">Return home<ArrowRight size={16}/></Link></main>}
-function Footer(){return <footer className="footer">
+function Footer({user}:{user:User|null}){return <footer className="footer">
   <div className="footer-main">
     <div className="footer-identity">
       <Link className="footer-brand" to="/"><span className="brand-mark"><span/></span><span>lumen</span></Link>
@@ -500,11 +506,11 @@ function Footer(){return <footer className="footer">
     </div>
     <nav className="footer-column" aria-label="Explore Lumen">
       <h3>Explore</h3>
-      <Link to="/">Home</Link><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link>
+      <Link to="/">Home</Link><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link><Link to="/manga">Manga</Link><Link to="/music">Music</Link>
     </nav>
     <nav className="footer-column" aria-label="Your library">
       <h3>Your library</h3>
-      <Link to="/list">My List</Link><Link to="/account/overview">Account settings</Link>
+      <Link to="/list">My List</Link><Link to="/account/overview">Account settings</Link>{user?.role==="admin"&&<Link to="/admin">Admin</Link>}
     </nav>
     <div className="footer-note">
       <span className="footer-note-kicker">MADE FOR YOUR SCREEN</span>

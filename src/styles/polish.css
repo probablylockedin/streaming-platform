@@ -452,3 +452,48 @@ table{border-collapse:collapse}tbody tr:last-child td{border-bottom:0}.episode-r
   .catalog-anime .poster-info small { font-size:8px; }
   .catalog-anime .poster-resume { min-height:39px;margin-top:7px;padding:0 9px;font-size:10px;gap:6px; }
 }
+/* New Lumen destinations and community group-buy surfaces */
+.collection-landing,.group-buy-page{max-width:1240px;min-height:62vh;margin:0 auto;padding:132px 36px 78px;color:#f1f0ec}
+.collection-hero{position:relative;overflow:hidden;padding:54px clamp(24px,5vw,64px);border:1px solid rgba(220,198,161,.16);border-radius:14px;background:radial-gradient(ellipse at 82% 18%,rgba(198,168,120,.16),transparent 42%),linear-gradient(135deg,#191b22,#101116 72%);text-align:center}
+.collection-hero .eyebrow,.group-buy-hero .eyebrow{color:#d0b58d;font-size:9px;font-weight:800;letter-spacing:.18em}
+.collection-symbol{display:grid;place-items:center;width:58px;height:58px;margin:24px auto 18px;border:1px solid rgba(220,198,161,.28);border-radius:16px;background:rgba(198,168,120,.09);color:#e0c69e}
+.collection-hero h1,.group-buy-hero h1{margin:0;color:#f3eee5;font:800 clamp(42px,7vw,70px)/1 var(--font-display);letter-spacing:-.065em}
+.collection-hero>p,.group-buy-hero>p{max-width:610px;margin:18px auto 0;color:#aaa8a2;font-size:13px;line-height:1.8}
+.collection-status{display:inline-flex;margin-top:25px;padding:8px 12px;border:1px solid rgba(220,198,161,.2);border-radius:30px;color:#d2bc99;font-size:8px;font-weight:800;letter-spacing:.14em}
+.collection-empty{max-width:680px;margin:52px auto 0;text-align:center}
+.collection-empty .eyebrow{color:#c7a97c;font-size:9px;font-weight:800;letter-spacing:.16em}
+.collection-empty h2{margin:13px 0 8px;color:#eee9df;font:700 clamp(22px,3vw,30px) var(--font-display);letter-spacing:-.035em}
+.collection-empty p{margin:0;color:#8e9099;font-size:12px;line-height:1.8}
+.group-buy-page{max-width:1120px}
+.group-buy-hero{padding:48px clamp(24px,5vw,58px);border:1px solid rgba(220,198,161,.16);border-radius:14px;background:radial-gradient(ellipse at 78% 8%,rgba(198,168,120,.16),transparent 42%),linear-gradient(135deg,#191b22,#101116 75%)}
+.group-buy-hero h1{max-width:760px;margin-top:16px;font-size:clamp(36px,5.5vw,58px);line-height:1.06}
+.group-buy-hero>p{margin:16px 0 0}
+.group-buy-principles{display:flex;flex-wrap:wrap;gap:9px;margin-top:27px}
+.group-buy-principles span{padding:9px 12px;border:1px solid rgba(220,198,161,.17);border-radius:30px;color:#c8b18d;background:rgba(255,255,255,.025);font-size:9px}
+.group-buy-list{margin-top:38px}
+.group-buy-section-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}
+.group-buy-section-heading .eyebrow{color:#c7a97c;font-size:9px;font-weight:800;letter-spacing:.15em}
+.group-buy-section-heading h2{margin:7px 0 0;color:#f0ece4;font:700 25px var(--font-display);letter-spacing:-.04em}
+.group-buy-count{color:#898b94;font-size:10px}
+.group-buy-empty{padding:45px 20px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:#111319;text-align:center;color:#92949c;font-size:12px}
+.group-buy-empty .collection-symbol{margin-top:0}
+.group-buy-empty h3{margin:8px 0;color:#e9e5dc;font:700 18px var(--font-display)}
+.group-buy-empty p{max-width:430px;margin:0 auto;line-height:1.7}
+.group-buy-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.group-buy-card{min-width:0;padding:22px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:linear-gradient(145deg,#171a21,#111319)}
+.group-buy-card-top,.group-buy-amounts,.group-buy-progress-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.group-buy-card-top{color:#858791;font-size:9px}
+.group-buy-open{padding:6px 9px;border:1px solid rgba(142,183,117,.24);border-radius:30px;background:rgba(142,183,117,.08);color:#b6d3a3;font-size:8px;font-weight:800;letter-spacing:.1em}
+.group-buy-card h3{margin:17px 0 7px;color:#f0ece4;font:700 21px var(--font-display);letter-spacing:-.03em}
+.group-buy-target{display:inline-block;color:#d4b98f;font-size:10px;font-weight:650}
+.group-buy-card>p{min-height:42px;margin:12px 0 20px;color:#999ba3;font-size:11px;line-height:1.7}
+.group-buy-progress-label{margin-bottom:8px;color:#a3a4ab;font-size:9px}
+.group-buy-progress-label strong{color:#e4d0ae}
+.group-buy-progress{height:7px;overflow:hidden;border-radius:10px;background:#282b33}
+.group-buy-progress>span{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#a88c61,#e0c69e)}
+.group-buy-amounts{margin-top:11px;color:#878a93;font-size:9px}
+.group-buy-amounts strong{color:#e8e2d7;font-size:11px}
+.group-buy-contribute{width:100%;justify-content:center;margin-top:18px}
+.group-buy-contribute:disabled{opacity:.65;cursor:not-allowed}
+.group-buy-disclaimer{margin:17px 0 0;color:#727680;font-size:9px;line-height:1.7}
+@media(max-width:680px){.collection-landing,.group-buy-page{padding:106px 16px 54px}.collection-hero{padding:38px 20px}.group-buy-hero{padding:36px 22px}.group-buy-cards{grid-template-columns:1fr}.group-buy-section-heading{align-items:flex-start;flex-direction:column;gap:7px}}
