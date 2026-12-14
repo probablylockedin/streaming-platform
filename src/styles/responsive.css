@@ -339,3 +339,12 @@
   .main-nav.mobile-open .nav-link { height:40px; padding:0; }
   .main-nav.mobile-open .nav-link.selected:after { bottom:2px; }
 }
+/* Keep the mobile navigation panel and its controls clickable above page content. */
+@media (max-width:700px) {
+  .topbar { z-index:50; }
+  .main-nav.mobile-open { z-index:52; }
+  .top-actions { position:relative;z-index:54; }
+  .mobile-toggle { position:relative;z-index:55; }
+  .profile-dropdown { z-index:60; }
+  .mobile-account-link { display:flex;align-items:center;gap:8px; }
+}
