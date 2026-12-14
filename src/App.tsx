@@ -47,6 +47,7 @@ function AppRoutes(){
       <Route path="/studio/*" element={user?.role==="admin"?<Studio onToast={setToast} onUpdated={loadTitles}/>:<Navigate to="/"/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>
+    <Footer/>
     {authOpen&&<AuthModal mode={authMode} setMode={setAuthMode} close={()=>setAuthOpen(false)} setUser={setUser} onToast={setToast}/>}
     {toast&&<div className="toast"><span className="toast-check"><Check size={14}/></span>{toast}</div>}
   </div>
@@ -109,7 +110,7 @@ function Home({titles,user,onToggle}:{titles:Title[];user:User|null;onToggle:(t:
       <ContentRow title="Anime in Lumen" subtitle="Official series and verified episodes" titles={titles.filter(t=>t.kind==="series"&&t.genre.toLowerCase().includes("anime"))} onToggle={onToggle} more="/anime"/>
       <ContentRow title="Recently Added" subtitle="Newly verified titles in the Lumen library" titles={titles.slice(0,12)} onToggle={onToggle}/>
       {user&&<ContentRow title="My List" subtitle="Saved for whenever you're ready" titles={titles.filter(t=>t.inWatchlist)} onToggle={onToggle} more="/list"/>}
-    </main><Footer/>
+    </main>
   </>
 }function Hero({title,onToggle,onPrevious,onNext,index}:{title:Title;onToggle:(t:Title)=>Promise<boolean>;onPrevious:()=>void;onNext:()=>void;index:number}){
   const navigate=useNavigate();
@@ -124,7 +125,7 @@ function ContentRow({title,subtitle,titles,onToggle,more}:{title:string;subtitle
 }
 function PosterCard({title,onToggle}:{title:Title;onToggle:(t:Title)=>Promise<boolean>}){
   const playUrl=title.episodeId?`/play/${title.slug}?episode=${title.episodeId}`:title.kind==="movie"&&title.hasPlayback?`/play/${title.slug}?type=movie&id=${title.id}`:"";
-  return <article className="poster-card"><Link className="poster-art" to={`/title/${title.slug}`} style={{backgroundImage:`linear-gradient(0deg,rgba(5,7,10,.88),transparent 58%),url("${title.posterUrl}")`}} aria-label={`View ${title.name}`}><span className="poster-type">{title.kind==="movie"?<Film size={11}/>:<Tv size={11}/>} {title.kind}</span><span className="poster-info"><span>{title.name}</span><small>{title.year&&`${title.year} · `}{title.genre}</small></span><span className="poster-play"><Play size={17} fill="currentColor"/></span></Link>{playUrl&&<Link className="poster-resume" to={playUrl}><Play size={12} fill="currentColor"/>{title.episodeId?"Resume":"Play"}</Link>}<button className={`poster-save ${title.inWatchlist?"saved":""}`} onClick={()=>onToggle(title)} aria-label={title.inWatchlist?"Remove from My List":"Add to My List"}>{title.inWatchlist?<Check size={15}/>:<Plus size={15}/>}</button></article>
+  return <article className="poster-card"><Link className="poster-art" to={`/title/${title.slug}`} style={{backgroundImage:`linear-gradient(0deg,rgba(5,7,10,.88),transparent 58%),url("${title.posterUrl}")`}} aria-label={`View ${title.name}`}><span className="poster-type">{title.kind==="movie"?<Film size={11}/>:<Tv size={11}/>} {title.kind}</span><span className="poster-info"><span>{title.name}</span><small>{title.year&&`${title.year} · `}{title.genre}</small></span><span className="poster-play"><ArrowUpRight size={18}/></span></Link>{playUrl&&<Link className="poster-resume" to={playUrl}><Play size={13} fill="currentColor"/><span>{title.episodeId?"Resume episode":"Watch now"}</span><ArrowRight size={14}/></Link>}<button className={`poster-save ${title.inWatchlist?"saved":""}`} onClick={()=>onToggle(title)} aria-label={title.inWatchlist?"Remove from My List":"Add to My List"}>{title.inWatchlist?<Check size={15}/>:<Plus size={15}/>}</button></article>
 }
 function Catalog({kind,titles,onToggle}:{kind:"movie"|"series"|"anime"|"watchlist";titles:Title[];onToggle:(t:Title)=>Promise<boolean>}){
   const [query,setQuery]=useState(""),[genre,setGenre]=useState(kind==="anime"?"Anime":""),[sort,setSort]=useState("newest"),[loading,setLoading]=useState(kind==="watchlist"),[rows,setRows]=useState<Title[]>(kind==="watchlist"?[]:titles),[total,setTotal]=useState(kind==="watchlist"?0:titles.length),[page,setPage]=useState(1),[pages,setPages]=useState(1),[error,setError]=useState(""),[genres,setGenres]=useState<string[]>([]);
@@ -149,7 +150,7 @@ function Catalog({kind,titles,onToggle}:{kind:"movie"|"series"|"anime"|"watchlis
     return()=>{active=false;clearTimeout(timer)}
   },[kind,query,genre,sort,page]);
   const toggleCatalogTitle=async(title:Title)=>{if(!await onToggle(title))return false;if(kind==="watchlist")setRows(current=>current.filter(t=>t.id!==title.id));else setRows(current=>current.map(t=>t.id===title.id?{...t,inWatchlist:!t.inWatchlist}:t));return true};
-  return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">{kind==="watchlist"?"YOUR COLLECTION":"THE LUMEN LIBRARY"}</span><h1>{kind==="movie"?"Movies":kind==="series"?"Series":kind==="anime"?"Anime":"My List"}</h1><p>{kind==="watchlist"?"Saved for whenever you're ready":kind==="anime"?"Your personal anime collection, playing directly in Lumen":"Find something worth watching"}</p></div></div>
+  return <main className={`catalog-page catalog-${kind}`}><div className="catalog-heading"><div><span className="eyebrow">{kind==="watchlist"?"YOUR COLLECTION":"THE LUMEN LIBRARY"}</span><h1>{kind==="movie"?"Movies":kind==="series"?"Series":kind==="anime"?"Anime":"My List"}</h1><p>{kind==="watchlist"?"Saved for whenever you're ready":kind==="anime"?"Your personal anime collection, playing directly in Lumen":"Find something worth watching"}</p></div></div>
     {kind!=="watchlist"&&<div className="catalog-tools"><label className="catalog-search"><Search size={16}/><input value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="Search this library" aria-label="Search catalog"/></label><select value={genre} onChange={e=>{setGenre(e.target.value);setPage(1)}} aria-label="Filter by genre"><option value="">All genres</option>{genres.map(g=><option key={g}>{g}</option>)}</select><select value={sort} onChange={e=>{setSort(e.target.value);setPage(1)}} aria-label="Sort titles"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="alphabetical">Alphabetical</option><option value="year">Release year</option></select><span>{total} results</span></div>}
     {error?<p className="provider-error" role="alert">{error}</p>:loading&&page===1 ? (
       <div className="poster-grid">{[1,2,3,4,5,6].map(i=><div className="skeleton-card" key={i}/>)}</div>
@@ -490,4 +491,26 @@ function TitleForm({title,editing,busy,error,setTitle,close,submit}:{title:Title
 function SkeletonHero(){return <div className="skeleton-hero"/>}
 function EmptyState({title,detail}:{title:string;detail:string}){return <div className="empty-state"><span className="empty-mark"><Bookmark size={21}/></span><h2>{title}</h2><p>{detail}</p></div>}
 function NotFound(){return <main className="not-found"><span className="eyebrow">404 · LUMEN</span><h1>This scene isn’t here.</h1><p>The title or page may have moved.</p><Link className="primary-button" to="/">Return home<ArrowRight size={16}/></Link></main>}
-function Footer(){return <footer className="footer"><Link className="footer-brand" to="/"><span className="brand-mark"><span/></span><span>lumen</span></Link><span>Movies and series worth watching.</span><div>© 2026 Lumen</div></footer>}
+function Footer(){return <footer className="footer">
+  <div className="footer-main">
+    <div className="footer-identity">
+      <Link className="footer-brand" to="/"><span className="brand-mark"><span/></span><span>lumen</span></Link>
+      <p>Your own place for the stories you love.</p>
+      <span className="footer-private"><span/> Your personal library</span>
+    </div>
+    <nav className="footer-column" aria-label="Explore Lumen">
+      <h3>Explore</h3>
+      <Link to="/">Home</Link><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link>
+    </nav>
+    <nav className="footer-column" aria-label="Your library">
+      <h3>Your library</h3>
+      <Link to="/list">My List</Link><Link to="/account/overview">Account settings</Link>
+    </nav>
+    <div className="footer-note">
+      <span className="footer-note-kicker">MADE FOR YOUR SCREEN</span>
+      <p>A thoughtfully organized library, with playback right here in Lumen.</p>
+      <Link className="footer-back-top" to="/">Back to the beginning <ArrowUpRight size={14}/></Link>
+    </div>
+  </div>
+  <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching.</span><Link to="/">Back home</Link></div>
+</footer>}
