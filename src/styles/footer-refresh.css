@@ -1,0 +1,19 @@
+/* Clear, consistent footer structure and a single vector brand mark. */
+.brand-mark-image{display:block;width:30px;height:30px;flex:none;object-fit:contain}
+.footer-brand .brand-mark-image{width:34px;height:34px}
+.footer{width:100%;margin:76px 0 0;padding:0 clamp(22px,6.4vw,112px);border-top:1px solid rgba(235,226,211,.1);background:linear-gradient(180deg,#111216 0%,#0b0c10 100%);color:#aaa69e}
+.footer-main{display:grid;grid-template-columns:minmax(230px,1.6fr) repeat(3,minmax(120px,.7fr));gap:clamp(24px,4vw,64px);max-width:1440px;margin:0 auto;padding:48px 0 44px}
+.footer-identity{min-width:0}
+.footer-brand{display:inline-flex;align-items:center;gap:12px;color:#f1ede5;font:800 27px/1 var(--font-display);letter-spacing:-1.3px;text-decoration:none}
+.footer-identity>p{max-width:290px;margin:17px 0 18px;color:#aaa69e;font-size:12px;line-height:1.8}
+.footer-private{display:inline-flex;align-items:center;gap:8px;color:#c7b18d;font-size:10px;letter-spacing:.035em}
+.footer-private>span{width:7px;height:7px;border-radius:50%;background:#b7a078;box-shadow:0 0 12px rgba(198,168,120,.35)}
+.footer-column{display:flex;flex-direction:column;align-items:flex-start;gap:13px;min-width:0}
+.footer-column h3{margin:5px 0 7px;color:#eee9df;font:700 11px/1.2 var(--font-display);letter-spacing:.1em;text-transform:uppercase}
+.footer-column a{color:#a7a39b;font-size:12px;line-height:1.35;text-decoration:none;transition:color .18s ease}
+.footer-column a:hover{color:#e2cba7}
+.footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:18px;max-width:1440px;margin:0 auto;padding:17px 0 20px;border-top:1px solid rgba(235,226,211,.08);color:#77746e;font-size:10px}
+.footer-bottom a{color:#aaa49a;text-decoration:none}
+.footer-bottom a:hover{color:#e0c8a1}
+@media(max-width:900px){.footer-main{grid-template-columns:1.3fr .8fr .8fr;gap:30px}.footer-column[aria-label="Account and help"]{grid-column:2}}
+@media(max-width:600px){.footer{margin-top:54px;padding:0 5%}.footer-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px;padding:35px 0 30px}.footer-identity{grid-column:1/-1}.footer-identity>p{margin:12px 0 13px}.footer-bottom{display:grid;grid-template-columns:1fr auto;gap:9px 16px;padding:15px 0 18px}.footer-bottom>span:nth-child(2){grid-column:1/-1;grid-row:2}.footer-bottom>a{grid-column:2;grid-row:1}}
