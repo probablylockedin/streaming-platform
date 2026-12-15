@@ -818,3 +818,6 @@
 .messages-drawer-content>.messages-layout{margin-bottom:16px!important;flex-shrink:1!important}
 .messages-drawer-content{box-sizing:border-box!important;padding-bottom:0!important}
 .messages-drawer-content>.messages-layout{min-height:0!important}
+/* Server view: leave a small, intentional gap above the drawer footer. */
+.messages-drawer-content>.communications-context~.server-chat-view{flex:1 1 0%!important;min-height:0!important;margin-bottom:20px!important}
+@media(max-width:600px){.messages-drawer-content>.communications-context~.server-chat-view{margin-bottom:18px!important}}
