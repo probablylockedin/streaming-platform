@@ -309,3 +309,48 @@
 .call-modal-footer button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:650px){.messages-drawer{width:100vw;max-width:100vw;height:100dvh;margin:0;border:0;border-radius:0}.communications-header{height:auto;min-height:68px;padding:10px 12px;gap:7px;flex-wrap:wrap}.communications-brand{min-width:0}.communications-brand small{display:none}.communications-navigation{gap:4px}.communications-navigation .primary-tab{min-width:0;height:37px;padding:0 9px;font-size:10px;gap:5px}.communications-navigation .icon-tab{width:34px;height:36px}.navigation-divider{margin:0 1px}.communications-close{width:30px;height:30px}.communications-context{min-height:88px;padding:15px 17px}.communications-context h1{font-size:23px}.communications-context p{max-width:245px;font-size:9px}.messages-drawer-content .messages-layout{grid-template-columns:210px minmax(0,1fr)}.messages-drawer-content .messages-sidebar{padding:12px 9px}.messages-drawer-content .conversation-row small{max-width:110px}.messages-drawer-content .server-chat-view{grid-template-columns:145px minmax(0,1fr)}.messages-drawer-content .server-chat-main{padding:16px}.calls-workspace{padding:14px}.calls-overview{min-height:125px;padding:16px}.calls-overview-art{transform:scale(.8);transform-origin:right center;margin-left:-20px}.calls-overview-copy h2{font-size:18px}.calls-overview-copy p{font-size:9px}.calls-bottom-tip{align-items:flex-start;flex-wrap:wrap}.calls-bottom-tip>div{min-width:calc(100% - 55px)}}
 @media(max-width:430px){.communications-brand{display:none}.communications-navigation{margin-left:auto}.communications-navigation .primary-tab{padding:0 8px}.communications-navigation .primary-tab svg{width:14px}.messages-drawer-content .messages-layout{grid-template-columns:1fr;grid-template-rows:minmax(125px,34%) minmax(0,1fr)}.messages-drawer-content .messages-sidebar{border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}.messages-drawer-content .messages-sidebar .social-side-section{margin-top:10px}.messages-drawer-content .messages-sidebar .social-side-section:nth-of-type(n+2){display:none}.messages-drawer-content .conversation-panel{min-height:0}.messages-drawer-content .server-chat-view{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.messages-drawer-content .server-channel-list{display:none}.communications-context p{max-width:190px}.calls-overview-art{width:90px}.calls-overview-art span{width:38px;height:38px}.calls-overview-art span svg{width:18px}.call-modal-footer button{width:100%}}
+
+/* Communications vertical hierarchy refinement */
+.messages-drawer-content>.communications-header{height:auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:15px 22px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.messages-drawer-content .communications-utility-row{display:flex;align-items:center;gap:12px;min-height:42px}
+.messages-drawer-content .communications-brand{min-width:0;flex:1}
+.messages-drawer-content .communications-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
+.messages-drawer-content .communications-tools .icon-tab{width:38px;height:38px;border-radius:11px}
+.messages-drawer-content .communications-primary-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.messages-drawer-content .communications-primary-tabs .primary-tab{height:48px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid rgba(255,255,255,.075);border-bottom:0;border-radius:11px 11px 0 0;background:rgba(255,255,255,.025);color:#aaa195;font-size:12px;font-weight:700;cursor:pointer}
+.messages-drawer-content .communications-primary-tabs .primary-tab.active{position:relative;border-color:rgba(215,201,178,.24);background:linear-gradient(180deg,rgba(215,201,178,.15),rgba(215,201,178,.075));color:#f0e4d0}
+.messages-drawer-content .communications-primary-tabs .primary-tab.active:after{position:absolute;right:18%;bottom:-1px;left:18%;height:2px;border-radius:2px;background:#cdb795;content:""}
+.messages-drawer-content>.communications-context{min-height:112px;padding:21px 27px 19px}
+.messages-drawer-content>.communications-context h1{font-size:29px}
+.messages-drawer-content>.communications-context p{max-width:460px;font-size:11px}
+.messages-drawer-content .messages-layout{grid-template-columns:270px minmax(0,1fr)}
+.messages-drawer-content .messages-sidebar{padding:19px 16px}
+.messages-drawer-content .messages-sidebar>.social-search{margin-bottom:17px}
+.messages-drawer-content .social-side-section{margin-top:23px}
+.messages-drawer-content .messages-section-heading{display:flex;align-items:center;justify-content:space-between}
+.messages-drawer-content .messages-section-heading button{width:29px;height:29px;border:1px solid rgba(215,201,178,.2);border-radius:8px;background:rgba(215,201,178,.08);color:#e3d1b3;font-size:19px;cursor:pointer}
+.messages-drawer-content .conversation-panel{min-width:0}
+.new-message-modal{width:min(510px,100%);padding:28px}
+.new-message-modal>p{margin:7px 0 19px;color:#a69e92;font-size:11px;line-height:1.6}
+.new-message-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+.new-message-options button{min-height:82px;display:flex;align-items:flex-start;gap:11px;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.025);color:#b9a98d;text-align:left;cursor:pointer}
+.new-message-options button.selected{border-color:rgba(215,201,178,.4);background:rgba(215,201,178,.105);color:#e3d0ae}
+.new-message-options button>svg{flex:none;margin-top:2px}
+.new-message-options button>span{display:grid;gap:5px}
+.new-message-options button strong{color:#eee7dd;font-size:11px}
+.new-message-options button small{color:#999084;font-size:9px;line-height:1.4}
+.new-message-section-label{display:flex;justify-content:space-between;margin:14px 0 8px;color:#a99b83;font-size:8px;font-weight:750;letter-spacing:.15em}
+.new-message-section-label span{color:#d1c1a6;letter-spacing:0}
+.new-message-modal>input{width:100%;height:41px;margin:0 0 10px;padding:0 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:#201e1b;color:#f2ece2;font-size:11px}
+.new-message-friend-list{display:grid;gap:5px;max-height:260px;overflow:auto;margin:0 0 14px;padding:2px}
+.new-message-friend-list>button,.new-message-friend-list>label{min-height:52px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid transparent;border-radius:9px;background:rgba(255,255,255,.025);color:#eee8de;text-align:left;cursor:pointer}
+.new-message-friend-list>button:hover,.new-message-friend-list>label:hover,.new-message-friend-list>button.selected,.new-message-friend-list>label.selected{border-color:rgba(215,201,178,.2);background:rgba(215,201,178,.08)}
+.new-message-friend-list>button>span:nth-of-type(2),.new-message-friend-list>label>span:nth-of-type(2){display:grid;gap:3px;flex:1}
+.new-message-friend-list strong{font-size:10px;color:#eee7dd}
+.new-message-friend-list small{font-size:8px;color:#958d82}
+.new-message-friend-list i{display:grid;place-items:center;color:#ddc8a6}
+.new-message-friend-list>label>input{accent-color:#c8b18e}
+.new-message-friend-list>p{padding:12px;color:#a79d91;font-size:10px;line-height:1.6}
+.new-message-modal>.social-primary{width:100%;min-height:40px}
+@media(max-width:650px){.messages-drawer-content>.communications-header{padding:12px 14px 0}.messages-drawer-content .communications-utility-row{min-height:38px}.messages-drawer-content .communications-tools .icon-tab{width:35px;height:35px}.messages-drawer-content .communications-primary-tabs{margin-top:12px;gap:6px}.messages-drawer-content .communications-primary-tabs .primary-tab{height:44px}.messages-drawer-content>.communications-context{min-height:100px;padding:16px 18px}.messages-drawer-content>.communications-context h1{font-size:25px}.messages-drawer-content .messages-layout{grid-template-columns:220px minmax(0,1fr)}.new-message-modal{padding:23px}}
+@media(max-width:430px){.messages-drawer-content .communications-brand-mark{width:31px;height:31px}.messages-drawer-content .communications-brand strong{font-size:12px}.messages-drawer-content .communications-tools{gap:5px}.messages-drawer-content .communications-tools .icon-tab{width:32px;height:33px}.messages-drawer-content .communications-primary-tabs .primary-tab{font-size:11px}.messages-drawer-content .messages-layout{grid-template-columns:1fr;grid-template-rows:minmax(125px,34%) minmax(0,1fr)}.new-message-options{grid-template-columns:1fr}.new-message-options button{min-height:68px}}
