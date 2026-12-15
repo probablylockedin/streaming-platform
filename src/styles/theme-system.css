@@ -696,3 +696,12 @@ main.social-page.communications-page .conversation-panel .message-bubble.mine{
 main.social-page.communications-page .conversation-panel .message-compose button{
  background:#c3cbd6!important;color:#171a20!important
 }
+
+main.social-page.communications-page>.communications-context .communications-new{
+ background:linear-gradient(180deg,#d7dce3,#b8c1cd)!important;
+ border-color:rgba(225,230,238,.24)!important;color:#171a20!important;
+ box-shadow:0 4px 16px rgba(0,0,0,.16)!important
+}
+main.social-page.communications-page>.communications-context .communications-new:hover{
+ background:linear-gradient(180deg,#e5e9ef,#cbd2dc)!important;color:#11151a!important
+}
