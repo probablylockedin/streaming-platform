@@ -1026,7 +1026,7 @@ const streamMusicTrack=async(track:{storage_path:string;mime_type:string},req:Re
 };
 const feedFmToken=process.env.FEEDFM_TOKEN?.trim()||"";
 const feedFmSecret=process.env.FEEDFM_SECRET?.trim()||"";
-app.post("/api/music/radio/access-token",async(_req,res)=>{
+app.post("/api/music/radio/access-token",requireUser,async(_req,res)=>{
  if(!feedFmToken||!feedFmSecret)return res.status(503).json({ok:false,configured:false,error:"Feed.fm credentials have not been added to Lumen yet."});
  try{
   const credentials=Buffer.from(feedFmToken+":"+feedFmSecret).toString("base64");
