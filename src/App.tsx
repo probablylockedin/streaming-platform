@@ -38,7 +38,7 @@ function AppRoutes(){
       <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/anime" element={<Catalog kind="anime" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/manga" element={<Catalog kind="manga" titles={titles} onToggle={toggleList}/>}/>
-      <Route path="/music" element={<MusicPage/>}/>
+      <Route path="/music" element={<MusicPage user={user}/>}/>
       <Route path="/wrapped" element={<WrappedPage/>}/>
       <Route path="/group-buy" element={user?<GroupBuyPage/>:<Navigate to="/login"/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
