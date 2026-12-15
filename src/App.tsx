@@ -357,13 +357,8 @@ function AccountSecurity({onToast,onSignOut}:{onToast:(v:string)=>void;onSignOut
 }
 
 function AccountConnections(){
-  const [status,setStatus]=useState<{connected:boolean;botOnline:boolean}|null>(null);
-  useEffect(()=>{let live=true;api<{connected:boolean;botOnline:boolean}>("/api/discord/messages").then(data=>{if(live)setStatus(data)}).catch(()=>{if(live)setStatus({connected:false,botOnline:false})});return()=>{live=false}},[]);
-  return <div className="account-panel-stack"><div className="account-panel-heading"><span className="eyebrow">CONNECTED SERVICES</span><h2>Linked accounts</h2><p>Services connected to Lumen by the site owner.</p></div>
-    <section className="settings-card discord-account-card"><div className="settings-card-heading"><span className="discord-account-mark">D</span><div><h2>Discord</h2><p>Lumen community server integration</p></div>{status?.connected&&<span className="plan-status">CONNECTED</span>}</div>
-      {!status?<p className="form-hint">Checking the Lumen Discord server connection...</p>:<><div className="discord-permission-note"><strong>{status.connected?"Discord server connected":"Discord server not connected"}</strong><p>{status.connected?"Lumen can reach its configured Discord community channel.":"The Lumen site owner needs to configure the Discord bot and community channel before this integration is available."}</p></div><div className="discord-integration-status"><span className={status.botOnline?"status-dot online":"status-dot pending"}/>{status.botOnline?"Lumen bot is online":"Lumen bot is offline"}</div></>}
-    </section>
-    <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><Shield size={17}/></span><div><h2>Personal accounts stay separate</h2><p>No member Discord account is linked.</p></div></div><p className="form-hint">This connection uses the Lumen-managed bot to access the Lumen community server. Members do not need to authorize, link, or share their personal Discord accounts.</p></section>
+  return <div className="account-panel-stack"><div className="account-panel-heading"><span className="eyebrow">CONNECTED SERVICES</span><h2>Linked accounts</h2><p>Connect your favorite services to your Lumen experience.</p></div>
+    <section className="settings-card" aria-label="Linked accounts coming soon"><div className="settings-card-heading"><span className="settings-icon"><ArrowUpRight size={17}/></span><div><h2>Linked accounts</h2><p>External service connections are on the way.</p></div><span className="plan-status">COMING SOON</span></div><p className="form-hint">This section will let you manage supported services when account linking is available. Your Lumen account works normally in the meantime.</p></section>
   </div>
 }
 
