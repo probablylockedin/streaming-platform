@@ -317,7 +317,16 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
   useEffect(()=>{let active=true;setLoading(true);api<{profile:PublicProfile;level:number;xp:number;nextLevelXp:number;badges:ProfileBadge[]}>("/api/profiles/"+id).then(d=>{if(active){setProfile(d.profile);setLevel({level:d.level,xp:d.xp,nextLevelXp:d.nextLevelXp});setBadges(d.badges||[])}}).catch(e=>{if(active)onToast(e instanceof Error?e.message:"Unable to load profile")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[id]);
   if(loading)return <main className="public-profile-page"><div className="public-profile-loading">Loading profile…</div></main>;
   if(!profile)return <main className="public-profile-page"><div className="public-profile-loading">Profile not found.</div></main>;
-  const ownProfile=profile.id===currentUser.id;
+  const shareProfile=async()=>{
+    const url=window.location.href;
+    try{
+      if(navigator.share){await navigator.share({title:profile.displayName+" | Lumen",text:"View "+profile.displayName+"'s Lumen profile",url});return}
+      await navigator.clipboard.writeText(url);onToast("Profile link copied to clipboard.");
+    }catch(error){
+      if(error instanceof Error&&error.name==="AbortError")return;
+      try{await navigator.clipboard.writeText(url);onToast("Profile link copied to clipboard.")}catch{onToast("Unable to share this profile from this browser.")}
+    }
+  };  const ownProfile=profile.id===currentUser.id;
   const progress=Math.max(0,Math.min(100,level.xp/Math.max(1,level.nextLevelXp)*100));
   const joined=profile.joinedAt?new Date(profile.joinedAt).toLocaleDateString(undefined,{month:"long",year:"numeric"}):"";
   const avatarLetter=profile.avatar==="spark"?"L":profile.avatar==="moon"?"M":profile.avatar==="wave"?"W":profile.avatar==="sun"?"S":profile.displayName.charAt(0).toUpperCase();
@@ -336,7 +345,7 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
           <h1>{profile.displayName}</h1>
           <div className="public-profile-status"><i/>{profile.status||"Available"}</div>
         </div>
-        {ownProfile&&<Link className="public-profile-edit" to="/account/profile"><UserRound size={15}/>Edit profile</Link>}
+        {ownProfile&&<div className="public-profile-actions"><button className="public-profile-share" type="button" onClick={shareProfile} aria-label="Share profile" title="Share profile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg></button><Link className="public-profile-edit" to="/account/profile"><UserRound size={15}/>Edit profile</Link></div>}
       </div>
       <div className="public-profile-meta">{joined&&<span>Member since {joined}</span>}<span>Level {level.level}</span></div>
     </section>

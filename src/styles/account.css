@@ -210,3 +210,9 @@
 .public-profile-next-badge>span{flex:none;color:#b99e73;font-size:9px;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.public-profile-content-badges{grid-template-columns:minmax(0,1fr)}.public-profile-badges{grid-column:1;grid-row:auto}.public-profile-badge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.public-profile-badge-grid{grid-template-columns:minmax(0,1fr)}.public-profile-next-badges{grid-template-columns:minmax(0,1fr)}.public-profile-next-label{grid-column:1}}
+/* Public profile sharing action */
+.public-profile-actions{display:flex;align-items:center;gap:9px;flex:none}
+.public-profile-share{width:38px;height:38px;display:inline-grid;place-items:center;flex:none;padding:0;border:1px solid rgba(198,168,120,.34);border-radius:6px;background:rgba(198,168,120,.07);color:#d8c5a5;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.public-profile-share:hover{background:rgba(198,168,120,.15);border-color:rgba(198,168,120,.6);color:#f0dfc1}
+.public-profile-share:focus-visible{outline:2px solid #c6a878;outline-offset:3px}
+@media(max-width:480px){.public-profile-actions{grid-column:1/-1;justify-self:start;margin-top:1px}.public-profile-actions .public-profile-edit{margin-top:0}}
