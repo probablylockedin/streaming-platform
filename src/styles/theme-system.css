@@ -922,3 +922,22 @@ main.social-page.communications-page>.communications-context .communications-new
   background:rgba(255,255,255,.07)!important;
   box-shadow:none!important;
 }
+
+
+/* Profile dropdown: keep link labels white while icons follow the active theme. */
+:root[data-theme] .profile-dropdown-link,
+:root[data-theme] .profile-dropdown>button,
+:root[data-theme] .profile-dropdown-actions button{
+  color:#fff!important;
+}
+:root[data-theme] .profile-dropdown-link:hover,
+:root[data-theme] .profile-dropdown>button:hover,
+:root[data-theme] .profile-dropdown-actions button:hover{
+  color:#fff!important;
+}
+:root[data-theme] .profile-dropdown-link svg,
+:root[data-theme] .profile-dropdown>button svg,
+:root[data-theme] .profile-dropdown-actions button svg{
+  color:var(--accent)!important;
+  stroke:var(--accent)!important;
+}
