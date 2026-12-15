@@ -654,3 +654,45 @@ select option,.watch-option-card select option{background:#1b1e24;color:var(--te
 .admin-studio-link:hover,.admin-access-button:hover{background:rgba(190,200,214,.12)!important;border-color:rgba(190,200,214,.25)!important;color:#eef1f5!important}
 .studio-live span,.published span{background:#a9cbb5!important;box-shadow:0 0 8px rgba(169,203,181,.25)!important}
 .empty-mark,.kicker-line{background:rgba(190,200,214,.1)!important;color:#c3cbd6!important}
+
+/* Final overrides for legacy high-specificity !important rules on the full page only. */
+main.social-page.communications-page:before{
+ background:radial-gradient(ellipse at 50% 0%,rgba(175,188,207,.055),transparent 58%)!important
+}
+main.social-page.communications-page>.communications-header>.communications-primary-tabs .primary-tab.active{
+ background:linear-gradient(180deg,#303641,#242a33)!important;
+ border-color:rgba(190,200,214,.22)!important;color:#f1f3f6!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.04)!important
+}
+main.social-page.communications-page>.communications-context .eyebrow,
+main.social-page.communications-page>.communications-header .communications-brand small,
+main.social-page.communications-page .server-live-heading .eyebrow{
+ color:#aab3c0!important
+}
+main.social-page.communications-page .messages-sidebar .messages-section-heading h3{
+ color:#aab3c0!important
+}
+main.social-page.communications-page .messages-sidebar .messages-section-heading button{
+ border-color:rgba(190,200,214,.2)!important;background:#2b313b!important;color:#e1e5eb!important
+}
+main.social-page.communications-page .messages-sidebar .conversation-row.active{
+ border-color:rgba(190,200,214,.2)!important;background:rgba(190,200,214,.09)!important
+}
+main.social-page.communications-page .messages-sidebar .conversation-row .social-avatar{
+ background:#303641!important;color:#d8dfe8!important
+}
+main.social-page.communications-page .conversation-panel>.conversation-empty svg{
+ border-color:rgba(190,200,214,.18)!important;background:rgba(190,200,214,.08)!important;color:#cbd3de!important
+}
+main.social-page.communications-page .conversation-panel>.conversation-empty h2{color:#eef1f5!important}
+main.social-page.communications-page .conversation-panel>.conversation-empty p{color:#a5aebb!important}
+main.social-page.communications-page .conversation-panel>.conversation-header,
+main.social-page.communications-page .conversation-panel .message-compose{
+ background:#1b1f26!important;border-color:rgba(225,230,238,.1)!important
+}
+main.social-page.communications-page .conversation-panel .message-bubble.mine{
+ background:#39414d!important;border-color:rgba(190,200,214,.2)!important;color:#f3f5f7!important
+}
+main.social-page.communications-page .conversation-panel .message-compose button{
+ background:#c3cbd6!important;color:#171a20!important
+}
