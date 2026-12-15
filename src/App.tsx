@@ -8,6 +8,7 @@ import { MessagesPage, WatchTogetherPage, WatchPartyRoom } from "./SocialPages";
 
 type User={id:number;name:string;email:string;role:"member"|"admin";displayName:string;avatar:string;disabled:number};
 type PublicProfile={id:number;displayName:string;avatar:string;bio:string;status:string;joinedAt:string};
+type ProfileBadge={id:string;name:string;description:string;category:string;earned:boolean;progress:number;target:number};
 type Title={id:number;slug:string;name:string;kind:"movie"|"series";year:number;genre:string;rating:string;duration:string;description:string;posterUrl:string;backdropUrl:string;trailerUrl:string;videoUrl:string;hasPlayback?:boolean;featured:boolean;status:"draft"|"published";inWatchlist?:boolean;createdAt?:string;episodeId?:number;progressSeconds?:number;durationSeconds?:number;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;castCrew?:string;rightsVerified?:number;playbackVerified?:number};
 type Season={id:number;seasonNumber:number;title:string;description:string;artworkUrl:string;releaseYear:number|null};
 type Episode={id:number;episodeNumber:number;title:string;description:string;runtime:string;thumbnailUrl:string;playbackUrl?:string;hasPlayback:boolean;status:"draft"|"published";releaseDate:string|null;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;rightsVerified?:number;playbackVerified?:number};
@@ -311,8 +312,9 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
   const {id}=useParams();
   const [profile,setProfile]=useState<PublicProfile|null>(null);
   const [level,setLevel]=useState({level:1,xp:0,nextLevelXp:1000});
+  const [badges,setBadges]=useState<ProfileBadge[]>([]);
   const [loading,setLoading]=useState(true);
-  useEffect(()=>{let active=true;setLoading(true);api<{profile:PublicProfile;level:number;xp:number;nextLevelXp:number}>("/api/profiles/"+id).then(d=>{if(active){setProfile(d.profile);setLevel({level:d.level,xp:d.xp,nextLevelXp:d.nextLevelXp})}}).catch(e=>{if(active)onToast(e instanceof Error?e.message:"Unable to load profile")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[id]);
+  useEffect(()=>{let active=true;setLoading(true);api<{profile:PublicProfile;level:number;xp:number;nextLevelXp:number;badges:ProfileBadge[]}>("/api/profiles/"+id).then(d=>{if(active){setProfile(d.profile);setLevel({level:d.level,xp:d.xp,nextLevelXp:d.nextLevelXp});setBadges(d.badges||[])}}).catch(e=>{if(active)onToast(e instanceof Error?e.message:"Unable to load profile")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[id]);
   if(loading)return <main className="public-profile-page"><div className="public-profile-loading">Loading profile…</div></main>;
   if(!profile)return <main className="public-profile-page"><div className="public-profile-loading">Profile not found.</div></main>;
   const ownProfile=profile.id===currentUser.id;
@@ -338,12 +340,16 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
       </div>
       <div className="public-profile-meta">{joined&&<span>Member since {joined}</span>}<span>Level {level.level}</span></div>
     </section>
-    <div className="public-profile-content">
+    <div className="public-profile-content public-profile-content-badges">
       <section className="public-profile-section public-profile-about">
         <div className="public-profile-section-head"><div><span>PROFILE</span><h2>About</h2></div></div>
         <p>{profile.bio?.trim()||"This member hasn't added a bio yet."}</p>
       </section>
-      <section className="public-profile-section public-profile-progress">
+      <section className="public-profile-section public-profile-badges">
+        <div className="public-profile-section-head"><div><span>COLLECTED ALONG THE WAY</span><h2>Badges</h2></div><span className="public-profile-badge-count">{badges.filter(b=>b.earned).length} EARNED</span></div>
+        {badges.some(b=>b.earned)?<div className="public-profile-badge-grid">{badges.filter(b=>b.earned).map(b=><div className="public-profile-badge" key={b.id}><div className="public-profile-badge-icon">{b.id==="lumen-admin"?<Shield size={19}/>:<Crown size={19}/>}</div><div className="public-profile-badge-copy"><strong>{b.name}</strong><span>{b.description}</span></div></div>)}</div>:<p className="public-profile-badges-empty">No badges earned yet. Every journey starts somewhere.</p>}
+        {badges.some(b=>!b.earned)&&<div className="public-profile-next-badges"><span className="public-profile-next-label">NEXT MILESTONES</span>{badges.filter(b=>!b.earned).slice(0,4).map(b=><div className="public-profile-next-badge" key={b.id}><div><strong>{b.name}</strong><span>{b.description}</span></div><span>{b.progress}/{b.target}</span></div>)}</div>}
+      </section>      <section className="public-profile-section public-profile-progress">
         <div className="public-profile-section-head"><div><span>YOUR JOURNEY</span><h2>Level progress</h2></div><span className="public-profile-level-pill">LEVEL {level.level}</span></div>
         <div className="public-profile-level-summary"><strong>{level.xp.toLocaleString()} <small>XP</small></strong><span>{level.nextLevelXp.toLocaleString()} XP to next level</span></div>
         <div className="public-profile-level-track"><span style={{width:progress+"%"}}/></div>

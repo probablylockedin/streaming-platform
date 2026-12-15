@@ -190,3 +190,23 @@
 .public-profile-loading{min-height:280px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:#121316;color:#aaa;font-size:12px}
 @media(max-width:760px){.public-profile-page{width:calc(100% - 32px);padding:104px 0 70px}.public-profile-banner{height:190px}.public-profile-banner-copy{padding:0 24px 26px}.public-profile-identity{gap:17px;padding:22px 24px 18px}.public-profile-avatar{width:82px;height:82px}.public-profile-avatar span{font-size:29px}.public-profile-meta{margin:0 24px}.public-profile-content{grid-template-columns:minmax(0,1fr)}.public-profile-section{padding:22px}.public-profile-banner-wordmark{right:22px;font-size:35px}}
 @media(max-width:480px){.public-profile-page{width:calc(100% - 24px);padding:92px 0 56px}.public-profile-topline{font-size:8px;margin-bottom:13px}.public-profile-banner{height:165px}.public-profile-banner-copy{padding:0 18px 22px}.public-profile-banner-copy>strong{max-width:230px;font-size:18px}.public-profile-banner-wordmark{right:14px;bottom:16px;font-size:23px;letter-spacing:.1em}.public-profile-identity{display:grid;grid-template-columns:68px minmax(0,1fr);gap:13px;padding:19px 17px 15px}.public-profile-avatar{width:68px;height:68px;border-width:3px}.public-profile-avatar span{font-size:24px}.public-profile-avatar i{width:13px;height:13px;right:-1px;bottom:1px;border-width:2px}.public-profile-identity-copy h1{font-size:23px;margin:4px 0 5px}.public-profile-member-tag{font-size:7px}.public-profile-status{font-size:10px}.public-profile-edit{grid-column:1/-1;justify-self:start;min-height:35px;margin-top:1px}.public-profile-meta{margin:0 17px;padding:13px 0 16px;gap:15px;font-size:9px}.public-profile-content{gap:12px;margin-top:12px}.public-profile-section{padding:19px 17px}.public-profile-section-head{margin-bottom:17px}.public-profile-level-summary>strong{font-size:28px}.public-profile-level-summary>span{font-size:8px}}
+/* Member achievement badges */
+.public-profile-content-badges{grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr)}
+.public-profile-badges{grid-column:1/-1;grid-row:2}
+.public-profile-badge-count{padding:6px 9px;border:1px solid rgba(198,168,120,.25);border-radius:4px;color:#d1b88f;font-size:8px;font-weight:750;letter-spacing:.8px;white-space:nowrap}
+.public-profile-badge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.public-profile-badge{display:flex;align-items:center;gap:12px;min-width:0;padding:13px;border:1px solid rgba(198,168,120,.18);border-radius:7px;background:linear-gradient(135deg,rgba(198,168,120,.075),rgba(255,255,255,.015))}
+.public-profile-badge-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border:1px solid rgba(198,168,120,.3);border-radius:50%;background:rgba(198,168,120,.1);color:#d8bd91}
+.public-profile-badge-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.public-profile-badge-copy strong{color:#e9e2d6;font-size:11px;font-weight:700}
+.public-profile-badge-copy span{color:#918d84;font-size:9px;line-height:1.45}
+.public-profile-badges-empty{margin:0;color:#a5a097;font-size:11px;line-height:1.7}
+.public-profile-next-badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 18px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.07)}
+.public-profile-next-label{grid-column:1/-1;color:#8d887e;font-size:8px;font-weight:750;letter-spacing:1.4px}
+.public-profile-next-badge{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.public-profile-next-badge>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.public-profile-next-badge strong{color:#bcb6aa;font-size:10px;font-weight:650}
+.public-profile-next-badge>div>span{color:#77746d;font-size:9px;line-height:1.4}
+.public-profile-next-badge>span{flex:none;color:#b99e73;font-size:9px;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.public-profile-content-badges{grid-template-columns:minmax(0,1fr)}.public-profile-badges{grid-column:1;grid-row:auto}.public-profile-badge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.public-profile-badge-grid{grid-template-columns:minmax(0,1fr)}.public-profile-next-badges{grid-template-columns:minmax(0,1fr)}.public-profile-next-label{grid-column:1}}
