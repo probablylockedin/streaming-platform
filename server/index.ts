@@ -558,9 +558,20 @@ app.get("/api/discord/dms/:channelId/messages",requireUser,async(req:AuthRequest
 });
 
 app.get("/api/profiles/:id",requireUser,(req:AuthRequest,res)=>{
-  const profile=db.prepare('SELECT u.id,p.display_name AS "displayName",p.avatar,p.bio,p.status,u.created_at AS "joinedAt" FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=? AND u.disabled=0').get(Number(req.params.id)) as {id:number;displayName:string;avatar:string;bio:string;status:string;joinedAt:string}|undefined;
+  const profile=db.prepare('SELECT u.id,p.display_name AS "displayName",p.avatar,p.bio,p.status,u.created_at AS "joinedAt",u.role FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=? AND u.disabled=0').get(Number(req.params.id)) as {id:number;displayName:string;avatar:string;bio:string;status:string;joinedAt:string;role:string}|undefined;
   if(!profile)return res.status(404).json({ok:false,error:"Profile not found."});
-  res.json({ok:true,profile,level:1,xp:0,nextLevelXp:1000});
+  const activity=db.prepare("SELECT COUNT(*) AS completed_items,COUNT(DISTINCT CASE WHEN t.kind='movie' THEN pp.title_id END) AS movies_completed,COUNT(DISTINCT CASE WHEN t.kind='series' THEN pp.title_id END) AS series_watched FROM playback_progress pp JOIN titles t ON t.id=pp.title_id WHERE pp.user_id=? AND pp.completed=1 AND t.status='published'").get(profile.id) as {completed_items:number;movies_completed:number;series_watched:number};
+  const completedItems=Number(activity.completed_items)||0,moviesCompleted=Number(activity.movies_completed)||0,seriesWatched=Number(activity.series_watched)||0;
+  const badges=[
+    ...(profile.role==="admin"?[{id:"lumen-admin",name:"Lumen Admin",description:"Official Lumen administrator",category:"Community",earned:true,progress:1,target:1}]:[]),
+    {id:"first-watch",name:"First Watch",description:"Complete your first movie or episode",category:"Watching",earned:completedItems>=1,progress:Math.min(completedItems,1),target:1},
+    {id:"screen-regular",name:"Screen Regular",description:"Complete 10 movies or episodes",category:"Watching",earned:completedItems>=10,progress:Math.min(completedItems,10),target:10},
+    {id:"movie-buff",name:"Movie Buff",description:"Complete 10 movies",category:"Movies",earned:moviesCompleted>=10,progress:Math.min(moviesCompleted,10),target:10},
+    {id:"film-enthusiast",name:"Film Enthusiast",description:"Complete 25 movies",category:"Movies",earned:moviesCompleted>=25,progress:Math.min(moviesCompleted,25),target:25},
+    {id:"series-explorer",name:"Series Explorer",description:"Watch an episode from 5 different series",category:"Series",earned:seriesWatched>=5,progress:Math.min(seriesWatched,5),target:5},
+    {id:"series-devotee",name:"Series Devotee",description:"Watch an episode from 20 different series",category:"Series",earned:seriesWatched>=20,progress:Math.min(seriesWatched,20),target:20}
+  ];
+  res.json({ok:true,profile:{id:profile.id,displayName:profile.displayName,avatar:profile.avatar,bio:profile.bio,status:profile.status,joinedAt:profile.joinedAt},level:1,xp:0,nextLevelXp:1000,badges});
 });app.patch("/api/account/profile",requireUser,(req:AuthRequest,res)=>{
   const displayName=text(req.body,"displayName",40,2),avatar=text(req.body,"avatar",30,1),bio=text(req.body,"bio",240,0)??"",status=text(req.body,"status",40,1)??"Available";
   if(!displayName) return res.status(400).json({ok:false,error:"Display name must be between 2 and 40 characters.",code:"VALIDATION"});
