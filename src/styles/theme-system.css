@@ -908,3 +908,17 @@ main.social-page.communications-page>.communications-context .communications-new
   color:var(--accent-ink)!important;
   border-color:rgba(225,230,238,.2)!important;
 }
+
+
+/* Notification bell stays a simple icon with no enclosing border. */
+:root[data-theme] .notification-button{
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+:root[data-theme] .notification-button:hover,
+:root[data-theme] .notification-button[aria-expanded="true"]{
+  border:0!important;
+  background:rgba(255,255,255,.07)!important;
+  box-shadow:none!important;
+}
