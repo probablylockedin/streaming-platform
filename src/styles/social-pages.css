@@ -814,3 +814,7 @@
  .messages-drawer-content .conversation-panel{min-height:0!important}
  .messages-drawer-content .calls-workspace{padding-top:10px!important}
 }
+/* Keep a visible gutter between the conversations card and drawer footer. */
+.messages-drawer-content>.messages-layout{margin-bottom:16px!important;flex-shrink:1!important}
+.messages-drawer-content{box-sizing:border-box!important;padding-bottom:0!important}
+.messages-drawer-content>.messages-layout{min-height:0!important}
