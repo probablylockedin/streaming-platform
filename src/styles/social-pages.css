@@ -1159,3 +1159,82 @@
 .communications-page .discord-chat-connect{min-height:350px;padding:27px 18px;border-radius:16px}
 .communications-page .group-create-modal{padding:28px 20px 20px}
 }
+/* Focused corrections after inspecting the authenticated full-page view.
+   These selectors are intentionally limited to the full page; the drawer is untouched. */
+.communications-page{
+  max-width:1440px;
+  padding:54px 42px 76px;
+}
+.communications-page > .communications-header{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:18px;
+  padding:0 0 20px;
+  margin:0;
+}
+.communications-page .communications-utility-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  min-height:52px;
+}
+.communications-page .communications-brand{grid-area:auto}
+.communications-page .communications-tools{grid-area:auto}
+.communications-page .communications-primary-tabs{
+  align-self:flex-start;
+  margin:0;
+}
+.communications-page > .communications-context{
+  position:relative;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:24px;
+  margin:0;
+  padding:30px 2px 24px;
+  min-height:0;
+  border:0;
+}
+.communications-page > .communications-context > div{min-width:0}
+.communications-page > .communications-context .eyebrow{margin-bottom:10px}
+.communications-page > .communications-context h1{font-size:clamp(34px,3.4vw,46px)}
+.communications-page .messages-layout{
+  min-height:590px;
+  grid-template-columns:minmax(285px,320px) minmax(0,1fr);
+  border-radius:18px;
+  background:#121a20;
+  box-shadow:0 18px 50px rgba(0,0,0,.24);
+}
+.communications-page .messages-sidebar{
+  padding:20px 17px;
+  background:#151e24;
+}
+.communications-page .conversation-panel{
+  min-height:590px;
+  background:#11191f;
+}
+.communications-page .conversation-empty{
+  width:min(100%,480px);
+  min-height:590px;
+  gap:8px;
+}
+.communications-page .conversation-empty svg{
+  width:54px;height:54px;padding:14px;
+}
+.communications-page .conversation-empty h2{margin:14px 0 0}
+.communications-page .conversation-empty p{margin:0}
+.communications-page .social-alert{
+  position:relative;
+  margin:0 0 14px;
+}
+@media(max-width:900px){
+  .communications-page{padding:46px 22px 60px}
+}
+@media(max-width:640px){
+  .communications-page{padding:34px 14px 48px}
+  .communications-page>.communications-header{gap:14px}
+  .communications-page>.communications-context{padding:22px 1px 18px}
+}
+
