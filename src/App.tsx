@@ -55,7 +55,7 @@ function AppRoutes(){
       <Route path="*" element={<NotFound/>}/>
     </Routes>
     <Footer user={user}/>
-    {messagesOpen&&user&&<div className="messages-drawer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setMessagesOpen(false)}}><aside className="messages-drawer" role="dialog" aria-modal="true" aria-label="Messages"><MessagesPage userId={user.id} drawer onClose={()=>setMessagesOpen(false)}/><Link className="messages-full-page-link" to="/messages" onClick={()=>setMessagesOpen(false)}>Open full Messages page <ArrowUpRight size={14}/></Link></aside></div>}
+    {messagesOpen&&user&&<div className="messages-drawer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setMessagesOpen(false)}}><aside className="messages-drawer" role="dialog" aria-modal="false" aria-label="Lumen communications"><MessagesPage userId={user.id} drawer onClose={()=>setMessagesOpen(false)}/><Link className="messages-full-page-link" to="/messages" onClick={()=>setMessagesOpen(false)}>Open full Messages page <ArrowUpRight size={14}/></Link></aside></div>}
     {authOpen&&<AuthModal mode={authMode} setMode={setAuthMode} close={()=>setAuthOpen(false)} setUser={setUser} onToast={setToast}/>}
     {toast&&<div className="toast"><span className="toast-check"><Check size={14}/></span>{toast}</div>}
   </div>
