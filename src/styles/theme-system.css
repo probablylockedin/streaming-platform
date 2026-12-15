@@ -1,61 +1,436 @@
 /*
- LUMEN UNIFIED VISUAL SYSTEM — color-only layer.
- No geometry, spacing, sizing, positioning, display or layout declarations.
+  LUMEN DESIGN SYSTEM — unified neutral graphite theme.
+  This file is intentionally color-only: no sizing, spacing, positioning,
+  display, grid/flex, typography, animation or layout declarations.
+  Source page structure and component geometry remain unchanged.
 */
-:root{color-scheme:dark;--bg:#090a0d;--surface:#141518;--surface-2:#1b1c20;--surface-raised:#222328;--surface-inset:#101114;--text:#f2efe8;--text-soft:#d5d0c6;--muted:#a19c92;--muted-2:#77746d;--line:rgba(231,220,201,.11);--line-strong:rgba(231,220,201,.2);--accent:#c9ad80;--accent-bright:#e0c69a;--accent-soft:rgba(201,173,128,.13);--accent-border:rgba(201,173,128,.3);--accent-ink:#17140f;--lime:#c9ad80;--shadow-soft:0 12px 36px rgba(0,0,0,.24);--shadow-deep:0 24px 70px rgba(0,0,0,.48)}
+:root{
+  color-scheme:dark;
+  --bg:#0b0d11;
+  --surface:#15171c;
+  --surface-2:#1b1e24;
+  --surface-3:#22262e;
+  --surface-inset:#101216;
+  --text:#f1f2f4;
+  --text-soft:#d4d7dc;
+  --muted:#a0a5af;
+  --muted-2:#777e89;
+  --line:rgba(225,230,238,.085);
+  --line-strong:rgba(225,230,238,.15);
+  --accent:#c3c9d2;
+  --accent-bright:#e1e5eb;
+  --accent-soft:rgba(190,200,214,.09);
+  --accent-border:rgba(190,200,214,.2);
+  --accent-ink:#15181d;
+  --lime:#c9c2b4;
+  --shadow-soft:0 12px 36px rgba(0,0,0,.24);
+  --shadow-deep:0 24px 70px rgba(0,0,0,.5);
+}
 html,body{background-color:var(--bg);color:var(--text)}
-body{background-image:radial-gradient(ellipse 72% 34% at 50% -15%,rgba(201,173,128,.075),transparent 72%),linear-gradient(180deg,#0b0c0f 0%,#090a0d 54%,#0b0c0f 100%)}
+body{background-image:radial-gradient(ellipse 76% 38% at 50% -18%,rgba(168,181,199,.055),transparent 72%),linear-gradient(180deg,#0d0f13 0%,#0b0d11 56%,#0d0f13 100%)}
 .app-shell{background-color:transparent}
-::selection{background:var(--accent);color:var(--accent-ink)}
-:focus-visible{outline-color:var(--accent)!important}
-a{color:var(--accent-bright)}a:hover{color:#f0dfc2}
-.eyebrow,.match{color:var(--accent-bright)}.kicker-line,.note-line{background-color:var(--accent)}
-.lumen-dot{background:var(--accent);box-shadow:0 0 12px rgba(201,173,128,.55)}
-.primary-button,.modal-play,.music-control-buttons .music-play-button{background:linear-gradient(135deg,#e2d1b2,#c9ad80)!important;color:#17140f!important;border-color:rgba(232,211,176,.55)!important;box-shadow:0 5px 18px rgba(201,173,128,.12)}
-.primary-button:hover,.modal-play:hover{background:linear-gradient(135deg,#f0e2c9,#dbc097)!important;color:#17140f!important}
-.outline-button,.glass-button,.circle-button{background:rgba(255,255,255,.035)!important;color:var(--text-soft)!important;border-color:var(--line-strong)!important}
-.outline-button:hover,.glass-button:hover,.circle-button:hover{color:var(--accent-bright)!important;border-color:var(--accent-border)!important;background:var(--accent-soft)!important}
+::selection{background:rgba(190,200,214,.28);color:#fff}
+:focus-visible{outline-color:rgba(195,201,210,.75)!important}
+a{color:#cbd2dc}
+a:hover{color:#f0f2f5}
+.eyebrow,.match{color:#b7bec9}
+.lumen-dot{background:#aeb8c6;box-shadow:0 0 12px rgba(174,184,198,.35)}
+/* Brand identity remains warm-neutral; orange/gold is no longer the site accent. */
+.brand-mark,.footer-brand .brand-mark{background:#c9c2b4!important;box-shadow:0 5px 20px rgba(201,194,180,.09)!important}
+.brand-mark:before,.brand-mark:after,.brand-mark span{background:#191a1d!important}
+/* Common action hierarchy: quiet neutral surfaces, restrained light primary action. */
+.primary-button,.modal-play,.music-control-buttons .music-play-button,
+.social-primary,.message-compose button,.communications-new,
+.social-page .communications-new,.calls-history-empty button,
+.call-modal-footer button,.server-message-compose button{
+ background:linear-gradient(180deg,#d7dbe1,#bfc5ce)!important;
+ color:#171a20!important;border-color:rgba(235,239,245,.28)!important;
+ box-shadow:0 4px 16px rgba(0,0,0,.16)!important
+}
+.primary-button:hover,.modal-play:hover,.social-primary:hover,
+.communications-new:hover,.social-page .communications-new:hover,
+.call-modal-footer button:hover{background:linear-gradient(180deg,#e6e9ee,#cbd1da)!important;color:#11151a!important}
+.outline-button,.glass-button,.circle-button,.social-secondary,
+.icon-button,.communications-close,.communications-tools button,
+.communications-navigation .icon-tab,.notification-button{
+ background:rgba(255,255,255,.035)!important;
+ color:#c5cad2!important;border-color:rgba(225,230,238,.13)!important
+}
+.outline-button:hover,.glass-button:hover,.circle-button:hover,.social-secondary:hover,
+.icon-button:hover,.communications-close:hover,.communications-tools button:hover,
+.communications-navigation .icon-tab:hover,.notification-button:hover{
+ color:#f1f3f6!important;border-color:rgba(210,219,231,.25)!important;background:rgba(190,200,214,.085)!important
+}
+button:disabled{filter:none!important}
 .icon-button,.row-menu button,.panel-action svg:first-child{color:var(--muted)}
-.icon-button:hover,.row-menu button:hover{color:var(--accent-bright)}
-.settings-card,.admin-panel,.admin-stat,.product-detail-card,.provider-card,.anime-collection-card,.catalog-tools,.empty-state,.modal-body,.music-sidebar,.music-main,.music-player-bar,.music-filter-tabs,.support-feature-card,.support-option-card,.support-article-search,.notification-dropdown,.profile-dropdown,.profile-dropdown-actions button,.social-card,.social-panel,.social-surface,.messages-sidebar,.conversation-panel,.ticket-card,.support-ticket-card,.account-card,.billing-card,.membership-card{background-color:var(--surface)!important;border-color:var(--line)!important}
-.support-feature-card,.support-option-card{background:linear-gradient(145deg,#1b1c20,#141518 78%)!important;border-color:var(--line-strong)!important}
-.settings-card,.admin-panel,.product-detail-card,.provider-card,.anime-collection-card,.account-card,.billing-card,.membership-card{box-shadow:var(--shadow-soft)}
+/* Shared surfaces: charcoal and layered graphite, no brown/orange tint. */
+.settings-card,.admin-panel,.admin-stat,.product-detail-card,.provider-card,
+.anime-collection-card,.catalog-tools,.empty-state,.modal-body,.modal-art,
+.music-sidebar,.music-main,.music-player-bar,.music-filter-tabs,
+.support-feature-card,.support-option-card,.support-article-search,
+.notification-dropdown,.profile-dropdown,.social-card,.social-panel,.social-surface,
+.messages-sidebar,.conversation-panel,.ticket-card,.support-ticket-card,
+.account-card,.billing-card,.membership-card,.watch-option-card,.watch-modal-actions article,
+.watch-modal,.group-create-modal,.new-call-modal,.friend-popup,.call-modal,
+.discord-dm-columns,.discord-dm-list,.discord-chat-connect,.server-chat-view,
+.server-channel-list,.server-chat-main,.calls-recent-panel,.calls-history-empty,
+.calls-start-panel,.party-waiting,.party-video-wrap,.modal-content{
+ background-color:var(--surface)!important;border-color:var(--line)!important
+}
+.settings-card,.admin-panel,.product-detail-card,.provider-card,.anime-collection-card,
+.account-card,.billing-card,.membership-card{box-shadow:var(--shadow-soft)}
 hr,.footer,.welcome-strip,.music-side-divider{border-color:var(--line)!important}
-input,textarea,select,.catalog-search,.admin-search,.music-search,.support-article-search,.search-input,.form-control{background-color:var(--surface-inset)!important;color:var(--text)!important;border-color:var(--line-strong)!important}
+input,textarea,select,.catalog-search,.admin-search,.music-search,.support-article-search,
+.search-input,.form-control,.social-search,.message-compose input,.watch-option-card input,
+.watch-option-card select,.watch-modal-actions input,.group-create-modal>input,
+.server-message-compose input,.music-search input{
+ background-color:var(--surface-inset)!important;color:var(--text)!important;border-color:var(--line-strong)!important
+}
 input::placeholder,textarea::placeholder{color:var(--muted-2)!important}
-input:focus,textarea:focus,select:focus,.catalog-search:focus-within,.music-search:focus-within,.admin-search:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(201,173,128,.1)!important}
-select option{background:#17181b;color:var(--text)}
-.topbar{border-bottom-color:rgba(231,220,201,.08)!important}
-.nav-link:hover,.nav-link.selected,.nav-link.admin-link{color:var(--accent-bright)!important}.nav-link.selected:after{background:var(--accent)!important}.brand-mark{background:var(--accent)!important}
-.profile-dropdown{background:linear-gradient(150deg,#222328,#141518 78%)!important;border-color:var(--accent-border)!important}
-.profile-dropdown-user strong,.profile-dropdown-link,.profile-dropdown>button{color:var(--text-soft)!important}.profile-dropdown-user span{color:var(--muted)!important}
-.profile-dropdown-link svg,.profile-dropdown>button svg,.profile-dropdown-actions button svg{color:var(--accent)!important}
-.profile-dropdown-link:hover,.profile-dropdown>button:hover,.profile-dropdown-actions button:hover{background:var(--accent-soft)!important;color:#f2e4cd!important}
-.notification-dropdown{background:linear-gradient(150deg,#222328,#141518)!important;border-color:var(--line-strong)!important}.notification-tabs button.active:after{background:var(--accent)!important}
-/* Support page: unify its previous blue, violet, orange and green accents into the site's warm gold palette. */
-.support-feature-ai .support-icon-tile,.support-feature-live .support-icon-tile,.support-ticket-icon,.support-history-icon,.support-email-icon{background:rgba(201,173,128,.13)!important;color:var(--accent-bright)!important}
-.support-icon-tile{border-color:rgba(201,173,128,.16)!important}
-.support-status-pill,.support-option-coming,.support-search-coming,.wrapped-coming-soon,.admin-count,.type-chip,.genre-pill,.rating-badge{border-color:var(--accent-border)!important;background:var(--accent-soft)!important;color:var(--accent-bright)!important}
-.support-page-heading .eyebrow,.support-section-label{color:var(--accent-bright)!important}
-.support-option-copy h3,.support-feature-copy h2{color:var(--text)!important}
-.support-option-copy p,.support-feature-copy p,.support-page-heading p{color:var(--muted)!important}
-/* Music page: keep all existing geometry, unify active and selected states. */
-.music-sidebar,.music-main{background:linear-gradient(145deg,#17181b,#111215)!important;border-color:var(--line)!important}
-.music-side-item{color:var(--muted)!important}.music-side-item:hover,.music-side-item.active{background:var(--accent-soft)!important;color:var(--text)!important}
-.music-side-section button:hover,.music-track-actions button:hover{background:var(--accent-soft)!important;color:var(--accent-bright)!important}
-.music-heading .eyebrow{color:var(--accent-bright)!important}.music-filter-tabs button.active{background:var(--accent-soft)!important;color:var(--text)!important}
-.music-track:hover,.music-track.selected{background:rgba(201,173,128,.07)!important}
-.music-track-play:hover,.music-track-name:hover strong{color:var(--accent-bright)!important}
-.music-mini-art,.music-empty-art{background:var(--accent-soft)!important;color:var(--accent-bright)!important;border-color:var(--accent-border)!important}
-.music-control-buttons button.enabled{color:var(--accent-bright)!important}.music-control-buttons .music-play-button{background:var(--accent)!important;color:var(--accent-ink)!important}
-.music-seek-row input,.music-volume input{accent-color:var(--accent)!important}
-/* Communications palette only; no structural overrides. */
-.social-page,.communications-page,.communications-drawer,.social-drawer{color:var(--text)!important}
-.social-page button,.communications-page button,.communications-drawer button,.social-drawer button{accent-color:var(--accent)}
-.social-page [aria-selected="true"],.communications-page [aria-selected="true"],.social-drawer [aria-selected="true"],.communications-drawer [aria-selected="true"]{border-color:var(--accent-border)!important;color:var(--accent-bright)!important}
-.social-page .active,.communications-page .active,.social-drawer .active,.communications-drawer .active{color:var(--accent-bright)!important}
-.social-page .social-avatar,.communications-page .social-avatar,.social-drawer .social-avatar,.communications-drawer .social-avatar{border-color:var(--line-strong)!important}
-/* Preserve meaningful success and error colors. */
-.published,.success-text,.status-success{color:#b8c5a6}.danger-button,.danger-action{color:#e0a39a!important}
-.toast{background:#e8dfcf!important;color:#1a1712!important;border-color:var(--accent-border)!important}.toast-check{background:var(--accent)!important;color:var(--accent-ink)!important}
-.loading-spinner{border-top-color:var(--accent)!important}
+input:focus,textarea:focus,select:focus,.catalog-search:focus-within,
+.music-search:focus-within,.admin-search:focus-within,.social-search:focus-within{
+ border-color:rgba(190,200,214,.42)!important;box-shadow:0 0 0 3px rgba(190,200,214,.075)!important
+}
+select option,.watch-option-card select option{background:#1b1e24;color:var(--text)}
+/* Main navigation and profile menu: preserve the graphite treatment that is the visual reference. */
+.topbar{border-bottom-color:rgba(225,230,238,.065)!important}
+.nav-link:hover,.nav-link.selected,.nav-link.admin-link{color:#e1e5eb!important}
+.nav-link.selected:after{background:#bfc7d2!important}
+.search-box:focus-within{border-color:rgba(190,200,214,.4)!important}
+.sign-in:hover{border-color:rgba(190,200,214,.35)!important;color:#e4e8ed!important}
+.avatar{background:#c9c2b4!important;color:#191a1d!important}
+.avatar-choice.selected{background:#c9c2b4!important;color:#191a1d!important;border-color:#c9c2b4!important}
+.profile-button:hover,.profile-button[aria-expanded="true"]{background:rgba(255,255,255,.055)!important;border-color:rgba(225,230,238,.12)!important}
+.profile-dropdown{
+ background:linear-gradient(150deg,#24272e 0%,#1b1e24 55%,#15171c 100%)!important;
+ border-color:rgba(225,230,238,.13)!important;box-shadow:0 18px 48px rgba(0,0,0,.55)!important
+}
+.profile-dropdown-user strong,.profile-dropdown-link,.profile-dropdown>button{color:#e1e4e9!important}
+.profile-dropdown-user span{color:#999faa!important}
+.profile-dropdown-user{border-bottom-color:rgba(225,230,238,.085)!important}
+.profile-dropdown-link svg,.profile-dropdown>button svg,.profile-dropdown-actions button svg{color:#aeb8c6!important}
+.profile-dropdown-link:hover,.profile-dropdown>button:hover,.profile-dropdown-actions button:hover{
+ background:rgba(190,200,214,.085)!important;color:#f1f3f6!important
+}
+.profile-dropdown-actions{border-top-color:rgba(225,230,238,.09)!important}
+.profile-dropdown-actions button{background:rgba(255,255,255,.025)!important;border-color:rgba(225,230,238,.11)!important;color:#d5d9df!important}
+.profile-dropdown-actions button:hover{border-color:rgba(190,200,214,.22)!important}
+.avatar-level-track{stroke:rgba(220,225,233,.24)!important}
+.avatar-level-progress{stroke:#c9c2b4!important}
+.notification-dropdown{background:linear-gradient(150deg,#24272e,#171a20)!important;border-color:rgba(225,230,238,.13)!important}
+.notification-tabs{border-bottom-color:var(--line)!important}
+.notification-tabs button.active:after{background:#c3c9d2!important}
+.notification-empty{color:var(--muted)!important}
+/* Support: preserve its card hierarchy and recognizable icon differentiation, mute the saturation. */
+.support-feature-card,.support-option-card{
+ background:linear-gradient(145deg,#202329,#171a20 78%)!important;border-color:rgba(225,230,238,.1)!important
+}
+.support-feature-ai .support-icon-tile{background:rgba(105,157,197,.14)!important;color:#9bc4e3!important}
+.support-feature-live .support-icon-tile{background:rgba(151,132,204,.14)!important;color:#b9ade5!important}
+.support-ticket-icon{background:rgba(137,139,203,.14)!important;color:#b3b6e6!important}
+.support-history-icon{background:rgba(155,160,174,.14)!important;color:#c0c5d0!important}
+.support-email-icon{background:rgba(91,166,147,.14)!important;color:#9dd5c2!important}
+.support-icon-tile{border-color:rgba(225,230,238,.08)!important}
+.support-status-pill,.support-option-coming,.support-search-coming{
+ border-color:rgba(190,200,214,.16)!important;background:rgba(190,200,214,.07)!important;color:#c4ccd7!important
+}
+.support-page-heading .eyebrow,.support-section-label{color:#b7bec9!important}
+.support-option-copy h3,.support-feature-copy h2{color:#eef0f3!important}
+.support-option-copy p,.support-feature-copy p,.support-page-heading p{color:#a2a8b2!important}
+/* Communications page and drawer: replace every sepia/orange state with graphite. */
+.messages-drawer-backdrop,.watch-modal-backdrop,.group-create-backdrop,.friend-popup-backdrop,.call-modal-backdrop{
+ background:rgba(4,6,10,.68)!important
+}
+.messages-drawer{
+ background:#171a20!important;border-left-color:rgba(225,230,238,.12)!important;
+ box-shadow:-24px 0 80px rgba(0,0,0,.52)!important
+}
+.messages-drawer-content{
+ background:radial-gradient(ellipse at 84% -12%,rgba(173,187,207,.055),transparent 44%),#171a20!important;color:#eef0f3!important
+}
+.communications-header,.communications-utility-row{background:transparent!important;border-bottom-color:var(--line)!important}
+.communications-brand-mark,.social-page .communications-brand-mark{
+ background:linear-gradient(145deg,#d8dce2,#aeb6c2)!important;border-color:rgba(230,235,242,.24)!important;color:#171a20!important;box-shadow:none!important
+}
+.communications-brand strong,.communications-title strong{color:#eef0f3!important}
+.communications-brand small,.communications-title small{color:#9299a5!important}
+.communications-tools,.communications-navigation{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.communications-tools .icon-tab,.communications-navigation .icon-tab,
+.social-page .communications-tools .icon-tab{
+ background:rgba(255,255,255,.035)!important;border-color:rgba(225,230,238,.12)!important;color:#c3c9d2!important
+}
+.communications-tools .icon-tab.active,.communications-navigation .icon-tab.active,
+.social-page .communications-tools .icon-tab.active{
+ background:rgba(190,200,214,.105)!important;border-color:rgba(190,200,214,.23)!important;color:#edf0f4!important;box-shadow:none!important
+}
+.communications-tools .icon-tab i,.communications-navigation .icon-tab i,
+.social-page .communications-tools .icon-tab i{background:#bfc7d2!important;color:#171a20!important}
+.communications-primary-tabs .primary-tab,.communications-navigation .primary-tab,
+.social-page .communications-primary-tabs .primary-tab{
+ background:rgba(255,255,255,.035)!important;border-color:rgba(225,230,238,.1)!important;color:#aeb4be!important;box-shadow:none!important
+}
+.communications-primary-tabs .primary-tab.active,.communications-navigation .primary-tab.active,
+.social-page .communications-primary-tabs .primary-tab.active{
+ background:linear-gradient(180deg,#292d35,#22262e)!important;border-color:rgba(190,200,214,.19)!important;color:#f0f2f5!important;box-shadow:inset 0 1px rgba(255,255,255,.035)!important
+}
+.communications-primary-tabs .primary-tab.active:after{background:#bfc7d2!important}
+.communications-close{background:rgba(255,255,255,.035)!important;border-color:var(--line-strong)!important;color:#c4cad3!important}
+.communications-context,.social-page>.communications-context{border-bottom-color:var(--line)!important}
+.communications-context .eyebrow,.social-page>.communications-context .eyebrow,
+.communications-feature-state>.eyebrow,.calls-intro>.eyebrow,
+.calls-section-heading .eyebrow,.calls-panel-heading .eyebrow,
+.server-live-heading .eyebrow,.server-channel-label,.social-side-section h3,
+.messages-drawer-content .social-side-section h3{color:#aab2bf!important}
+.communications-context h1,.social-page>.communications-context h1,
+.communications-feature-state h2,.calls-intro h2,.calls-section-heading h2,
+.calls-panel-heading h3,.server-live-heading h2{color:#eff1f4!important}
+.communications-context p,.communications-feature-state p,.calls-intro p,
+.calls-empty-state p,.calls-bottom-tip small,.server-connect-note,
+.server-chat-empty p{color:#9ca3ae!important}
+.communications-new,.social-page .communications-new{
+ background:linear-gradient(180deg,#d7dbe1,#bfc5ce)!important;color:#171a20!important;border-color:rgba(235,239,245,.25)!important
+}
+.messages-drawer-content .messages-layout,.social-page .messages-layout,
+.social-page .server-chat-view,.social-page .discord-dm-columns{
+ background:#14171d!important;border-color:rgba(225,230,238,.1)!important;box-shadow:none!important
+}
+.messages-drawer-content .messages-sidebar,.social-page .messages-sidebar,
+.messages-drawer-content .server-channel-list,.social-page .server-channel-list,
+.social-page .discord-dm-list{background:#181b21!important;border-color:var(--line)!important}
+.messages-drawer-content .social-search,.social-page .messages-sidebar .social-search,
+.friend-popup .social-search{
+ background:#101318!important;border-color:rgba(225,230,238,.12)!important;color:#aeb5c0!important
+}
+.messages-drawer-content .conversation-row,.social-page .conversation-row{color:#d9dde3!important}
+.messages-drawer-content .conversation-row:hover,.social-page .conversation-row:hover{
+ background:rgba(190,200,214,.055)!important
+}
+.messages-drawer-content .conversation-row.active,.social-page .conversation-row.active{
+ background:rgba(190,200,214,.09)!important;border-color:rgba(190,200,214,.14)!important
+}
+.messages-drawer-content .conversation-row strong,.social-page .conversation-row strong,
+.messages-drawer-content .conversation-header>strong,.social-page .conversation-header>strong,
+.messages-drawer-content .messages-friends .social-person strong{color:#e7eaf0!important}
+.messages-drawer-content .conversation-row small,.social-page .conversation-row small,
+.messages-drawer-content .social-muted,.social-page .social-muted{color:#969eaa!important}
+.messages-drawer-content .social-avatar,.social-page .social-avatar,
+.server-message-avatar{
+ background:linear-gradient(145deg,#414854,#292e37)!important;color:#e0e4eb!important;border-color:rgba(225,230,238,.1)!important
+}
+.messages-drawer-content .conversation-panel,.social-page .conversation-panel,
+.messages-drawer-content .server-chat-main,.social-page .server-chat-main{
+ background:#14171d!important
+}
+.messages-drawer-content .conversation-header,.social-page .conversation-header,
+.messages-drawer-content .message-compose,.social-page .message-compose{
+ background:#171a20!important;border-color:var(--line)!important
+}
+.messages-drawer-content .message-bubble,.social-page .message-bubble{
+ background:#292e37!important;border-color:rgba(225,230,238,.07)!important;color:#e8ebf0!important
+}
+.messages-drawer-content .message-bubble.mine,.social-page .message-bubble.mine{
+ background:#39414d!important;border-color:rgba(190,200,214,.2)!important;color:#f3f5f7!important
+}
+.messages-drawer-content .message-compose input,.social-page .message-compose input,
+.messages-drawer-content .server-message-compose input,.social-page .server-message-compose input{
+ background:#101318!important;border-color:rgba(225,230,238,.12)!important;color:#edf0f4!important
+}
+.messages-drawer-content .messages-friends .social-person,.social-page .messages-friends .social-person{
+ background:#1b1f26!important;border-color:rgba(225,230,238,.09)!important
+}
+.messages-full-page-link{
+ background:#15181e!important;border-color:var(--line)!important;color:#c6ccd5!important
+}
+.messages-full-page-link:hover{background:#20242c!important;color:#f0f2f5!important}
+.server-avatar,.server-chat-icon,.calls-empty-icon,.calls-start-icon,
+.calls-bottom-tip>span,.communications-feature-icon{
+ background:rgba(190,200,214,.075)!important;border-color:rgba(190,200,214,.13)!important;color:#c5ccd6!important
+}
+.server-channel-placeholder{background:rgba(190,200,214,.075)!important;color:#d2d8e0!important}
+.server-channel-list>a,.server-chat-empty>a,.server-message a{color:#c5ccd6!important}
+.server-message{color:#e5e8ed!important}
+.server-message p{color:#c2c8d1!important}
+.server-message-compose button{background:#c3c9d2!important;color:#171a20!important}
+.server-live-pill.pending,.server-connection-state,.server-connect-state,
+.discord-integration-status{
+ background:#20252d!important;border-color:rgba(225,230,238,.1)!important;color:#bfc6d0!important
+}
+.status-dot{background:#9ca8b8!important;box-shadow:0 0 0 4px rgba(156,168,184,.1)!important}
+.status-dot.pending{background:#7e8794!important;box-shadow:0 0 0 4px rgba(126,135,148,.1)!important}
+.calls-workspace{background:transparent!important}
+.calls-overview,.calls-recent-panel,.calls-history-empty,.calls-start-panel,
+.calls-bottom-tip{
+ background:linear-gradient(145deg,#20242b,#181b21 78%)!important;border-color:rgba(225,230,238,.1)!important;box-shadow:none!important
+}
+.calls-overview-copy .eyebrow,.calls-panel-heading .eyebrow,
+.calls-history-note,.calls-period-label{color:#aab2bf!important}
+.calls-overview-copy h2,.calls-panel-heading h3,.calls-history-empty h3,
+.calls-bottom-tip strong{color:#edf0f4!important}
+.calls-overview-copy p,.calls-history-empty p,.calls-bottom-tip small{color:#a2a9b4!important}
+.calls-overview-art span{background:#292f39!important;border-color:rgba(225,230,238,.13)!important;color:#d0d6df!important;box-shadow:none!important}
+.calls-history-icon{background:#252b34!important;border-color:rgba(225,230,238,.12)!important;color:#c5ccd6!important}
+.calls-history-empty button,.calls-bottom-tip button{
+ background:#292e37!important;border-color:rgba(225,230,238,.13)!important;color:#e0e4eb!important
+}
+.calls-bottom-tip>span{background:#292e37!important;color:#c8ced8!important}
+.friend-popup,.group-create-modal,.new-call-modal,.watch-modal{
+ background:linear-gradient(150deg,#252932,#1a1e25 78%)!important;border-color:rgba(225,230,238,.14)!important;color:#eff1f4!important;box-shadow:0 24px 70px rgba(0,0,0,.58)!important
+}
+.friend-popup-heading,.call-modal-footer{border-color:var(--line)!important}
+.friend-popup-heading .eyebrow,.new-call-modal>.eyebrow,
+.call-friend-heading,.friend-request-list h3{color:#aeb6c2!important}
+.friend-popup-heading h3,.new-call-modal h2,.watch-modal>h1,
+.group-create-modal h2{color:#f0f2f5!important}
+.friend-popup-heading>button,.watch-modal-close{
+ background:rgba(255,255,255,.04)!important;border-color:rgba(225,230,238,.12)!important;color:#d2d7df!important
+}
+.friend-popup-content .social-person{border-bottom-color:var(--line)!important}
+.call-type-picker button,.call-friend-list label,.group-member-picker label{
+ background:rgba(255,255,255,.025)!important;border-color:rgba(225,230,238,.1)!important;color:#c6ccd5!important
+}
+.call-type-picker button.selected,.call-friend-list label:hover,.call-friend-list label.chosen,
+.group-member-picker label:hover{
+ background:rgba(190,200,214,.085)!important;border-color:rgba(190,200,214,.19)!important;color:#eef0f4!important
+}
+.call-type-picker button strong,.call-friend-list label strong{color:#e8ebf0!important}
+.call-type-picker button small,.call-friend-list label small,.new-call-modal>p,
+.call-modal-footer>span{color:#9fa7b2!important}
+.call-friend-list label>input{accent-color:#bfc7d2!important}
+.call-friend-list label>i{color:#cbd2dc!important}
+.call-modal-footer{border-top-color:var(--line)!important}
+.group-member-picker label{color:#d3d8df!important}
+.watch-modal-intro,.watch-modal-actions p,.party-waiting p{color:#a5acb7!important}
+.watch-modal-actions article{background:#20242b!important;border-color:rgba(225,230,238,.1)!important}
+.watch-modal-divider{color:#929aa6!important}
+.party-waiting{background:#1b1f26!important;border-color:rgba(225,230,238,.1)!important;color:#cbd2dc!important}
+.party-waiting h2{color:#eff1f4!important}
+/* Friends and account states. */
+.social-person button,.messages-section-heading button{
+ background:#292e37!important;border-color:rgba(225,230,238,.13)!important;color:#dce1e8!important
+}
+.messages-section-heading button:hover,.social-person button:hover{
+ background:#343b47!important;color:#fff!important
+}
+.messages-tabs,.messages-drawer-content .messages-tabs{
+ background:#171b22!important;border-color:rgba(225,230,238,.1)!important
+}
+.messages-tabs button,.messages-drawer-content .messages-tabs button{color:#aab2bf!important}
+.messages-tabs button.active,.messages-drawer-content .messages-tabs button.active{
+ background:#2b313b!important;color:#f0f2f5!important;box-shadow:none!important
+}
+.messages-tabs span{color:#cbd2dc!important}
+.friend-popup-content .friend-request-list h3 span{color:#c5ccd6!important}
+.social-alert{
+ background:rgba(181,132,112,.09)!important;border-color:rgba(202,153,132,.2)!important;color:#d9b8aa!important
+}
+/* Home, catalogues, title details and player: remove gold washes while keeping poster art intact. */
+.hero-kicker,.welcome-strip>div,.see-all:hover,.row-arrow:hover,.player-back:hover,
+.player-heading>a,.native-player-label,.player-placeholder svg,.player-info-tags span,
+.catalog-heading .eyebrow,.anime-heading .eyebrow,.detail-copy .eyebrow,
+.admin-heading .eyebrow,.admin-panel-heading .eyebrow,.premium-kicker,
+.account-panel-heading .eyebrow,.public-profile-member-tag,.public-profile-level-summary small{
+ color:#b8c0cc!important
+}
+.welcome-strip,.row-arrow,.poster-resume,.player-speed,.player-control-button:hover{
+ border-color:rgba(225,230,238,.14)!important
+}
+.welcome-strip{background:rgba(255,255,255,.025)!important}
+.welcome-strip>div{color:#d6dbe3!important}
+.welcome-strip svg,.settings-icon,.admin-stat>span svg,.premium-benefits svg{color:#b8c0cc!important}
+.see-all{color:#c4cad3!important}.see-all:hover{color:#f0f2f5!important}
+.row-arrow{background:rgba(255,255,255,.035)!important;color:#c6ccd5!important}
+.row-arrow:hover{background:rgba(190,200,214,.09)!important;color:#f1f3f6!important}
+.poster-play{background:rgba(222,226,233,.92)!important;color:#15181d!important}
+.poster-save:hover,.poster-save.saved{color:#e0e5ec!important}
+.poster-resume{background:rgba(190,200,214,.09)!important;color:#dce1e8!important}
+.catalog-tools,.catalog-tools select,.season-select{background:#171b22!important;border-color:var(--line-strong)!important;color:#e1e5eb!important}
+.anime-card-meta span:last-child{color:#c4cad3!important}
+.detail-copy>p,.episode-card p,.episode-card>small{color:#aab1bc!important}
+.episode-thumb span{background:#292e37!important;color:#dce1e8!important}
+.player-back,.player-heading>a{color:#c7ced8!important}
+.player-placeholder{background:#151920!important;border-color:var(--line)!important}
+.player-progress{accent-color:#c3c9d2!important}
+.player-control-button{color:#c7ced8!important}
+.player-speed{background:#1d222a!important;color:#d6dce5!important}
+.player-info-tags span{background:#20252d!important;border-color:var(--line)!important;color:#c5ccd6!important}
+.player-side-card{background:#191d24!important;border-color:var(--line)!important}
+.player-attribution a,.media-credit a{color:#cbd2dc!important}
+/* Account settings, public profiles and admin. */
+.account-tab.active{background:rgba(190,200,214,.085)!important;color:#edf0f4!important}
+.account-tab{color:#aab1bc!important}
+.account-signout:hover,.account-access-button:hover,.secondary-button:hover{
+ border-color:rgba(190,200,214,.25)!important;color:#edf0f4!important
+}
+.membership-emblem,.settings-icon,.public-profile-share,.public-profile-badge-icon{
+ background:#252b34!important;border-color:rgba(225,230,238,.12)!important;color:#cbd2dc!important
+}
+.membership-copy .eyebrow,.premium-kicker,.public-profile-banner-copy>span,
+.public-profile-member-tag{color:#b8c0cc!important}
+.plan-status,.free-status,.public-profile-level-pill,.public-profile-badge-count{
+ background:#222730!important;border-color:var(--line-strong)!important;color:#d0d6df!important
+}
+.avatar-choice{background:#20242b!important;color:#cbd2dc!important;border-color:var(--line)!important}
+.avatar-choice.selected{background:#c9c2b4!important;color:#171a20!important;border-color:#c9c2b4!important}
+.public-profile-level-track span{background:#bfc7d2!important}
+.public-profile-share:hover{background:#343b47!important;color:#fff!important}
+.admin-count,.admin-role,.type-chip,.genre-pill,.rating-badge{
+ background:#252b34!important;border-color:rgba(225,230,238,.12)!important;color:#d2d8e0!important
+}
+.member-role{background:#20242b!important;border-color:var(--line)!important;color:#c2c9d3!important}
+.admin-access-button:hover{background:#2a3039!important;border-color:rgba(190,200,214,.2)!important}
+.admin-shortcut-icon{background:#252b34!important;color:#c5ccd6!important}
+.admin-group-buy-form input,.admin-group-buy-form select,.admin-group-buy-form textarea{
+ background:#101318!important;border-color:var(--line-strong)!important;color:#e8ebf0!important
+}
+/* Studio, collections, providers and other bespoke panels. */
+.studio-page,.collection-landing,.group-buy-page,.provider-page{color:#eef0f4!important}
+.studio-panel,.studio-card,.collection-hero,.group-buy-hero,.group-buy-list,
+.group-buy-card,.provider-card,.provider-panel,.collection-empty,.group-buy-empty{
+ background:linear-gradient(145deg,#20242b,#171a20 80%)!important;border-color:rgba(225,230,238,.1)!important
+}
+.collection-hero,.group-buy-hero{box-shadow:none!important}
+.collection-hero .eyebrow,.group-buy-hero .eyebrow,.collection-empty .eyebrow,
+.group-buy-section-heading .eyebrow{color:#b7bfcb!important}
+.collection-symbol{background:#292f39!important;border-color:rgba(225,230,238,.13)!important;color:#cbd2dc!important}
+.collection-status,.group-buy-principles span,.group-buy-target{
+ background:#252b34!important;border-color:rgba(225,230,238,.12)!important;color:#d0d6df!important
+}
+.group-buy-search,.group-buy-filter{background:#171b22!important;border-color:var(--line)!important;color:#aeb6c2!important}
+.group-buy-search input,.group-buy-filter select{background:transparent!important;color:#e5e8ed!important}
+.group-buy-row{border-top-color:var(--line)!important;color:#d2d7df!important}
+.group-buy-row-title strong,.group-buy-row-goal,.group-buy-amounts strong{color:#eef0f4!important}
+.group-buy-progress{background:#303640!important}
+.group-buy-progress>span{background:linear-gradient(90deg,#9da8b7,#d1d7df)!important}
+.group-buy-open{background:rgba(116,163,137,.1)!important;border-color:rgba(116,163,137,.2)!important;color:#a9d0b8!important}
+.group-buy-status.closed{background:#252a32!important;border-color:var(--line)!important;color:#c0c6d0!important}
+/* Music workspace: charcoal panels, neutral track selection, no gold play controls. */
+.music-page{background:#0c0f13!important;color:#eef0f4!important}
+.music-sidebar,.music-main{background:linear-gradient(145deg,#1a1e25,#14171d)!important;border-color:var(--line)!important}
+.music-side-brand,.music-heading .eyebrow{color:#aeb6c2!important}
+.music-side-item{color:#aeb4be!important}
+.music-side-item:hover,.music-side-item.active{background:#292f39!important;color:#f0f2f5!important}
+.music-side-section button:hover,.music-track-actions button:hover{background:#2b313b!important;color:#f0f2f5!important}
+.music-filter-tabs button.active{background:#2a303a!important;color:#f0f2f5!important}
+.music-track:hover,.music-track.selected{background:rgba(190,200,214,.065)!important}
+.music-track-play:hover,.music-track-name:hover strong{color:#e6eaf0!important}
+.music-mini-art,.music-empty-art{background:#292f39!important;color:#cbd2dc!important;border-color:var(--line)!important}
+.music-control-buttons button.enabled{color:#dce2ea!important}
+.music-control-buttons .music-play-button{background:#d7dbe1!important;color:#171a20!important}
+.music-seek-row input,.music-volume input{accent-color:#c3c9d2!important}
+.music-player-bar{background:linear-gradient(180deg,#20242b,#171a20)!important;border-top-color:rgba(225,230,238,.12)!important}
+.music-message{background:rgba(190,200,214,.07)!important;border-color:rgba(190,200,214,.16)!important;color:#d2d9e3!important}
+.wrapped-placeholder .eyebrow{color:#b8c0cc!important}
+.wrapped-coming-soon{background:#252b34!important;border-color:var(--line)!important;color:#cbd2dc!important}
+/* Auth, sign-in and generic dialogs. */
+.auth-modal,.auth-card,.profile-edit,.session-check-screen{
+ background:linear-gradient(150deg,#252932,#1a1e25 78%)!important;border-color:rgba(225,230,238,.13)!important;color:#eef0f4!important
+}
+.auth-modal label,.profile-edit label{color:#c2c8d1!important}
+.auth-switch button{color:#cbd2dc!important}
+.session-check-mark{background:#292f39!important;border-color:rgba(225,230,238,.15)!important;color:#d5dbe4!important}
+/* Semantic states stay semantic; only decorative accent colors are neutralized. */
+.published,.success-text,.status-success,.admin-status.active,.group-buy-open{color:#a9d0b8!important}
+.danger-button,.danger-action,.admin-status.disabled{color:#e0a9a5!important}
+.toast{background:#e1e5eb!important;color:#171a20!important;border-color:rgba(225,230,238,.2)!important}
+.toast-check{background:#c3c9d2!important;color:#171a20!important}
+.loading-spinner{border-top-color:#c3c9d2!important}
