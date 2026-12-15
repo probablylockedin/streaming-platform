@@ -543,7 +543,8 @@ app.get("/api/discord/dms",requireUser,async(req:AuthRequest,res)=>{
   }catch(error){console.error("[discord-oauth] DM list failed:",error instanceof Error?error.message:"unknown error");res.status(502).json({ok:false,error:"Unable to load Discord DMs right now."});}
 });
 app.get("/api/discord/dms/:channelId/messages",requireUser,async(req:AuthRequest,res)=>{
-  if(!/^\\d{15,22}$/.test(req.params.channelId))return res.status(400).json({ok:false,error:"Invalid Discord conversation."});
+  const channelId=String(req.params.channelId??"");
+  if(!/^\d{15,22}$/.test(channelId))return res.status(400).json({ok:false,error:"Invalid Discord conversation."});
   if(!discordDmApprovalEnabled())return res.status(403).json({ok:false,error:"Discord DM access has not been approved for Lumen."});
   try{
     const auth=await getDiscordUserAccessToken(req.user!.id);
