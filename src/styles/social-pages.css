@@ -1238,3 +1238,81 @@
   .communications-page>.communications-context{padding:22px 1px 18px}
 }
 
+
+/* Full-page Messages workspace — deliberately scoped to .communications-page.
+   Do not move these rules to .messages-drawer-content: the drawer is separate. */
+.communications-page{max-width:1440px!important;min-height:calc(100vh - 70px);margin:0 auto!important;padding:48px clamp(24px,4vw,64px) 72px!important;color:#eef2f3;background:transparent}
+.communications-page:before{top:0!important;height:620px!important;background:radial-gradient(ellipse at 18% 0%,rgba(75,132,156,.16),transparent 52%),radial-gradient(ellipse at 88% 8%,rgba(191,163,119,.10),transparent 42%)!important}
+.communications-page>.communications-header{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:18px!important;width:100%;height:auto!important;min-height:0!important;margin:0!important;padding:0 0 20px!important;border:0!important;border-bottom:1px solid rgba(196,214,222,.12)!important;background:transparent!important}
+.communications-page>.communications-header>.communications-utility-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:20px!important;width:100%;min-height:58px!important}
+.communications-page .communications-brand{display:flex!important;align-items:center!important;gap:13px!important;min-width:0}
+.communications-page .communications-brand-mark{width:46px!important;height:46px!important;border-radius:14px!important}
+.communications-page .communications-tools{display:flex!important;align-items:center!important;gap:9px!important;margin-left:auto}
+.communications-page .communications-tools .icon-tab{width:42px!important;height:42px!important;border-radius:12px!important}
+.communications-page .communications-primary-tabs{display:flex!important;align-self:flex-start!important;align-items:center!important;gap:6px!important;width:max-content!important;max-width:100%!important;margin:0!important;padding:5px!important;border:1px solid rgba(196,214,222,.13)!important;border-radius:12px!important;background:rgba(12,20,26,.72)!important}
+.communications-page .communications-primary-tabs .primary-tab{min-width:160px!important;height:42px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;padding:0 18px!important;border:1px solid transparent!important;border-radius:8px!important;background:transparent!important;color:#a5b4ba!important;font-size:12px!important;font-weight:700!important}
+.communications-page .communications-primary-tabs .primary-tab.active{border-color:rgba(216,194,154,.25)!important;background:linear-gradient(135deg,rgba(216,194,154,.18),rgba(145,201,216,.08))!important;color:#f2e8d6!important}
+.communications-page>.communications-context{display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:24px!important;min-height:0!important;margin:0!important;padding:34px 2px 25px!important;border:0!important;background:transparent!important}
+.communications-page>.communications-context>div{min-width:0}
+.communications-page>.communications-context .eyebrow{display:block!important;margin:0 0 9px!important;color:#c8ad7c!important;font-size:9px!important;letter-spacing:.2em!important;font-weight:800!important}
+.communications-page>.communications-context h1{margin:0!important;color:#f1f4f3!important;font-size:clamp(34px,3.5vw,44px)!important;line-height:1.05!important;letter-spacing:-.055em!important;font-weight:760!important}
+.communications-page>.communications-context p{margin:9px 0 0!important;color:#9aaab1!important;font-size:13px!important;line-height:1.55!important}
+.communications-page>.communications-context .communications-new{height:42px!important;flex:none!important;border-radius:10px!important;padding:0 16px!important}
+.communications-page>.messages-layout{display:grid!important;grid-template-columns:minmax(270px,330px) minmax(0,1fr)!important;min-width:0!important;min-height:650px!important;margin:0!important;overflow:hidden!important;border:1px solid rgba(186,208,219,.14)!important;border-radius:18px!important;background:#111b22!important;box-shadow:0 22px 60px rgba(0,0,0,.28)!important}
+.communications-page>.messages-layout>.messages-sidebar{display:flex!important;flex-direction:column!important;gap:0!important;min-width:0!important;min-height:650px!important;overflow:auto!important;padding:20px 16px!important;border:0!important;border-right:1px solid rgba(186,208,219,.12)!important;background:linear-gradient(180deg,#17242c,#141f26)!important}
+.communications-page .messages-sidebar .social-search{min-height:44px!important;padding:0 13px!important;border:1px solid rgba(186,208,219,.13)!important;border-radius:10px!important;background:#0e171d!important}
+.communications-page .messages-sidebar .social-search input{height:42px!important;color:#edf3f3!important;font-size:12px!important}
+.communications-page .messages-sidebar .social-side-section{margin-top:23px!important}
+.communications-page .messages-sidebar .messages-section-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;margin-bottom:10px!important}
+.communications-page .messages-sidebar .messages-section-heading h3{margin:0!important;color:#b4c0c5!important;font-size:10px!important;letter-spacing:.14em!important}
+.communications-page .messages-sidebar .messages-section-heading button{width:30px!important;height:30px!important;border:1px solid rgba(216,194,154,.28)!important;border-radius:8px!important;background:rgba(216,194,154,.1)!important;color:#e6d1a9!important;font-size:18px!important}
+.communications-page .messages-sidebar .conversation-row{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;margin:3px 0!important;padding:11px 9px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#e5edef!important;text-align:left!important}
+.communications-page .messages-sidebar .conversation-row:hover{background:rgba(255,255,255,.045)!important}
+.communications-page .messages-sidebar .conversation-row.active{border-color:rgba(145,201,216,.2)!important;background:linear-gradient(100deg,rgba(104,164,187,.18),rgba(104,164,187,.06))!important}
+.communications-page .messages-sidebar .conversation-row .social-avatar{width:40px!important;height:40px!important;border-radius:12px!important}
+.communications-page .messages-sidebar .conversation-row>span:nth-child(2){display:grid!important;gap:4px!important;min-width:0!important}
+.communications-page .messages-sidebar .conversation-row strong{color:#eaf0f1!important;font-size:12px!important}
+.communications-page .messages-sidebar .conversation-row small{max-width:205px!important;color:#91a2aa!important;font-size:10px!important}
+.communications-page>.messages-layout>.conversation-panel{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:650px!important;height:auto!important;overflow:hidden!important;background:linear-gradient(155deg,rgba(255,255,255,.018),transparent 55%),#101920!important}
+.communications-page .conversation-panel>.conversation-empty{display:flex!important;flex:1!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:min(100%,460px)!important;min-height:0!important;margin:auto!important;padding:42px!important;text-align:center!important;color:#a5b4ba!important}
+.communications-page .conversation-panel>.conversation-empty svg{width:54px!important;height:54px!important;padding:15px!important;border:1px solid rgba(145,201,216,.2)!important;border-radius:17px!important;background:rgba(145,201,216,.08)!important;color:#a8dbe7!important}
+.communications-page .conversation-panel>.conversation-empty h2{margin:18px 0 7px!important;color:#f0f4f3!important;font-size:23px!important;letter-spacing:-.04em!important}
+.communications-page .conversation-panel>.conversation-empty p{max-width:360px!important;margin:0!important;color:#9baab0!important;font-size:13px!important;line-height:1.7!important}
+.communications-page .conversation-panel>.conversation-header{min-height:76px!important;display:flex!important;align-items:center!important;gap:12px!important;padding:14px 22px!important;border:0!important;border-bottom:1px solid rgba(186,208,219,.12)!important;background:rgba(255,255,255,.018)!important}
+.communications-page .conversation-panel>.conversation-header .social-avatar{width:42px!important;height:42px!important;border-radius:13px!important}
+.communications-page .conversation-panel>.conversation-header>strong{color:#eef3f3!important;font-size:14px!important}
+.communications-page .conversation-panel .conversation-call-actions{display:flex!important;gap:8px!important;margin-left:auto!important}
+.communications-page .conversation-panel .conversation-call-actions button{padding:8px 11px!important;border:1px solid rgba(186,208,219,.15)!important;border-radius:8px!important;background:rgba(255,255,255,.035)!important;color:#899aa2!important;font-size:10px!important}
+.communications-page .conversation-panel>.message-stream{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:14px!important;min-height:0!important;overflow:auto!important;padding:24px!important}
+.communications-page .conversation-panel .message-bubble{max-width:min(76%,520px)!important;padding:12px 15px!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:14px 14px 14px 4px!important;background:#243640!important;color:#e8eff0!important}
+.communications-page .conversation-panel .message-bubble.mine{align-self:flex-end!important;border-color:rgba(216,194,154,.25)!important;border-radius:14px 14px 4px 14px!important;background:linear-gradient(140deg,#e2d0ac,#bba27a)!important;color:#24282b!important}
+.communications-page .conversation-panel .message-bubble p{margin:5px 0!important;font-size:13px!important;line-height:1.55!important}
+.communications-page .conversation-panel>.message-compose{display:flex!important;flex:none!important;gap:10px!important;padding:16px 18px!important;border:0!important;border-top:1px solid rgba(186,208,219,.12)!important}
+.communications-page .conversation-panel .message-compose input{height:46px!important;min-width:0!important;flex:1!important;padding:0 15px!important;border:1px solid rgba(186,208,219,.15)!important;border-radius:11px!important;background:#0d171d!important;color:#edf3f4!important;font-size:12px!important}
+.communications-page .conversation-panel .message-compose button{width:46px!important;height:46px!important;display:grid!important;place-items:center!important;border:0!important;border-radius:11px!important;background:linear-gradient(145deg,#e2d0ac,#bba27a)!important;color:#24282b!important}
+.communications-page>.social-alert{margin:14px 0 0!important}
+@media(max-width:900px){
+ .communications-page{padding:38px 22px 56px!important}
+ .communications-page>.messages-layout{grid-template-columns:minmax(235px,285px) minmax(0,1fr)!important}
+}
+@media(max-width:640px){
+ .communications-page{padding:26px 14px 44px!important}
+ .communications-page>.communications-header{gap:13px!important;padding-bottom:14px!important}
+ .communications-page>.communications-header>.communications-utility-row{min-height:44px!important}
+ .communications-page .communications-brand-mark{width:40px!important;height:40px!important}
+ .communications-page .communications-brand strong{font-size:15px!important}
+ .communications-page .communications-brand small{font-size:8px!important}
+ .communications-page .communications-tools .icon-tab{width:36px!important;height:36px!important}
+ .communications-page .communications-primary-tabs{width:100%!important}
+ .communications-page .communications-primary-tabs .primary-tab{flex:1!important;min-width:0!important;height:40px!important;padding:0 8px!important}
+ .communications-page>.communications-context{align-items:flex-start!important;gap:12px!important;padding:24px 1px 18px!important}
+ .communications-page>.communications-context h1{font-size:30px!important}
+ .communications-page>.communications-context p{max-width:250px!important;font-size:11px!important}
+ .communications-page .communications-new{height:37px!important;padding:0 10px!important;font-size:10px!important}
+ .communications-page>.messages-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(190px,36%) minmax(390px,1fr)!important;min-height:640px!important}
+ .communications-page>.messages-layout>.messages-sidebar{min-height:0!important;max-height:310px!important;padding:13px!important;border-right:0!important;border-bottom:1px solid rgba(186,208,219,.12)!important}
+ .communications-page>.messages-layout>.conversation-panel{min-height:390px!important}
+ .communications-page .conversation-panel>.conversation-empty{padding:28px 18px!important}
+ .communications-page .conversation-panel>.message-stream{padding:15px!important}
+ .communications-page .conversation-panel .message-bubble{max-width:88%!important}
+}
