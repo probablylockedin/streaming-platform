@@ -882,3 +882,29 @@ main.social-page.communications-page>.communications-context .communications-new
  stroke:var(--accent-ink)!important;
  transition:stroke .18s ease;
 }
+
+
+/* Profile control: keep the control itself neutral; reserve the theme accent
+   for the avatar and earned level progress. */
+:root[data-theme] .profile-button{
+  background:rgba(255,255,255,.035)!important;
+  border:1px solid rgba(225,230,238,.13)!important;
+  box-shadow:none!important;
+}
+:root[data-theme] .profile-button:hover,
+:root[data-theme] .profile-button[aria-expanded="true"]{
+  background:rgba(255,255,255,.075)!important;
+  border-color:rgba(225,230,238,.2)!important;
+}
+:root[data-theme] .profile-button>svg{color:#b8c0cc!important}
+:root[data-theme] .profile-button .avatar-level-track{
+  stroke:rgba(225,230,238,.24)!important;
+}
+:root[data-theme] .profile-button .avatar-level-progress{
+  stroke:var(--accent)!important;
+}
+:root[data-theme] .profile-button .avatar{
+  background:linear-gradient(145deg,var(--accent-bright),var(--accent))!important;
+  color:var(--accent-ink)!important;
+  border-color:rgba(225,230,238,.2)!important;
+}
