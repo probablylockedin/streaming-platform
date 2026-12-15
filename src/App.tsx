@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
@@ -14,11 +14,30 @@ type Season={id:number;seasonNumber:number;title:string;description:string;artwo
 type Episode={id:number;episodeNumber:number;title:string;description:string;runtime:string;thumbnailUrl:string;playbackUrl?:string;hasPlayback:boolean;status:"draft"|"published";releaseDate:string|null;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;rightsVerified?:number;playbackVerified?:number};
 type Playback={playbackUrl:string;playbackType:"file"|"hls";sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string};
 
-function useLoadUser(){const [user,setUser]=useState<User|null>(null);useEffect(()=>{api<{user:User|null}>("/api/me").then(d=>setUser(d.user)).catch(()=>setUser(null));},[]);return [user,setUser] as const;}
+type SessionStatus="checking"|"ready"|"unavailable";
+function useLoadUser(){
+  const [user,setUser]=useState<User|null>(null);
+  const [sessionStatus,setSessionStatus]=useState<SessionStatus>("checking");
+  const checkSession=useCallback(async()=>{
+    setSessionStatus("checking");
+    try {
+      const data=await api<{user:User|null}>("/api/me");
+      setUser(data.user);
+      setSessionStatus("ready");
+    } catch {
+      // A failed request is not proof that the visitor is signed out.
+      // Keep protected routes in place rather than bouncing to /login.
+      setSessionStatus("unavailable");
+    }
+  },[]);
+  useEffect(()=>{void checkSession();},[checkSession]);
+  return {user,setUser,sessionStatus,retrySession:checkSession} as const;
+}
 
 export default function App(){return <BrowserRouter><AppRoutes/></BrowserRouter>}
 function AppRoutes(){
-  const [user,setUser]=useLoadUser(),[titles,setTitles]=useState<Title[]>([]),[toast,setToast]=useState(""),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState<"login"|"register">("login"),[mobile,setMobile]=useState(false),[messagesOpen,setMessagesOpen]=useState(false);
+  const {user,setUser,sessionStatus,retrySession}=useLoadUser();
+  const [titles,setTitles]=useState<Title[]>([]),[toast,setToast]=useState(""),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState<"login"|"register">("login"),[mobile,setMobile]=useState(false),[messagesOpen,setMessagesOpen]=useState(false);
   const loadTitles=async()=>{const data=await api<{titles:Title[]}>("/api/titles?limit=100");setTitles(data.titles)};
   useEffect(()=>{void loadTitles().catch(error=>setToast(error instanceof Error?error.message:"Unable to load the catalog"))},[user]);
   useEffect(()=>{if(toast){const t=setTimeout(()=>setToast(""),3500);return()=>clearTimeout(t)}},[toast]);
@@ -31,7 +50,7 @@ function AppRoutes(){
   const signOut=async(redirectTo="/")=>{await api("/api/auth/logout",{method:"POST"}).catch(()=>{});setUser(null);setToast("Signed out");window.location.href=redirectTo};
   return <div className="app-shell">
     <Header user={user} onAuth={()=>setAuthOpen(true)} onSignOut={signOut} onOpenMessages={()=>setMessagesOpen(true)} mobile={mobile} setMobile={setMobile}/>
-    <Routes>
+    {sessionStatus==="checking" ? <main className="session-check-screen" aria-live="polite"><div className="session-check-mark">L</div><p>Restoring your Lumen session…</p></main> : sessionStatus==="unavailable" ? <main className="session-check-screen" aria-live="polite"><div className="session-check-mark">L</div><h1>We couldn't check your session</h1><p>Your page hasn't been redirected or signed out. Check your connection and try again.</p><button className="primary-button" type="button" onClick={()=>void retrySession()}>Try again</button></main> : <Routes>
       <Route path="/" element={<Home titles={titles} user={user} onToggle={toggleList}/>}/>
       <Route path="/movies" element={<Catalog kind="movie" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
@@ -57,7 +76,7 @@ function AppRoutes(){
       <Route path="/admin" element={user?.role==="admin"?<AdminDashboard currentUserId={user.id} onToast={setToast}/>:<Navigate to="/"/>}/>
       <Route path="/studio/*" element={user?.role==="admin"?<Studio onToast={setToast} onUpdated={loadTitles}/>:<Navigate to="/"/>}/>
       <Route path="*" element={<NotFound/>}/>
-    </Routes>
+    </Routes>}
     <Footer user={user}/>
     {messagesOpen&&user&&<div className="messages-drawer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setMessagesOpen(false)}}><aside className="messages-drawer" role="dialog" aria-modal="false" aria-label="Lumen communications"><MessagesPage userId={user.id} drawer onClose={()=>setMessagesOpen(false)}/><Link className="messages-full-page-link" to="/messages" onClick={()=>setMessagesOpen(false)}>Open full Messages page <ArrowUpRight size={14}/></Link></aside></div>}
     {authOpen&&<AuthModal mode={authMode} setMode={setAuthMode} close={()=>setAuthOpen(false)} setUser={setUser} onToast={setToast}/>}

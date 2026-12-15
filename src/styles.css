@@ -18,3 +18,8 @@
 @import "./styles/music-library.css";
 @import "./styles/product-pages.css";
 @import "./styles/social-pages.css";
+
+.session-check-screen{min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:48px 24px;text-align:center;color:var(--text,#f2f0eb)}
+.session-check-screen p{max-width:440px;margin:0;color:var(--muted,#a9a49a);line-height:1.6}
+.session-check-screen h1{margin:8px 0 0;font-size:clamp(24px,4vw,34px);letter-spacing:-.04em}
+.session-check-mark{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(216,194,154,.35);border-radius:14px;background:rgba(216,194,154,.12);color:#e0c99f;font-weight:750;font-size:22px}
