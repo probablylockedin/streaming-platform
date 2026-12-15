@@ -78,3 +78,101 @@
  .conversation-call-actions button{padding:7px 8px}
 }
 @media(max-width:390px){.messages-drawer-content{padding-left:11px;padding-right:11px}.messages-drawer-content .messages-tabs button{font-size:9px}.conversation-call-actions{gap:4px}.conversation-call-actions button{font-size:9px;padding:6px}}
+
+/* Compact, persistent communications dock — leaves the Lumen page usable */
+.messages-drawer-backdrop{position:fixed;inset:0;z-index:1100;display:flex;justify-content:flex-end;align-items:flex-start;padding:12px;pointer-events:none;background:transparent;backdrop-filter:none;animation:none}
+.messages-drawer{pointer-events:auto;width:390px;max-width:calc(100vw - 24px);height:min(760px,calc(100dvh - 24px));min-height:420px;border:1px solid rgba(255,255,255,.13);border-radius:16px;overflow:hidden;background:#11110f;box-shadow:0 18px 65px rgba(0,0,0,.52);animation:messagesSlide .2s ease}
+.messages-drawer-content{display:flex;flex-direction:column;gap:0;min-height:0;height:100%;overflow:hidden;padding:0;background:linear-gradient(160deg,#171614,#10100f 72%);color:#f5f1e9}
+.messages-drawer-content .social-heading,.messages-drawer-content>.messages-tabs{display:none}
+.communications-topbar{height:58px;flex:none;display:flex;align-items:center;gap:10px;padding:9px 10px 9px 14px;border-bottom:1px solid rgba(255,255,255,.075);background:rgba(255,255,255,.018)}
+.communications-title{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap}
+.communications-title strong{font-size:12px;letter-spacing:-.01em;color:#eee9e0}
+.communications-title small{display:none}
+.communications-live-dot{width:7px;height:7px;border-radius:50%;background:#75b99b;box-shadow:0 0 0 3px rgba(117,185,155,.12)}
+.communications-tools{display:flex;align-items:center;gap:3px;margin-left:auto;padding:3px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:#0e0e0d}
+.communications-tools button{position:relative;width:35px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#99948c;cursor:pointer;transition:background .16s,color .16s}
+.communications-tools button:hover{background:rgba(255,255,255,.07);color:#eee9e0}
+.communications-tools button.active{background:#302c26;color:#e3d2b6;box-shadow:inset 0 0 0 1px rgba(215,201,178,.12)}
+.communications-tools button i{position:absolute;right:1px;top:0;min-width:14px;height:14px;padding:0 3px;border-radius:9px;background:#bd896c;color:#160f0c;font-size:9px;font-style:normal;line-height:14px}
+.discord-glyph{width:18px;height:18px;display:grid;place-items:center;border-radius:6px;background:#5865f2;color:white;font-size:12px;font-weight:850;letter-spacing:-.08em}
+.communications-close{width:29px;height:29px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#99948c;cursor:pointer}
+.communications-close:hover{background:rgba(255,255,255,.08);color:white}
+.communications-context{height:57px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:9px 15px;border-bottom:1px solid rgba(255,255,255,.06)}
+.communications-context .eyebrow{display:block;margin-bottom:3px;font-size:8px;letter-spacing:.17em;color:#9c907c}
+.communications-context h1{margin:0;font-size:19px;line-height:1.1;letter-spacing:-.04em;color:#f2eee7}
+.communications-new{padding:7px 10px;border:1px solid rgba(215,201,178,.19);border-radius:8px;background:rgba(215,201,178,.08);color:#e0d0b6;font-size:10px;font-weight:650;cursor:pointer}
+.messages-drawer-content .messages-layout{display:grid;grid-template-columns:132px minmax(0,1fr);flex:1;min-height:0;overflow:hidden;border:0;border-radius:0;background:transparent;box-shadow:none}
+.messages-drawer-content .messages-sidebar{min-width:0;overflow:auto;padding:10px 8px;border-right:1px solid rgba(255,255,255,.07);border-bottom:0}
+.messages-drawer-content .social-search{display:flex;gap:6px;padding:8px;border:1px solid rgba(255,255,255,.07);border-radius:8px;background:#1b1a18}
+.messages-drawer-content .social-search svg{width:13px;flex:none}
+.messages-drawer-content .social-search input{font-size:10px}
+.messages-drawer-content .social-side-section{margin-top:14px}
+.messages-drawer-content .social-side-section h3{font-size:8px;letter-spacing:.12em;margin:0 0 7px}
+.messages-drawer-content .messages-section-heading button{width:22px;height:22px;font-size:14px}
+.messages-drawer-content .conversation-row{gap:6px;padding:7px 5px;margin:2px 0;border-radius:8px}
+.messages-drawer-content .conversation-row .social-avatar{width:25px;height:25px;font-size:10px}
+.messages-drawer-content .conversation-row strong{font-size:10px}
+.messages-drawer-content .conversation-row small{font-size:8px;max-width:82px}
+.messages-drawer-content .social-muted{font-size:10px}
+.messages-drawer-content .conversation-panel{height:100%;min-height:0;overflow:hidden;background:rgba(255,255,255,.008)}
+.messages-drawer-content .conversation-empty{padding:18px}
+.messages-drawer-content .conversation-empty svg{width:25px}
+.messages-drawer-content .conversation-empty h2{font-size:15px;margin:10px 0 5px}
+.messages-drawer-content .conversation-empty p{font-size:10px}
+.messages-drawer-content .conversation-header{min-height:49px;padding:8px 10px;gap:7px}
+.messages-drawer-content .conversation-header .social-avatar{width:27px;height:27px;font-size:10px}
+.messages-drawer-content .conversation-header strong{font-size:10px}
+.messages-drawer-content .conversation-call-actions{gap:4px}
+.messages-drawer-content .conversation-call-actions button{width:27px;height:27px;padding:0;display:grid;place-items:center}
+.messages-drawer-content .message-stream{gap:9px;padding:12px 10px;overflow:auto}
+.messages-drawer-content .message-bubble{max-width:88%;padding:8px 10px;border-radius:10px 10px 10px 3px}
+.messages-drawer-content .message-bubble p{font-size:10px;line-height:1.45}
+.messages-drawer-content .message-bubble span,.messages-drawer-content .message-bubble small{font-size:8px}
+.messages-drawer-content .message-compose{flex:none;padding:9px;gap:6px}
+.messages-drawer-content .message-compose input{min-width:0;padding:9px 10px;font-size:10px}
+.messages-drawer-content .message-compose button{min-width:32px;padding:7px}
+.messages-drawer-content .messages-friends{flex:1;min-height:0;overflow:auto;padding:10px;gap:6px}
+.messages-drawer-content .messages-friends .social-person{padding:8px;border-radius:8px}
+.messages-drawer-content .messages-friends .social-person strong{font-size:10px}
+.messages-drawer-content .messages-friends .social-person button{padding:6px 7px;font-size:9px}
+.messages-drawer-content .social-alert{margin:7px 9px;padding:8px;font-size:10px}
+.messages-drawer-content .discord-chat-connect{flex:1;min-height:0;justify-content:center;padding:18px;gap:9px;border:0;border-radius:0;background:transparent}
+.messages-drawer-content .discord-chat-connect .discord-mark{width:38px;height:38px;border-radius:12px;font-size:18px}
+.messages-drawer-content .discord-chat-connect h2{font-size:16px}
+.messages-drawer-content .discord-chat-connect p{font-size:10px;line-height:1.5}
+.messages-drawer-content .discord-chat-connect small{font-size:9px}
+.messages-drawer-content .discord-integration-status{font-size:9px;padding:8px 10px}
+.messages-drawer-content .discord-chat-connect .social-primary{min-width:0;padding:8px 11px;font-size:10px}
+.messages-drawer-content .messages-full-page-link{flex:none;padding:11px 14px;font-size:10px;border-top:1px solid rgba(255,255,255,.07)}
+.messages-drawer-content .group-create-backdrop{z-index:1200}
+.server-chat-view{display:grid;grid-template-columns:116px minmax(0,1fr);flex:1;min-height:0;overflow:hidden}
+.server-channel-list{display:flex;flex-direction:column;gap:10px;min-width:0;padding:11px 9px;border-right:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.012)}
+.server-identity{display:flex;align-items:center;gap:7px;min-width:0}
+.server-avatar{width:27px;height:27px;display:grid;place-items:center;flex:none;border-radius:8px;background:rgba(215,201,178,.12);color:#d8c6a8}
+.server-identity>span:last-child{display:grid;min-width:0;gap:2px}
+.server-identity strong{font-size:10px;color:#eee8df}
+.server-identity small{font-size:8px;color:#89837a}
+.server-connection-state,.server-connect-state{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid rgba(255,255,255,.07);border-radius:7px;color:#b8afa1;font-size:8px}
+.server-channel-label{margin-top:7px;color:#8d867c;font-size:8px;letter-spacing:.14em}
+.server-channel-placeholder{padding:7px 6px;border-radius:6px;background:rgba(255,255,255,.04);color:#9d968b;font-size:9px}
+.server-connect-note{margin:0;color:#888177;font-size:8px;line-height:1.5}
+.server-channel-list>a,.server-chat-empty>a{display:flex;align-items:center;gap:5px;color:#d6c4a5;font-size:9px;text-decoration:none}
+.server-chat-main{display:grid;place-items:center;min-width:0;min-height:0;padding:16px}
+.server-chat-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;max-width:230px}
+.server-chat-icon{width:43px;height:43px;display:grid;place-items:center;border:1px solid rgba(215,201,178,.15);border-radius:14px;background:rgba(215,201,178,.07);color:#d4c1a0}
+.server-chat-empty h2{margin:0;color:#f0ebe2;font-size:15px;letter-spacing:-.025em}
+.server-chat-empty p{margin:0;color:#999187;font-size:10px;line-height:1.55}
+.server-chat-empty .server-connect-state{margin:2px 0;font-size:8px}
+.communications-feature-state{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+.communications-feature-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:rgba(215,201,178,.1);color:#d8c6a8}
+.communications-feature-state>.eyebrow{font-size:8px;letter-spacing:.16em;color:#a99a80}
+.communications-feature-state h2{margin:0;font-size:16px;color:#f0ebe2}
+.communications-feature-state p{max-width:280px;margin:0;color:#999187;font-size:10px;line-height:1.55}
+.call-feature-options{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;max-width:280px;margin:5px 0}
+.call-feature-options>div{display:grid;justify-items:center;gap:5px;padding:11px 6px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.025);color:#d3c1a2}
+.call-feature-options strong{font-size:9px;color:#e5ded2}
+.call-feature-options small{font-size:8px;color:#8f897f}
+.communications-feature-state .server-connect-state{font-size:9px}
+.discord-glyph.large{width:42px;height:42px;border-radius:13px;font-size:20px}
+.messages-drawer-content .discord-dm-connect{flex:1;min-height:0}
+@media(max-width:600px){.messages-drawer-backdrop{padding:0}.messages-drawer{width:100vw;max-width:100vw;height:100dvh;min-height:0;border:0;border-radius:0}.messages-drawer-content{padding:0}.communications-topbar{padding-left:12px}.communications-tools button{width:38px}.messages-drawer-content .messages-layout{grid-template-columns:116px minmax(0,1fr)}}
