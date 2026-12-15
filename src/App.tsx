@@ -551,8 +551,7 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
       <h3>Your library</h3><Link to="/list">My List</Link>{user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>
     </nav>
     <nav className="footer-column" aria-label="Platform">
-      <h3>Platform</h3><Link to="/products">Products & downloads</Link><Link to="/discord">Discord community</Link><Link to="/music">Lumen Music</Link><Link to="/">Lumen Streaming</Link>
-      <Link className="footer-discord-button" to="/discord">Join our Discord <ArrowUpRight size={13}/></Link>
+      <h3>Platform</h3><Link to="/products">Products & downloads</Link><Link to="/discord">Discord community</Link>
     </nav>
     <nav className="footer-column" aria-label="Account">
       <h3>Account</h3>{user?<Link to="/account/overview">Account settings</Link>:<Link to="/login">Sign in</Link>}{user?<Link to="/account/security">Security</Link>:<Link to="/register">Create account</Link>}{user?.role==="admin"&&<Link to="/admin">Administration</Link>}
