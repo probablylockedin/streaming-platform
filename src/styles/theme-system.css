@@ -1213,3 +1213,167 @@ main.social-page.communications-page>.communications-context .communications-new
   color:var(--accent-bright)!important;
   border-top:1px solid var(--accent-border)!important;
 }
+
+
+/* Communications detail pass: message header and every message/call dialog
+   use the selected theme accent consistently, not the neutral fallback. */
+:root[data-theme] .messages-drawer-content .conversation-header,
+:root[data-theme] .social-page .conversation-header{
+  background:linear-gradient(115deg,#303a47 0%,#29323e 100%)!important;
+  border:1px solid var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .conversation-header>strong,
+:root[data-theme] .social-page .conversation-header>strong{
+  color:#fff!important;
+}
+:root[data-theme] .conversation-call-actions button{
+  background:var(--accent-soft)!important;
+  border:1px solid var(--accent-border)!important;
+  color:var(--accent-bright)!important;
+}
+:root[data-theme] .conversation-call-actions button:not(:disabled):hover{
+  background:var(--accent)!important;color:var(--accent-ink)!important;
+}
+:root[data-theme] .conversation-call-actions button:disabled{
+  opacity:.58!important;
+}
+:root[data-theme] .messages-drawer-content .message-compose,
+:root[data-theme] .social-page .message-compose{
+  background:#29323e!important;
+  border:1px solid var(--accent-border)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.16)!important;
+}
+:root[data-theme] .messages-drawer-content .message-compose button,
+:root[data-theme] .social-page .message-compose button{
+  background:var(--accent)!important;border-color:var(--accent)!important;
+  color:var(--accent-ink)!important;
+}
+:root[data-theme] .messages-drawer-content .message-compose button:hover,
+:root[data-theme] .social-page .message-compose button:hover{
+  background:var(--accent-bright)!important;color:var(--accent-ink)!important;
+}
+:root[data-theme] .group-create-backdrop,
+:root[data-theme] .call-modal-backdrop{
+  background:rgba(5,8,13,.76)!important;
+  backdrop-filter:blur(7px)!important;
+}
+:root[data-theme] .new-message-modal,
+:root[data-theme] .new-call-modal{
+  background:linear-gradient(155deg,#303a47 0%,#252e39 58%,#202832 100%)!important;
+  border:1px solid var(--accent-border)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 0 1px var(--accent-soft)!important;
+  color:#f2f4f7!important;
+}
+:root[data-theme] .new-message-modal h2,
+:root[data-theme] .new-call-modal h2{
+  color:#fff!important;
+}
+:root[data-theme] .new-message-modal>p,
+:root[data-theme] .new-call-modal>p{
+  color:#c0c8d3!important;
+}
+:root[data-theme] .new-message-modal .eyebrow,
+:root[data-theme] .new-call-modal .eyebrow{
+  color:var(--accent-bright)!important;
+}
+:root[data-theme] .new-message-modal .watch-modal-close,
+:root[data-theme] .new-call-modal .watch-modal-close{
+  background:rgba(255,255,255,.055)!important;
+  border:1px solid var(--accent-border)!important;
+  color:#e7ebf1!important;
+}
+:root[data-theme] .new-message-modal .watch-modal-close:hover,
+:root[data-theme] .new-call-modal .watch-modal-close:hover{
+  background:var(--accent-soft)!important;color:var(--accent-bright)!important;
+  border-color:var(--accent)!important;
+}
+:root[data-theme] .new-message-options>button,
+:root[data-theme] .new-message-friend-list>button,
+:root[data-theme] .new-message-friend-list>label,
+:root[data-theme] .call-type-picker>button,
+:root[data-theme] .call-friend-list>label{
+  background:rgba(15,20,28,.38)!important;
+  border:1px solid rgba(220,230,242,.13)!important;
+  color:#e8edf4!important;
+}
+:root[data-theme] .new-message-options>button:hover,
+:root[data-theme] .new-message-friend-list>button:hover,
+:root[data-theme] .new-message-friend-list>label:hover,
+:root[data-theme] .call-type-picker>button:hover,
+:root[data-theme] .call-friend-list>label:hover{
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .new-message-options>button.selected,
+:root[data-theme] .new-message-friend-list>button.selected,
+:root[data-theme] .new-message-friend-list>label.selected,
+:root[data-theme] .call-type-picker>button.selected,
+:root[data-theme] .call-friend-list>label.chosen{
+  background:var(--accent-soft)!important;
+  border-color:var(--accent)!important;
+  box-shadow:inset 0 0 0 1px var(--accent-border)!important;
+}
+:root[data-theme] .new-message-options svg,
+:root[data-theme] .new-message-friend-list i,
+:root[data-theme] .call-type-picker svg,
+:root[data-theme] .call-friend-list label>i{
+  color:var(--accent)!important;stroke:var(--accent)!important;
+}
+:root[data-theme] .new-message-options strong,
+:root[data-theme] .new-message-friend-list strong,
+:root[data-theme] .call-type-picker strong,
+:root[data-theme] .call-friend-list strong{
+  color:#f5f7fa!important;
+}
+:root[data-theme] .new-message-options small,
+:root[data-theme] .new-message-friend-list small,
+:root[data-theme] .call-type-picker small,
+:root[data-theme] .call-friend-list small,
+:root[data-theme] .new-message-friend-list p,
+:root[data-theme] .call-friend-list p{
+  color:#b2bdca!important;
+}
+:root[data-theme] .new-message-section-label,
+:root[data-theme] .call-friend-heading{
+  color:var(--accent-bright)!important;
+}
+:root[data-theme] .new-message-section-label span,
+:root[data-theme] .call-friend-heading span{
+  color:#c3ccd8!important;
+}
+:root[data-theme] .new-message-modal>input{
+  background:#1b232d!important;color:#f4f6f9!important;
+  border:1px solid var(--accent-border)!important;
+}
+:root[data-theme] .new-message-modal>input:focus{
+  border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)!important;
+}
+:root[data-theme] .new-message-modal .social-primary,
+:root[data-theme] .new-call-modal .call-modal-footer button{
+  background:var(--accent)!important;border:1px solid var(--accent)!important;
+  color:var(--accent-ink)!important;
+}
+:root[data-theme] .new-message-modal .social-primary:hover:not(:disabled),
+:root[data-theme] .new-call-modal .call-modal-footer button:hover:not(:disabled){
+  background:var(--accent-bright)!important;border-color:var(--accent-bright)!important;
+}
+:root[data-theme] .new-message-modal .social-primary:disabled,
+:root[data-theme] .new-call-modal .call-modal-footer button:disabled{
+  opacity:.48!important;
+}
+:root[data-theme] .new-call-modal .call-modal-footer{
+  border-top:1px solid var(--accent-border)!important;
+  background:rgba(12,17,24,.22)!important;
+}
+:root[data-theme] .new-call-modal .call-modal-footer>span{
+  color:#b7c1ce!important;
+}
+:root[data-theme] .new-call-modal .call-friend-list input,
+:root[data-theme] .new-message-modal .new-message-friend-list input{
+  accent-color:var(--accent)!important;
+}
+:root[data-theme] .friend-add-menu,
+:root[data-theme] .friend-popup,
+:root[data-theme] .group-create-modal{
+  border-color:var(--accent-border)!important;
+}
