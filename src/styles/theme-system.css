@@ -941,3 +941,182 @@ main.social-page.communications-page>.communications-context .communications-new
   color:var(--accent)!important;
   stroke:var(--accent)!important;
 }
+
+
+/* Communications surfaces: consistently use the selected theme accent. */
+:root[data-theme] .messages-drawer{
+  border-left-color:var(--accent-border)!important;
+  background:#171a20!important;
+}
+:root[data-theme] .messages-drawer-content,
+:root[data-theme] .social-page.communications-page{
+  color:#eef1f5!important;
+}
+:root[data-theme] .communications-header,
+:root[data-theme] .communications-utility-row,
+:root[data-theme] .communications-context{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .communications-brand-mark{
+  background:linear-gradient(145deg,var(--accent-bright),var(--accent))!important;
+  border-color:var(--accent-border)!important;
+  color:var(--accent-ink)!important;
+  box-shadow:0 4px 18px var(--theme-glow)!important;
+}
+:root[data-theme] .communications-tools .icon-tab,
+:root[data-theme] .communications-navigation .icon-tab{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .communications-tools .icon-tab.active,
+:root[data-theme] .communications-navigation .icon-tab.active{
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-border)!important;
+  color:var(--accent-bright)!important;
+  box-shadow:inset 0 0 0 1px var(--accent-soft)!important;
+}
+:root[data-theme] .communications-tools .icon-tab i{
+  background:var(--accent)!important;color:var(--accent-ink)!important;
+}
+:root[data-theme] .communications-primary-tabs .primary-tab,
+:root[data-theme] .communications-navigation .primary-tab{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .communications-primary-tabs .primary-tab.active,
+:root[data-theme] .communications-navigation .primary-tab.active{
+  background:linear-gradient(145deg,var(--accent-soft),#20242c 82%)!important;
+  border-color:var(--accent-border)!important;
+  color:var(--accent-bright)!important;
+  box-shadow:inset 0 -2px var(--accent)!important;
+}
+:root[data-theme] .communications-primary-tabs .primary-tab.active:after{
+  background:var(--accent)!important;
+}
+:root[data-theme] .messages-drawer-content .messages-layout,
+:root[data-theme] .social-page .messages-layout{
+  border-color:var(--accent-border)!important;
+  background:#14171d!important;
+}
+:root[data-theme] .messages-drawer-content .messages-sidebar,
+:root[data-theme] .social-page .messages-sidebar{
+  border-color:var(--accent-border)!important;
+  background:#181b21!important;
+}
+:root[data-theme] .messages-drawer-content .social-search,
+:root[data-theme] .social-page .messages-sidebar .social-search,
+:root[data-theme] .friend-popup .social-search{
+  background:#101318!important;
+  border:1px solid var(--accent-border)!important;
+  color:var(--accent)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.025)!important;
+}
+:root[data-theme] .messages-drawer-content .social-search:focus-within,
+:root[data-theme] .social-page .messages-sidebar .social-search:focus-within,
+:root[data-theme] .friend-popup .social-search:focus-within{
+  border-color:var(--accent)!important;
+  box-shadow:0 0 0 3px var(--accent-soft)!important;
+}
+:root[data-theme] .social-search>svg{color:var(--accent)!important}
+:root[data-theme] .social-search input{
+  color:#f0f2f5!important;background:transparent!important;
+}
+:root[data-theme] .social-search input::placeholder{color:#929ba8!important}
+:root[data-theme] .messages-drawer-content .conversation-row.active,
+:root[data-theme] .social-page .conversation-row.active{
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-border)!important;
+  box-shadow:inset 3px 0 var(--accent)!important;
+}
+:root[data-theme] .messages-drawer-content .conversation-row:hover,
+:root[data-theme] .social-page .conversation-row:hover{
+  background:var(--accent-soft)!important;
+}
+:root[data-theme] .messages-drawer-content .conversation-row .social-avatar,
+:root[data-theme] .social-page .conversation-row .social-avatar,
+:root[data-theme] .messages-friends .social-avatar{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .conversation-header,
+:root[data-theme] .social-page .conversation-header,
+:root[data-theme] .messages-drawer-content .message-compose,
+:root[data-theme] .social-page .message-compose{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .message-compose input,
+:root[data-theme] .social-page .message-compose input,
+:root[data-theme] .messages-drawer-content .server-message-compose input,
+:root[data-theme] .social-page .server-message-compose input{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-full-page-link{
+  border-color:var(--accent-border)!important;
+  color:var(--accent-bright)!important;
+}
+:root[data-theme] .messages-full-page-link:hover{
+  background:var(--accent-soft)!important;color:#fff!important;
+}
+:root[data-theme] .calls-recent-panel,
+:root[data-theme] .calls-overview,
+:root[data-theme] .calls-history-empty,
+:root[data-theme] .calls-start-panel,
+:root[data-theme] .calls-bottom-tip{
+  border-color:var(--accent-border)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.025),0 12px 34px rgba(0,0,0,.12)!important;
+}
+:root[data-theme] .calls-recent-panel .calls-panel-heading,
+:root[data-theme] .calls-recent-panel .calls-empty-state{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .calls-recent-panel .calls-empty-icon,
+:root[data-theme] .calls-history-icon,
+:root[data-theme] .calls-start-icon{
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-border)!important;
+  color:var(--accent)!important;
+}
+:root[data-theme] .calls-period-label{
+  border-color:var(--accent-border)!important;
+  background:var(--accent-soft)!important;color:var(--accent-bright)!important;
+}
+:root[data-theme] .friend-heading-actions .friend-plus-button,
+:root[data-theme] .messages-section-heading button,
+:root[data-theme] .social-person button{
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-border)!important;
+  color:var(--accent-bright)!important;
+}
+:root[data-theme] .friend-heading-actions .friend-plus-button:hover,
+:root[data-theme] .messages-section-heading button:hover,
+:root[data-theme] .social-person button:hover{
+  background:var(--accent)!important;
+  border-color:var(--accent)!important;
+  color:var(--accent-ink)!important;
+}
+:root[data-theme] .friend-add-menu{
+  background:linear-gradient(150deg,#252a33,#171a20)!important;
+  border:1px solid var(--accent-border)!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.48),0 0 0 1px var(--accent-soft)!important;
+}
+:root[data-theme] .friend-add-menu button{
+  color:#eef1f5!important;
+  background:transparent!important;
+}
+:root[data-theme] .friend-add-menu button svg{
+  color:var(--accent)!important;stroke:var(--accent)!important;
+}
+:root[data-theme] .friend-add-menu button:hover{
+  background:var(--accent-soft)!important;color:#fff!important;
+}
+:root[data-theme] .friend-add-menu button span{
+  background:var(--accent)!important;color:var(--accent-ink)!important;
+}
+:root[data-theme] .friend-popup,
+:root[data-theme] .friend-popup-heading,
+:root[data-theme] .friend-popup-content .social-person{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .friend-popup-heading>button{
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .friend-popup-heading>button:hover{
+  color:var(--accent-bright)!important;background:var(--accent-soft)!important;
+}
