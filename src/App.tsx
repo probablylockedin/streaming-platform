@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, Link2, LogOut, Menu, Play, Plus, Search, Settings, Shield, ShieldCheck, Trash2, Tv, Unlink, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
@@ -359,7 +359,7 @@ function AccountSecurity({onToast,onSignOut}:{onToast:(v:string)=>void;onSignOut
 function AccountConnections({onToast}:{onToast:(v:string)=>void}){
   const [status,setStatus]=useState<{configured:boolean;connected:boolean;account:{id:string;username:string;globalName:string;avatar:string}|null;dmApprovalRequired:boolean;dmAccess:boolean}|null>(null);
   const [busy,setBusy]=useState(false);
-  const refresh=useCallback(async()=>{try{const data=await api<{configured:boolean;connected:boolean;account:AccountConnections["prototype"] extends never?never:{id:string;username:string;globalName:string;avatar:string}|null;dmApprovalRequired:boolean;dmAccess:boolean}>("/api/discord/account");setStatus(data)}catch(error){onToast(error instanceof Error?error.message:"Unable to load connected accounts")}},[onToast]);
+  const refresh=useCallback(async()=>{try{const data=await api<{configured:boolean;connected:boolean;account:{id:string;username:string;globalName:string;avatar:string}|null;dmApprovalRequired:boolean;dmAccess:boolean}>("/api/discord/account");setStatus(data)}catch(error){onToast(error instanceof Error?error.message:"Unable to load connected accounts")}},[onToast]);
   useEffect(()=>{void refresh();const result=new URLSearchParams(window.location.search).get("discord");if(result==="connected")onToast("Discord account connected");else if(result)onToast(result==="authorization_denied"?"Discord authorization was cancelled.":"Discord connection could not be completed.");},[refresh,onToast]);
   const connect=()=>{setBusy(true);window.location.href="/api/discord/oauth/start"};
   const disconnect=async()=>{setBusy(true);try{await api("/api/discord/account",{method:"DELETE"});await refresh();onToast("Discord account disconnected")}catch(error){onToast(error instanceof Error?error.message:"Unable to disconnect Discord")}finally{setBusy(false)}};
