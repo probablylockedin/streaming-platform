@@ -385,3 +385,12 @@
 :root[data-theme] .nav-dropdown-link.active{color:var(--accent-bright)!important;background:var(--accent-soft)!important}
 :root[data-theme] .nav-dropdown-heading,
 :root[data-theme] .nav-dropdown-soon small{color:var(--accent)!important}
+
+
+/* Make only the three grouped navigation labels use the active Lumen theme color. */
+:root[data-theme] .main-nav .nav-group-trigger.nav-link,
+:root[data-theme] .main-nav .nav-group-trigger.nav-link:hover,
+:root[data-theme] .main-nav .nav-group-trigger.nav-link.selected,
+:root[data-theme] .main-nav .nav-group.open .nav-group-trigger.nav-link {
+  color: var(--accent) !important;
+}
