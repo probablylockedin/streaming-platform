@@ -231,7 +231,14 @@ test("member connections, direct messages and synchronized watch parties",async(
   const aliceConversations=await request("/api/messages/conversations");assert.equal(aliceConversations.body.conversations.length,1);
   const thread=await request(`/api/messages/conversations/${conversationId}`);assert.equal(thread.status,200);assert.equal(thread.body.messages[0].body,"Hello from Bob");
   assert.equal((await request(`/api/messages/conversations/${conversationId}`,{method:"POST",body:JSON.stringify({body:"Hello Alice here"})})).status,201);
-  const titleId=fixtureDb.prepare("SELECT id FROM titles WHERE slug='test-film'").get().id;
+  cookie="";const charlie=await request("/api/auth/register",{method:"POST",body:JSON.stringify({name:"Charlie Social",email:"charlie-social@lumen.test",password:"lumenpass123"})});assert.equal(charlie.status,201);const charlieId=charlie.body.user.id,charlieCookie=cookie;
+  cookie=aliceCookie;const charlieRequest=await request("/api/social/requests",{method:"POST",body:JSON.stringify({userId:charlieId})});assert.equal(charlieRequest.status,201);
+  cookie=charlieCookie;assert.equal((await request(`/api/social/requests/${charlieRequest.body.id}/respond`,{method:"POST",body:JSON.stringify({accept:true})})).status,200);
+  cookie=aliceCookie;const group=await request("/api/messages/groups",{method:"POST",body:JSON.stringify({title:"Movie Night Crew",userIds:[bobId,charlieId]})});assert.equal(group.status,201);
+  const groupList=await request("/api/messages/conversations");const groupRow=groupList.body.conversations.find(c=>c.id===group.body.id);assert.equal(groupRow.kind,"group");assert.equal(groupRow.displayName,"Movie Night Crew");assert.equal(groupRow.memberCount,3);
+  assert.equal((await request(`/api/messages/conversations/${group.body.id}`,{method:"POST",body:JSON.stringify({body:"Welcome to the group"})})).status,201);
+  cookie=bobCookie;assert.equal((await request(`/api/messages/conversations/${group.body.id}`)).body.messages[0].body,"Welcome to the group");
+  cookie=aliceCookie;const titleId=fixtureDb.prepare("SELECT id FROM titles WHERE slug='test-film'").get().id;
   const created=await request("/api/watch-parties",{method:"POST",body:JSON.stringify({titleId})});assert.equal(created.status,201);
   cookie=bobCookie;
   assert.equal((await request("/api/watch-parties/join",{method:"POST",body:JSON.stringify({code:created.body.code})})).status,200);

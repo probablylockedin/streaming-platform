@@ -16,7 +16,7 @@ function useLoadUser(){const [user,setUser]=useState<User|null>(null);useEffect(
 
 export default function App(){return <BrowserRouter><AppRoutes/></BrowserRouter>}
 function AppRoutes(){
-  const [user,setUser]=useLoadUser(),[titles,setTitles]=useState<Title[]>([]),[toast,setToast]=useState(""),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState<"login"|"register">("login"),[mobile,setMobile]=useState(false);
+  const [user,setUser]=useLoadUser(),[titles,setTitles]=useState<Title[]>([]),[toast,setToast]=useState(""),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState<"login"|"register">("login"),[mobile,setMobile]=useState(false),[messagesOpen,setMessagesOpen]=useState(false);
   const loadTitles=async()=>{const data=await api<{titles:Title[]}>("/api/titles?limit=100");setTitles(data.titles)};
   useEffect(()=>{void loadTitles().catch(error=>setToast(error instanceof Error?error.message:"Unable to load the catalog"))},[user]);
   useEffect(()=>{if(toast){const t=setTimeout(()=>setToast(""),3500);return()=>clearTimeout(t)}},[toast]);
@@ -28,7 +28,7 @@ function AppRoutes(){
   };
   const signOut=async()=>{await api("/api/auth/logout",{method:"POST"}).catch(()=>{});setUser(null);setToast("Signed out");window.location.href="/"};
   return <div className="app-shell">
-    <Header user={user} onAuth={()=>setAuthOpen(true)} onSignOut={signOut} mobile={mobile} setMobile={setMobile}/>
+    <Header user={user} onAuth={()=>setAuthOpen(true)} onSignOut={signOut} onOpenMessages={()=>setMessagesOpen(true)} mobile={mobile} setMobile={setMobile}/>
     <Routes>
       <Route path="/" element={<Home titles={titles} user={user} onToggle={toggleList}/>}/>
       <Route path="/movies" element={<Catalog kind="movie" titles={titles} onToggle={toggleList}/>}/>
@@ -55,12 +55,13 @@ function AppRoutes(){
       <Route path="*" element={<NotFound/>}/>
     </Routes>
     <Footer user={user}/>
+    {messagesOpen&&user&&<div className="messages-drawer-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setMessagesOpen(false)}}><aside className="messages-drawer" role="dialog" aria-modal="true" aria-label="Messages"><MessagesPage userId={user.id} drawer onClose={()=>setMessagesOpen(false)}/><Link className="messages-full-page-link" to="/messages" onClick={()=>setMessagesOpen(false)}>Open full Messages page <ArrowUpRight size={14}/></Link></aside></div>}
     {authOpen&&<AuthModal mode={authMode} setMode={setAuthMode} close={()=>setAuthOpen(false)} setUser={setUser} onToast={setToast}/>}
     {toast&&<div className="toast"><span className="toast-check"><Check size={14}/></span>{toast}</div>}
   </div>
 }
 
-function Header({user,onAuth,onSignOut,mobile,setMobile}:{user:User|null;onAuth:()=>void;onSignOut:()=>void;mobile:boolean;setMobile:(v:boolean)=>void}){
+function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:User|null;onAuth:()=>void;onSignOut:()=>void;onOpenMessages:()=>void;mobile:boolean;setMobile:(v:boolean)=>void}){
   const [search,setSearch]=useState(""),[profileOpen,setProfileOpen]=useState(false),navigate=useNavigate(),location=useLocation();
   useEffect(()=>{setMobile(false);setProfileOpen(false)},[location.pathname]);
   const submit=(e:React.FormEvent)=>{e.preventDefault();navigate(search.trim()?"/?q="+encodeURIComponent(search.trim()):"/");setMobile(false)};
@@ -80,7 +81,7 @@ function Header({user,onAuth,onSignOut,mobile,setMobile}:{user:User|null;onAuth:
       <form className="search-box" onSubmit={submit}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Titles, genres..." aria-label="Search titles"/>{search&&<button type="button" className="icon-button clear-search" onClick={()=>setSearch("")} aria-label="Clear search"><X size={14}/></button>}</form>
       {user?<div className="profile-menu-wrap">
         <button className="profile-button" type="button" aria-label="Open account menu" aria-expanded={profileOpen} onClick={()=>setProfileOpen(v=>!v)}><span className="avatar">{user.avatar==="spark"?"L":user.displayName.charAt(0).toUpperCase()}</span><ChevronDown size={14}/></button>
-        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><Link className="profile-dropdown-link" to="/messages" onClick={()=>setProfileOpen(false)}><UserRound size={15}/>Messages</Link><Link className="profile-dropdown-link" to="/watch-together" onClick={()=>setProfileOpen(false)}><Tv size={15}/>Watch Together</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button></div>}
+        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><button className="profile-dropdown-link" type="button" onClick={()=>{setProfileOpen(false);onOpenMessages()}}><UserRound size={15}/>Messages</button><Link className="profile-dropdown-link" to="/watch-together" onClick={()=>setProfileOpen(false)}><Tv size={15}/>Watch Together</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button></div>}
       </div>:<button className="sign-in" onClick={onAuth}>Sign in</button>}
       <button className="mobile-toggle icon-button" type="button" onClick={()=>setMobile(!mobile)} aria-label={mobile?"Close navigation menu":"Open navigation menu"} aria-expanded={mobile} aria-controls="primary-navigation">{mobile?<X size={20}/>:<Menu size={20}/>}</button>
     </div>
