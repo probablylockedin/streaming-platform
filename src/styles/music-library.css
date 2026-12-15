@@ -161,3 +161,53 @@
 
 /* Explicit placement for the first form section (the audio picker). */
 .community-upload-form > .community-upload-section:nth-child(2){grid-column:1;grid-row:2}
+
+
+/* Final responsive sizing for the community upload dialog. */
+.community-upload-backdrop{box-sizing:border-box;align-items:center;justify-content:center;padding:12px;overflow-y:auto}
+.community-upload-form{box-sizing:border-box;width:min(760px,100%);max-height:calc(100dvh - 24px);min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.community-upload-form *, .community-upload-form *::before, .community-upload-form *::after{box-sizing:border-box}
+@media(max-width:650px){
+ .community-upload-backdrop{padding:8px;align-items:center}
+ .community-upload-form{width:100%;max-height:calc(100dvh - 16px);padding:13px 14px 12px;border-radius:13px}
+ .community-upload-heading{padding-bottom:9px;gap:12px}
+ .community-upload-heading h2{margin:4px 0 3px;font-size:19px}
+ .community-upload-heading p{font-size:9px;line-height:1.4}
+ .community-upload-close{width:30px;height:30px}
+ .community-upload-section{padding:9px 0}
+ .community-section-heading{gap:8px;margin-bottom:7px}
+ .community-step{width:21px;height:21px;border-radius:6px}
+ .community-section-heading strong{font-size:10px}
+ .community-section-heading small{font-size:8px}
+ .community-file-picker{min-height:50px;padding:8px;gap:8px}
+ .community-file-icon{width:29px;height:29px}
+ .community-file-copy{gap:3px}
+ .community-file-copy strong{font-size:10px}
+ .community-file-copy small{font-size:8px}
+ .community-file-action{padding:6px 7px;font-size:8px}
+ .community-upload-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 8px}
+ .community-upload-fields label{gap:4px;font-size:9px}
+ .community-upload-fields label em{font-size:7px}
+ .community-upload-fields input,.community-upload-fields select{height:32px;padding:0 8px;font-size:10px}
+ .community-upload-full{grid-column:1/-1}
+ .community-upload-rights{margin:6px 0 8px;font-size:8px;line-height:1.4}
+ .community-upload-actions{gap:7px}
+ .community-upload-actions button{min-height:32px;padding:0 11px;font-size:9px}
+ .community-upload-actions .primary-button{min-width:0}
+}
+@media(max-height:700px){
+ .community-upload-backdrop{padding:7px}
+ .community-upload-form{max-height:calc(100dvh - 14px);padding-top:10px;padding-bottom:10px}
+ .community-upload-heading{padding-bottom:7px}
+ .community-upload-heading h2{margin:3px 0;font-size:18px}
+ .community-upload-section{padding-top:7px;padding-bottom:7px}
+ .community-file-picker{min-height:46px}
+ .community-upload-fields{gap:5px 8px}
+ .community-upload-fields input,.community-upload-fields select{height:30px}
+ .community-upload-rights{margin:5px 0}
+}
+@media(max-width:380px){
+ .community-upload-form{padding-right:11px;padding-left:11px}
+ .community-upload-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .community-upload-actions button{padding:0 9px}
+}
