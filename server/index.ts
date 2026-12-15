@@ -392,13 +392,11 @@ app.post("/api/auth/register",rateLimit(5,15*60*1000),(req,res)=>{
       return Number(result.lastInsertRowid);
     });
     const userId=create();
-    req.session.regenerate(error=>{
-      if(error) return res.status(500).json({ok:false,error:"Unable to start your session.",code:"SESSION"});
-      req.session.userId=userId;
-      req.session.save(error2=>{
-        if(error2) return res.status(500).json({ok:false,error:"Unable to save your session.",code:"SESSION"});
-        res.status(201).json({ok:true,user:currentUser(req)});
-      });
+    req.session.userIds=[...new Set([...(req.session.userIds??(req.session.userId?[req.session.userId]:[])),userId])];
+    req.session.userId=userId;
+    req.session.save(error=>{
+      if(error) return res.status(500).json({ok:false,error:"Unable to save your session.",code:"SESSION"});
+      res.status(201).json({ok:true,user:currentUser(req)});
     });
   } catch(error) {
     if(error instanceof Error&&error.message.includes("UNIQUE")) return res.status(409).json({ok:false,error:"An account with that email already exists.",code:"CONFLICT"});
@@ -411,16 +409,31 @@ app.post("/api/auth/login",rateLimit(8,10*60*1000),(req,res)=>{
   const row=db.prepare('SELECT id,password_hash AS "passwordHash",disabled FROM users WHERE email=?').get(email) as {id:number;passwordHash:string;disabled:number}|undefined;
   if(!row||row.disabled||!bcrypt.compareSync(password,row.passwordHash))
     return res.status(401).json({ok:false,error:"Email or password is incorrect.",code:"INVALID_CREDENTIALS"});
-  req.session.regenerate(error=>{
-    if(error) return res.status(500).json({ok:false,error:"Unable to start your session.",code:"SESSION"});
-    req.session.userId=row.id;
-    req.session.save(error2=>{
-      if(error2) return res.status(500).json({ok:false,error:"Unable to save your session.",code:"SESSION"});
-      res.json({ok:true,user:currentUser(req)});
-    });
+  req.session.userIds=[...new Set([...(req.session.userIds??(req.session.userId?[req.session.userId]:[])),row.id])];
+  req.session.userId=row.id;
+  req.session.save(error=>{
+    if(error) return res.status(500).json({ok:false,error:"Unable to save your session.",code:"SESSION"});
+    res.json({ok:true,user:currentUser(req)});
   });
 });
+app.get("/api/auth/accounts",(req,res)=>{
+  const ids=[...new Set(req.session.userIds??(req.session.userId?[req.session.userId]:[]))];
+  const accounts=ids.map(id=>findUser.get(id)).filter((u):u is User=>Boolean(u)&&!u.disabled);
+  res.json({accounts,activeUserId:req.session.userId??null});
+});
+app.post("/api/auth/switch",(req,res)=>{
+  const id=Number(req.body.userId);
+  const ids=req.session.userIds??(req.session.userId?[req.session.userId]:[]);
+  if(!Number.isInteger(id)||!ids.includes(id)) return res.status(403).json({ok:false,error:"That account is not signed in on this device.",code:"ACCOUNT_NOT_AVAILABLE"});
+  const user=findUser.get(id) as User|undefined;
+  if(!user||user.disabled) return res.status(403).json({ok:false,error:"This account is unavailable.",code:"ACCOUNT_DISABLED"});
+  req.session.userIds=[...new Set(ids)]; req.session.userId=id;
+  req.session.save(error=>{if(error)return res.status(500).json({ok:false,error:"Unable to switch accounts.",code:"SESSION"});res.json({ok:true,user});});
+});
 app.post("/api/auth/logout",(req,res)=>{
+  const ids=req.session.userIds??(req.session.userId?[req.session.userId]:[]);
+  const remaining=ids.filter(id=>id!==req.session.userId);
+  if(remaining.length){req.session.userIds=remaining;req.session.userId=remaining[remaining.length-1];return req.session.save(error=>error?res.status(500).json({ok:false,error:"Unable to sign out.",code:"SESSION"}):res.status(204).end());}
   req.session.destroy(error=>{
     if(error) return res.status(500).json({ok:false,error:"Unable to sign out.",code:"SESSION"});
     res.clearCookie("connect.sid"); res.status(204).end();
