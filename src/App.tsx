@@ -521,31 +521,38 @@ function EmptyState({title,detail}:{title:string;detail:string}){return <div cla
 function NotFound(){return <main className="not-found"><span className="eyebrow">404 · LUMEN</span><h1>This scene isn’t here.</h1><p>The title or page may have moved.</p><Link className="primary-button" to="/">Return home<ArrowRight size={16}/></Link></main>}
 function DiscordPage(){return <main className="product-page community-page"><span className="eyebrow">THE LUMEN COMMUNITY</span><h1>Join us on Discord.</h1><p>Connect with the Lumen community, follow updates, and join the conversation.</p><a className="primary-button" href="https://discord.gg/waA4KNWAfa" target="_blank" rel="noreferrer">Join the Lumen Discord <ArrowUpRight size={16}/></a></main>}
 
-function ProductsPage(){const products=[{name:"Lumen Music for iOS",type:"iPhone and iPad",description:"Take your personal music library with you and listen across your devices."},{name:"Lumen Music for Desktop",type:"Windows and macOS",description:"A dedicated desktop listening experience for your music library."},{name:"Lumen Streaming",type:"Desktop and mobile",description:"Explore the Lumen entertainment experience beyond the browser."},{name:"Lumen Discord Bot",type:"Discord integration",description:"Bring Lumen music and community features into your Discord server."}];return <main className="product-page"><span className="eyebrow">THE LUMEN ECOSYSTEM</span><h1>Products</h1><p className="product-intro">A growing collection of apps, downloads, and tools built to bring Lumen with you.</p><section className="product-grid" aria-label="Lumen products">{products.map((product,index)=><article className="product-card" key={product.name}><span className="product-index">0{index+1}</span><span className="product-type">{product.type}</span><h2>{product.name}</h2><p>{product.description}</p><span className="product-status">Coming soon</span></article>)}</section><p className="product-footnote">Downloads will appear here when each product is ready.</p></main>}
+function ProductsPage(){return <main className="products-hub">
+  <section className="products-hero"><div className="products-hero-copy"><span className="eyebrow">THE LUMEN PLATFORM</span><h1>More ways to experience Lumen.</h1><p>Purpose-built apps and tools that bring your library, your listening, and your community together—wherever you use Lumen.</p><a className="products-hero-link" href="#products">Explore the platform <ArrowRight size={16}/></a></div><div className="products-hero-art"><div className="products-orbit orbit-one"/><div className="products-orbit orbit-two"/><div className="products-app-mark"><Film size={48}/><span>LUMEN</span></div><span className="orbit-label orbit-label-top">ONE ECOSYSTEM</span><span className="orbit-label orbit-label-bottom">BUILT TOGETHER</span></div></section>
+  <section className="products-intro-row" id="products"><div><span className="eyebrow">THE PRODUCT LINEUP</span><h2>One platform. Every screen.</h2></div><p>Choose the experience you need. Product availability and downloads will be published here as each release is ready.</p></section>
+  <section className="products-featured"><div className="products-featured-visual"><div className="device-frame"><div className="device-screen"><div className="device-topline"><span>LUMEN MUSIC</span><span>YOUR LIBRARY</span></div><div className="device-disc"><Play size={58}/></div><div className="device-wave"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><strong>Your music. Everywhere.</strong><small>One library across your devices.</small></div></div><span className="visual-caption">LUMEN MUSIC EXPERIENCE</span></div><div className="products-featured-copy"><span className="product-type">01 / MUSIC APP</span><h3>Lumen Music for iOS</h3><p>Your personal music collection, ready to go. Keep your own uploads and saved tracks connected to your Lumen account, so your library travels with you.</p><ul><li><Check size={15}/> Personal library tied to your account</li><li><Check size={15}/> Access your saved music across devices</li><li><Check size={15}/> Playlists and the shared Lumen catalog</li></ul><div className="product-release-row"><span className="product-status status-planned">Planned release</span><span>iPhone and iPad</span></div><span className="download-unavailable"><ArrowRight size={15}/> Download not available yet</span></div></section>
+  <section className="products-grid-section"><div className="products-section-heading"><span className="eyebrow">MORE FROM LUMEN</span><h2>Tools for the whole experience.</h2></div><div className="products-detail-grid">
+    <article className="product-detail-card"><div className="product-detail-top"><span className="product-icon"><Tv size={23}/></span><span className="product-number">02</span></div><span className="product-type">DESKTOP APP</span><h3>Lumen Music for Desktop</h3><p>A dedicated desktop listening app with your account, personal library, playlists, and shared music in one place.</p><div className="product-platforms"><span>Windows</span><span>macOS</span></div><div className="product-detail-bottom"><span className="product-status status-planned">Planned</span><span className="download-unavailable">Download unavailable</span></div></article>
+    <article className="product-detail-card"><div className="product-detail-top"><span className="product-icon"><Clapperboard size={23}/></span><span className="product-number">03</span></div><span className="product-type">STREAMING SERVICE</span><h3>Lumen Streaming</h3><p>The Lumen viewing experience, with your watchlist and entertainment library accessible across supported screens.</p><div className="product-platforms"><span>Web</span><span>Mobile</span><span>Desktop</span></div><div className="product-detail-bottom"><span className="product-status status-current">Available on web</span><Link to="/">Open Lumen <ArrowUpRight size={14}/></Link></div></article>
+    <article className="product-detail-card"><div className="product-detail-top"><span className="product-icon"><Bookmark size={23}/></span><span className="product-number">04</span></div><span className="product-type">COMMUNITY INTEGRATION</span><h3>Lumen Discord Bot</h3><p>Bring Lumen community features into your Discord server. Bot commands, setup details, and supported features will be listed with its release.</p><div className="product-platforms"><span>Discord</span><span>Servers</span></div><div className="product-detail-bottom"><span className="product-status status-planned">Planned</span><Link to="/discord">Visit community <ArrowUpRight size={14}/></Link></div></article>
+  </div></section>
+  <section className="products-release-banner"><div><span className="eyebrow">STAY IN THE LOOP</span><h2>Be there when the next release lands.</h2><p>Join the Lumen Discord for product news, release announcements, and community updates.</p></div><Link className="primary-button" to="/discord">Join the Discord <ArrowUpRight size={15}/></Link></section>
+</main>}
 
 function Footer({user}:{user:User|null}){return <footer className="footer">
   <div className="footer-main">
     <div className="footer-identity">
-      <Link className="footer-brand" to="/"><img className="brand-mark-image" src="/lumen-mark.svg" alt="" /><span>lumen</span></Link>
-      <p>A home for the films, series, animation, and music you love.</p>
-      <span className="footer-private"><span/> Your personal library</span>
+      <Link className="footer-brand" to="/"><img className="brand-mark-image" src="/lumen-mark.svg" alt=""/><span>lumen</span></Link>
+      <p>Your entertainment, your music, and your community—together in one place.</p>
+      <span className="footer-private"><span/> Your Lumen platform</span>
     </div>
-    <nav className="footer-column" aria-label="Discover">
-      <h3>Discover</h3>
-      <Link to="/">Home</Link><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link><Link to="/manga">Manga</Link><Link to="/music">Music</Link>
+    <nav className="footer-column" aria-label="Explore Lumen">
+      <h3>Explore</h3><Link to="/">Home</Link><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link><Link to="/manga">Manga</Link><Link to="/music">Music</Link>
     </nav>
     <nav className="footer-column" aria-label="Your library">
-      <h3>Your library</h3>
-      <Link to="/list">My List</Link>
-      {user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>
-      <Link to="/products">Products</Link>
+      <h3>Your library</h3><Link to="/list">My List</Link>{user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>
     </nav>
-    <nav className="footer-column" aria-label="Account">
-      <h3>Account</h3>
-      {user?<Link to="/account/overview">Account settings</Link>:<Link to="/login">Sign in</Link>}
-      {user?.role==="admin"&&<Link to="/admin">Administration</Link>}
+    <nav className="footer-column" aria-label="Platform">
+      <h3>Platform</h3><Link to="/products">Products & downloads</Link><Link to="/discord">Discord community</Link><Link to="/music">Lumen Music</Link><Link to="/">Lumen Streaming</Link>
       <Link className="footer-discord-button" to="/discord">Join our Discord <ArrowUpRight size={13}/></Link>
     </nav>
+    <nav className="footer-column" aria-label="Account">
+      <h3>Account</h3>{user?<Link to="/account/overview">Account settings</Link>:<Link to="/login">Sign in</Link>}{user?<Link to="/account/security">Security</Link>:<Link to="/register">Create account</Link>}{user?.role==="admin"&&<Link to="/admin">Administration</Link>}
+    </nav>
   </div>
-  <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching.</span><Link to="/">Back home</Link></div>
+  <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching and listening.</span><Link to="/">Back home</Link></div>
 </footer>}
