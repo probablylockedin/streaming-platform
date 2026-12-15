@@ -455,3 +455,202 @@ select option,.watch-option-card select option{background:#1b1e24;color:var(--te
  border-color:rgba(190,200,214,.23)!important;
  color:#edf0f4!important;box-shadow:none!important
 }
+
+/* === LUMEN GRAPHITE THEME: final component-level coverage === */
+/* Brand asset is now silver graphite in public/lumen-mark.svg. */
+.brand-mark-image{filter:none!important}
+.brand-word,.footer-brand,.auth-logo{color:#f1f3f6!important}
+.brand-mark,.auth-logo .brand-mark,.footer-brand .brand-mark{
+ background:linear-gradient(145deg,#d7dce3,#aeb7c4)!important;
+ box-shadow:0 4px 16px rgba(0,0,0,.2)!important
+}
+.brand-mark:before,.brand-mark:after,.brand-mark span{background:#171a20!important}
+.avatar,.avatar-choice.selected{
+ background:linear-gradient(145deg,#d7dce3,#aeb7c4)!important;color:#171a20!important
+}
+.avatar-level-progress{stroke:#c3c9d2!important}
+.avatar-level-track{stroke:rgba(225,230,238,.25)!important}
+
+/* Products hub and every product card: match support/profile graphite surfaces. */
+.products-hub,.product-page,.community-page{color:#eef0f4!important}
+.products-hero{
+ background:radial-gradient(ellipse at 78% 48%,rgba(190,200,214,.075),transparent 42%),linear-gradient(125deg,#22262e,#15181e 72%)!important;
+ border-color:rgba(225,230,238,.11)!important;box-shadow:0 18px 48px rgba(0,0,0,.18)!important
+}
+.products-hero .eyebrow,.products-intro-row .eyebrow,.products-section-heading .eyebrow,
+.products-release-banner .eyebrow,.products-featured-copy .product-type,
+.product-detail-card>.product-type{color:#b9c2cf!important}
+.products-hero h1,.products-intro-row h2,.products-section-heading h2,
+.products-featured-copy h3,.product-detail-card h3,.products-release-banner h2,
+.community-page>h1{color:#f0f2f5!important}
+.products-hero-copy>p,.products-intro-row>p,.products-featured-copy>p,
+.product-detail-card>p,.products-release-banner p,.community-page>p{color:#a7aeb9!important}
+.products-hero-link,.product-detail-bottom>a{color:#d4dae3!important}
+.products-orbit{border-color:rgba(190,200,214,.16)!important}
+.orbit-label,.visual-caption,.product-number{color:#9099a6!important}
+.products-app-mark{
+ border-color:rgba(225,230,238,.16)!important;
+ background:linear-gradient(145deg,#303641,#1a1e25)!important;
+ box-shadow:0 22px 70px rgba(0,0,0,.42)!important;color:#d6dce5!important
+}
+.products-featured{
+ border-color:rgba(225,230,238,.1)!important;
+ background:linear-gradient(120deg,rgba(190,200,214,.055),rgba(255,255,255,.012))!important
+}
+.products-featured-visual{
+ background:radial-gradient(ellipse at center,rgba(190,200,214,.09),transparent 65%),#15181e!important
+}
+.device-frame{border-color:#59616e!important;background:#0d1015!important}
+.device-screen{background:linear-gradient(160deg,#303640,#171b22 68%)!important}
+.device-topline,.device-screen>small{color:#aab3c0!important}
+.device-disc{border-color:rgba(225,230,238,.22)!important;background:radial-gradient(circle,#414955 0 22%,#171b22 23% 48%,#343b46 49% 50%,#171b22 51%)!important;color:#d3dbe5!important}
+.device-wave i{background:#c3cbd6!important}
+.device-screen>strong{color:#edf0f4!important}
+.products-featured-copy li{color:#d1d7e0!important}
+.products-featured-copy li svg{color:#c3cbd6!important}
+.product-status,.status-planned,.status-current{
+ border-color:rgba(190,200,214,.19)!important;background:rgba(190,200,214,.065)!important;color:#cbd3de!important
+}
+.products-detail-grid .product-detail-card{
+ background:linear-gradient(145deg,#22262e,#171a20 80%)!important;
+ border-color:rgba(225,230,238,.1)!important;box-shadow:0 10px 30px rgba(0,0,0,.16)!important
+}
+.product-icon{background:rgba(190,200,214,.09)!important;border-color:rgba(190,200,214,.16)!important;color:#cbd3de!important}
+.product-platforms span{background:rgba(255,255,255,.025)!important;border-color:rgba(225,230,238,.1)!important;color:#b7c0cc!important}
+.product-detail-bottom{border-top-color:rgba(225,230,238,.09)!important}
+.products-release-banner{
+ border-color:rgba(225,230,238,.12)!important;
+ background:linear-gradient(110deg,rgba(190,200,214,.085),rgba(255,255,255,.018))!important
+}
+
+/* Full communications page: neutralize the remaining inherited warm accent states. */
+.social-page.communications-page{
+ background:transparent!important;color:#eef0f4!important
+}
+.social-page.communications-page .communications-header,
+.social-page.communications-page .communications-utility-row,
+.social-page.communications-page .communications-primary-tabs,
+.social-page.communications-page .communications-context{background:transparent!important}
+.social-page.communications-page .communications-brand-mark{
+ background:linear-gradient(145deg,#d7dce3,#aeb7c4)!important;
+ border-color:rgba(225,230,238,.2)!important;color:#171a20!important;box-shadow:none!important
+}
+.social-page.communications-page .communications-brand strong{color:#eef0f4!important}
+.social-page.communications-page .communications-brand small,
+.social-page.communications-page .communications-context .eyebrow,
+.social-page.communications-page .server-live-heading .eyebrow{color:#aab3c0!important}
+.social-page.communications-page .communications-primary-tabs .primary-tab,
+.social-page.communications-page .communications-tools .icon-tab{
+ background:#191d24!important;border-color:rgba(225,230,238,.12)!important;color:#b9c1cc!important
+}
+.social-page.communications-page .communications-primary-tabs .primary-tab:hover,
+.social-page.communications-page .communications-tools .icon-tab:hover{
+ background:#252b34!important;border-color:rgba(225,230,238,.2)!important;color:#f0f2f5!important
+}
+.social-page.communications-page .communications-primary-tabs .primary-tab.active,
+.social-page.communications-page .communications-tools .icon-tab.active{
+ background:linear-gradient(180deg,#303641,#242a33)!important;
+ border-color:rgba(190,200,214,.22)!important;color:#f1f3f6!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.04)!important
+}
+.social-page.communications-page .communications-primary-tabs .primary-tab.active:after{background:#c3cbd6!important}
+.social-page.communications-page .communications-context h1,
+.social-page.communications-page .communications-feature-state h2,
+.social-page.communications-page .calls-intro h2,
+.social-page.communications-page .calls-section-heading h2{color:#f0f2f5!important}
+.social-page.communications-page .communications-context p,
+.social-page.communications-page .communications-feature-state p{color:#a5adb9!important}
+.social-page.communications-page .communications-new{
+ background:linear-gradient(180deg,#d7dce3,#b8c1cd)!important;
+ border-color:rgba(225,230,238,.24)!important;color:#171a20!important
+}
+.social-page.communications-page .server-chat-view,
+.social-page.communications-page .server-channel-list,
+.social-page.communications-page .server-chat-main{
+ background:#171b22!important;border-color:rgba(225,230,238,.1)!important
+}
+.social-page.communications-page .server-channel-list{background:#1b1f27!important}
+.social-page.communications-page .server-channel-list .server-avatar,
+.social-page.communications-page .server-chat-icon{
+ background:#292f39!important;border-color:rgba(225,230,238,.13)!important;color:#cbd3de!important
+}
+.social-page.communications-page .server-channel-placeholder{
+ background:#292f39!important;color:#e1e5eb!important
+}
+.social-page.communications-page .server-channel-list>a,
+.social-page.communications-page .server-chat-empty>a{color:#d0d7e1!important}
+.social-page.communications-page .server-connection-state,
+.social-page.communications-page .server-connect-state{
+ background:#202630!important;border-color:rgba(225,230,238,.1)!important;color:#c2cad5!important
+}
+.social-page.communications-page .server-chat-empty h2{color:#eff1f4!important}
+.social-page.communications-page .server-chat-empty p,
+.social-page.communications-page .server-connect-note{color:#a5aebb!important}
+.social-page.communications-page .server-live-heading{border-bottom-color:rgba(225,230,238,.1)!important}
+.social-page.communications-page .server-live-pill.pending{
+ background:#252b34!important;border-color:rgba(225,230,238,.12)!important;color:#c3cbd6!important
+}
+.social-page.communications-page .social-alert{
+ background:rgba(181,132,112,.09)!important;border-color:rgba(202,153,132,.2)!important;color:#d9b8aa!important
+}
+.social-page.communications-page .calls-overview,
+.social-page.communications-page .calls-recent-panel,
+.social-page.communications-page .calls-history-empty,
+.social-page.communications-page .calls-start-panel,
+.social-page.communications-page .calls-bottom-tip{
+ background:linear-gradient(145deg,#22262e,#181c23 78%)!important;
+ border-color:rgba(225,230,238,.1)!important;box-shadow:none!important
+}
+.social-page.communications-page .calls-overview-art span,
+.social-page.communications-page .calls-history-icon,
+.social-page.communications-page .calls-bottom-tip>span{
+ background:#2b313b!important;border-color:rgba(225,230,238,.13)!important;color:#d0d7e1!important
+}
+.social-page.communications-page .calls-history-empty button,
+.social-page.communications-page .calls-bottom-tip button{
+ background:#2b313b!important;border-color:rgba(225,230,238,.13)!important;color:#e0e5ec!important
+}
+.social-page.communications-page .calls-history-empty h3,
+.social-page.communications-page .calls-panel-heading h3{color:#eef1f5!important}
+.social-page.communications-page .calls-history-empty p,
+.social-page.communications-page .calls-overview-copy p{color:#a5aebb!important}
+
+/* Shared remaining accent states across catalogues, detail pages, footer, settings, admin and studio. */
+.hero-kicker,.catalog-heading .eyebrow,.anime-heading .eyebrow,.detail-copy .eyebrow,
+.admin-heading .eyebrow,.admin-panel-heading .eyebrow,.account-panel-heading .eyebrow,
+.support-page-heading .eyebrow,.membership-copy .eyebrow,.premium-kicker,
+.public-profile-member-tag,.public-profile-level-summary small,
+.studio-breadcrumb strong,.wrapped-placeholder .eyebrow{color:#b9c2cf!important}
+.hero-note,.hero-count span,.catalog-tools>span,.sort-control,.product-detail-bottom .download-unavailable{color:#9da6b2!important}
+.catalog-tools,.catalog-tools select,.season-select,.sort-control{
+ background:#1a1e25!important;border-color:rgba(225,230,238,.12)!important;color:#dce1e8!important
+}
+.catalog-search,.admin-search,.music-search{background:#151920!important;border-color:rgba(225,230,238,.12)!important}
+.anime-spotlight-mark,.episode-card>div:nth-child(2)>span{color:#c5cdd8!important}
+.episode-card,.provider-import,.provider-search-panel,.studio-panel,.studio-card{
+ background:#1b1f26!important;border-color:rgba(225,230,238,.1)!important
+}
+.episode-card:hover{border-color:rgba(190,200,214,.25)!important}
+.episode-thumb span{background:#cbd2dc!important;color:#171a20!important}
+.provider-policy{border-color:rgba(190,200,214,.16)!important;background:rgba(190,200,214,.055)!important;color:#c5cdd8!important}
+.footer{background:linear-gradient(180deg,#12151a,#0b0d11)!important;border-top-color:rgba(225,230,238,.1)!important;color:#aab2bf!important}
+.footer-private,.footer-discord-button,.footer-column a:hover,.footer-bottom a:hover{color:#cbd2dc!important}
+.footer-private>span{background:#aeb8c6!important;box-shadow:0 0 10px rgba(174,184,198,.25)!important}
+.footer-discord-button{border-color:rgba(190,200,214,.18)!important}
+.account-tab.active,.account-tab:hover{color:#e7ebf0!important;background:rgba(190,200,214,.085)!important;box-shadow:inset 2px 0 #aeb8c6!important}
+.membership-banner,.premium-card{
+ background:linear-gradient(110deg,rgba(190,200,214,.09),rgba(25,27,33,.96) 62%)!important;border-color:rgba(190,200,214,.18)!important
+}
+.public-profile-avatar{background:linear-gradient(145deg,#d7dce3,#aeb7c4)!important;box-shadow:0 0 0 1px rgba(190,200,214,.25)!important}
+.public-profile-banner-glow{background:rgba(190,200,214,.07)!important}
+.public-profile-meta span:before{background:#bfc7d2!important}
+.public-profile-level-track span{background:linear-gradient(90deg,#9da8b7,#d1d7df)!important}
+.public-profile-badge{background:linear-gradient(135deg,rgba(190,200,214,.07),rgba(255,255,255,.015))!important;border-color:rgba(190,200,214,.14)!important}
+.public-profile-badge-icon{background:#292f39!important;border-color:rgba(225,230,238,.14)!important;color:#d1d8e1!important}
+.public-profile-edit,.public-profile-share{background:rgba(190,200,214,.07)!important;border-color:rgba(190,200,214,.2)!important;color:#d8dfe8!important}
+.admin-studio-link,.admin-role,.admin-count,.type-chip,.genre-pill,.rating-badge{
+ background:rgba(190,200,214,.07)!important;border-color:rgba(190,200,214,.16)!important;color:#d0d7e1!important
+}
+.admin-studio-link:hover,.admin-access-button:hover{background:rgba(190,200,214,.12)!important;border-color:rgba(190,200,214,.25)!important;color:#eef1f5!important}
+.studio-live span,.published span{background:#a9cbb5!important;box-shadow:0 0 8px rgba(169,203,181,.25)!important}
+.empty-mark,.kicker-line{background:rgba(190,200,214,.1)!important;color:#c3cbd6!important}
