@@ -691,3 +691,21 @@
  .messages-drawer-content .communications-context{padding:9px 0}
  .messages-drawer-content .discord-dm-columns{grid-template-columns:minmax(104px,36%) minmax(0,1fr)}
 }
+
+
+/* Account connection card */
+.account-content .discord-account-card{gap:16px}
+.discord-account-card .settings-card-heading{align-items:center}
+.discord-account-mark{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:#5865f2;color:#fff;font-size:19px;font-weight:800}
+.discord-connected-identity{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.025)}
+.discord-connected-avatar{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;background:#34312c;color:#e7d7bb;font-weight:750}
+.discord-connected-identity>div{display:grid;gap:3px;min-width:0;flex:1}
+.discord-connected-identity strong{font-size:13px}
+.discord-connected-identity small{font-size:11px;color:#a39b90}
+.connection-verified{display:inline-flex;align-items:center;gap:5px;color:#c9d9c1;font-size:10px;white-space:nowrap}
+.discord-permission-note{padding:12px 14px;border:1px solid rgba(215,201,178,.13);border-radius:10px;background:rgba(215,201,178,.045)}
+.discord-permission-note strong{font-size:12px;color:#e6d6bd}
+.discord-permission-note p{margin:5px 0 0;color:#a9a195;font-size:12px;line-height:1.6}
+.discord-permission-note code{color:#e5d3b5;font-size:11px}
+.messages-drawer-content{flex:1 1 auto!important;height:auto!important}
+.messages-drawer>.messages-full-page-link{flex:none!important;min-height:39px;box-sizing:border-box}
