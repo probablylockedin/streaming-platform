@@ -709,3 +709,7 @@
 .discord-permission-note code{color:#e5d3b5;font-size:11px}
 .messages-drawer-content{flex:1 1 auto!important;height:auto!important}
 .messages-drawer>.messages-full-page-link{flex:none!important;min-height:39px;box-sizing:border-box}
+
+/* Keep the Friends heading and add control on one clean row, including mobile. */
+.messages-drawer-content .messages-friends .friend-panel-heading{flex-direction:row;align-items:center}
+.messages-drawer-content .messages-friends .friend-heading-actions{width:auto;justify-content:flex-end}
