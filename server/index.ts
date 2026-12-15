@@ -33,6 +33,7 @@ const discordClient = new Client({ intents: [
   GatewayIntentBits.GuildPresences,
 ] });
 discordClient.once("ready", () => console.log(`[discord] Gateway ready as ${discordClient.user?.tag ?? "unknown"}; guilds=${discordClient.guilds.cache.size}`));
+discordClient.on("shardConnecting", shardId => console.log(`[discord] shard ${shardId} connecting`));
 discordClient.on("shardReady", shardId => console.log(`[discord] shard ${shardId} ready`));
 discordClient.on("shardReconnecting", shardId => console.warn(`[discord] shard ${shardId} reconnecting`));
 discordClient.on("shardResume", (shardId, replayed) => console.log(`[discord] shard ${shardId} resumed; replayed=${replayed}`));
@@ -53,7 +54,6 @@ if (discordToken) {
       }
     })
     .catch(error => console.error("[discord] REST token validation request failed:", error instanceof Error ? error.message : "unknown error"));
-  discordClient.on("debug", info => console.log("[discord] gateway:", info.replaceAll(discordToken, "[redacted]")));
   void discordClient.login(discordToken).catch(error => console.error("[discord] Gateway login failed:", error instanceof Error ? error.message : "unknown error"));
   const discordReadyWatchdog = setTimeout(() => {
     if (!discordClient.isReady()) console.warn("[discord] Gateway has not reached READY after 20 seconds; inspect preceding gateway diagnostics.");
