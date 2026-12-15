@@ -66,7 +66,7 @@ export default function MusicPage({user}:{user:User|null}){
       {track.visibility==="private"&&view==="library"&&<button title="Delete my upload" onClick={()=>void removeTrack(track)}><Trash2 size={14}/></button>}
       {track.visibility==="public"&&view==="catalog"&&user?.role==="admin"&&<button title="Remove from public catalog" onClick={()=>void deletePublic(track)}><Trash2 size={14}/></button>}{track.visibility==="public"&&view==="catalog"&&user&&user.role!=="admin"&&track.userId===user.id&&<button title="Delete your published upload" onClick={()=>void removeTrack(track)}><Trash2 size={14}/></button>}
      </div></div>):<div className="music-empty"><div className="music-empty-art"><Disc3 size={28}/></div><h2>{view==="catalog"?"The Lumen catalog is ready for music":"Your library is empty"}</h2><p>{view==="catalog"?"Music shared by the Lumen community appears here for everyone to discover. Be the first to upload a track.":"Upload your own music to keep it in your account, or save tracks from Lumen Music."}</p>{view==="library"&&user&&<button className="primary-button" onClick={()=>{setUploadTarget("private");picker.current?.click()}}><Upload size={15}/> Upload to My Library</button>}{view==="library"&&!user&&<p>Sign in to create your personal music library.</p>}</div>}
-   </div>
+   </> }</div>
   </section>
  </div>
  <div className="music-player-bar"><div className="music-now-playing"><div className="music-mini-art"><Music2 size={18}/></div><div><strong>{current?.title||"Nothing playing"}</strong><span>{current?.visibility==="public"?"Lumen Music":current?"My Library":"Choose a track"}</span></div></div>
