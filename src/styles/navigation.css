@@ -185,3 +185,11 @@
 .avatar-level-track{stroke:rgba(220,214,202,.22);}
 .avatar-level-progress{stroke:#c6a878;stroke-linecap:round;transition:stroke-dasharray .3s ease;}
 .profile-button .avatar-level-ring>.avatar{position:relative;z-index:1;display:grid;width:27px!important;height:27px!important;min-width:27px;min-height:27px;max-width:27px;max-height:27px;box-sizing:border-box;margin:0;padding:0;border-radius:50%!important;place-items:center;line-height:1;font-size:12px;}
+/* Final unified avatar + level ring geometry */
+.profile-button{display:flex!important;align-items:center!important;justify-content:center;gap:5px!important;padding:3px 7px!important;min-height:48px!important;}
+.profile-button .avatar-level-ring{position:relative!important;isolation:isolate;display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;box-sizing:border-box!important;margin:0!important;padding:0!important;}
+.profile-button .avatar-level-ring>svg{position:absolute!important;inset:0!important;display:block!important;width:44px!important;height:44px!important;margin:0!important;padding:0!important;transform:rotate(-90deg)!important;overflow:visible;pointer-events:none;}
+.profile-button .avatar-level-ring .avatar{position:relative!important;z-index:1;display:grid!important;place-items:center!important;flex:none!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;max-width:32px!important;max-height:32px!important;margin:0!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;line-height:1!important;font-size:13px!important;}
+.profile-button .avatar-level-track,.profile-button .avatar-level-progress{fill:none!important;stroke-width:2.4!important;}
+.profile-button .avatar-level-track{stroke:rgba(220,214,202,.3)!important;}
+.profile-button .avatar-level-progress{stroke:#c6a878!important;stroke-linecap:round!important;}
