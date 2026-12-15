@@ -92,7 +92,7 @@ function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:Us
   useEffect(()=>{setMobile(false);setProfileOpen(false);setNotificationOpen(false)},[location.pathname]);
   const submit=(e:React.FormEvent)=>{e.preventDefault();navigate(search.trim()?"/?q="+encodeURIComponent(search.trim()):"/");setMobile(false)};
   return <header className="topbar">
-    <Link className="brand" to="/" aria-label="Lumen home"><img className="brand-mark-image" src="/lumen-mark.svg" alt="" /><span className="brand-word">lumen</span></Link>
+    <Link className="brand" to="/" aria-label="Lumen home"><svg className="brand-mark-image" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="var(--accent)"/><path d="M13 10.5v19h14" fill="none" stroke="var(--accent-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 10.5v19" fill="none" stroke="var(--accent-ink)" strokeWidth="2.2" strokeLinecap="round" opacity=".45"/></svg><span className="brand-word">lumen</span></Link>
     <nav id="primary-navigation" className={"main-nav "+(mobile?"mobile-open":"")} aria-label="Main navigation">
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/" end onClick={()=>setMobile(false)}>Home</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/movies" onClick={()=>setMobile(false)}>Movies</NavLink>
@@ -671,11 +671,11 @@ function ProductsPage(){return <main className="products-hub">
 function Footer({user}:{user:User|null}){return <footer className="footer">
   <div className="footer-main">
     <div className="footer-identity">
-      <Link className="footer-brand" to="/"><img className="brand-mark-image" src="/lumen-mark.svg" alt=""/><span>lumen</span></Link>
+      <Link className="footer-brand" to="/"><svg className="brand-mark-image" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="var(--accent)"/><path d="M13 10.5v19h14" fill="none" stroke="var(--accent-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 10.5v19" fill="none" stroke="var(--accent-ink)" strokeWidth="2.2" strokeLinecap="round" opacity=".45"/></svg><span>lumen</span></Link>
       <p>Your entertainment, your music, and your community—together in one place.</p>
     </div>
     <nav className="footer-column" aria-label="Explore Lumen">
-      <h3>Explore</h3><Link to="/">Home</Link><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link><Link to="/manga">Manga</Link><Link to="/music">Music</Link>
+      <h3>Explore</h3><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link><Link to="/manga">Manga</Link><Link to="/music">Music</Link>
     </nav>
     <nav className="footer-column" aria-label="Your library">
       <h3>Your library</h3><Link to="/list">My List</Link>{user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>

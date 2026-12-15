@@ -831,3 +831,43 @@ main.social-page.communications-page>.communications-context .communications-new
 }
 :root[data-theme] .notification-dropdown{border-color:var(--accent-border)!important}
 :root[data-theme] .notification-empty{color:var(--muted)!important}
+
+/* Final palette pass: the logo is inline SVG so its fills follow the active theme
+   directly instead of relying on image filters over a pre-coloured asset. */
+:root[data-theme] .brand-mark-image{
+ display:block!important;flex:none!important;width:34px!important;height:34px!important;
+ filter:none!important;opacity:1!important
+}
+:root[data-theme] .footer-brand .brand-mark-image{width:30px!important;height:30px!important}
+:root[data-theme] .brand-word,:root[data-theme] .footer-brand>span{
+ color:var(--accent-bright)!important;transition:color .18s ease
+}
+:root[data-theme] .footer-column h3{
+ color:var(--accent-bright)!important;
+ text-shadow:0 0 18px var(--theme-glow)
+}
+:root[data-theme] .footer-column a{color:#b5bbc5!important}
+:root[data-theme] .footer-column a:hover{color:var(--accent-bright)!important}
+:root[data-theme] .profile-button{
+ border:1px solid var(--accent-border)!important;
+ background:var(--accent-soft)!important
+}
+:root[data-theme] .profile-button>svg{color:var(--accent)!important}
+:root[data-theme] .profile-button .avatar-level-track{stroke:var(--accent-border)!important}
+:root[data-theme] .profile-button .avatar-level-progress{stroke:var(--accent)!important}
+:root[data-theme] .profile-dropdown{
+ border-color:var(--accent-border)!important;
+ background:linear-gradient(150deg,#252a33 0%,#1b1f26 58%,#15181e 100%)!important
+}
+:root[data-theme] .profile-dropdown-link,:root[data-theme] .profile-dropdown>button{
+ color:var(--accent-bright)!important
+}
+:root[data-theme] .profile-dropdown-link svg,:root[data-theme] .profile-dropdown>button svg,
+:root[data-theme] .profile-dropdown-actions button svg{color:var(--accent)!important}
+:root[data-theme] .profile-dropdown-link:hover,:root[data-theme] .profile-dropdown>button:hover,
+:root[data-theme] .profile-dropdown-actions button:hover{
+ background:var(--accent-soft)!important;color:var(--accent-bright)!important
+}
+:root[data-theme] .profile-dropdown-user{border-bottom-color:var(--accent-border)!important}
+:root[data-theme] .profile-dropdown-actions{border-top-color:var(--accent-border)!important}
+:root[data-theme] .profile-dropdown-actions button{border-color:var(--accent-border)!important}
