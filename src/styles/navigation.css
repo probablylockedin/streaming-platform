@@ -377,3 +377,11 @@
   .main-nav.mobile-open .nav-group.open .nav-dropdown{display:grid!important}
   .main-nav.mobile-open .nav-dropdown-link{min-height:36px}
 }
+
+
+/* Theme overrides must outrank the global anchor palette for neutral menu labels. */
+:root[data-theme] .nav-dropdown-link{color:var(--text-soft)!important}
+:root[data-theme] .nav-dropdown-link:hover,
+:root[data-theme] .nav-dropdown-link.active{color:var(--accent-bright)!important;background:var(--accent-soft)!important}
+:root[data-theme] .nav-dropdown-heading,
+:root[data-theme] .nav-dropdown-soon small{color:var(--accent)!important}
