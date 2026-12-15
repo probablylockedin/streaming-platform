@@ -1559,3 +1559,6 @@ main.social-page.communications-page>.social-alert{border-radius:9px!important}
  main.social-page.communications-page .conversation-panel>.message-stream{padding:14px!important}
  main.social-page.communications-page .conversation-panel>.message-compose{padding:11px!important}
 }
+
+/* Keep the full-page section heading visually separate from the primary tabs. */
+main.social-page.communications-page>.communications-context{position:relative!important;display:flex!important;clear:both!important;margin-top:24px!important;padding-top:24px!important}
