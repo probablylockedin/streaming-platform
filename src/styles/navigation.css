@@ -394,3 +394,20 @@
 :root[data-theme] .main-nav .nav-group.open .nav-group-trigger.nav-link {
   color: var(--accent) !important;
 }
+
+
+/* Grouped navigation underline is hover-only; active routes do not keep a decoration visible. */
+:root[data-theme] .main-nav .nav-group-trigger.nav-link::after,
+:root[data-theme] .main-nav .nav-group-trigger.nav-link.selected::after {
+  content: none !important;
+}
+:root[data-theme] .main-nav .nav-group-trigger.nav-link:hover::after {
+  content: "" !important;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent) !important;
+}
