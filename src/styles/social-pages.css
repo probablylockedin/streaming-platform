@@ -1713,3 +1713,76 @@ main.social-page.communications-page>.social-alert{
   }
   main.social-page.communications-page>.messages-layout>.conversation-panel{min-height:420px!important;height:420px!important}
 }
+
+
+/* Correct full-page communications header flow. This scope intentionally excludes the drawer. */
+main.social-page.communications-page>.communications-header{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  gap:14px!important;margin:0!important;padding:0 0 16px!important;
+  overflow:visible!important;transform:none!important;float:none!important;
+}
+main.social-page.communications-page>.communications-header>.communications-utility-row{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:16px!important;width:100%!important;height:auto!important;min-height:44px!important;
+  margin:0!important;padding:0!important;transform:none!important;float:none!important;
+}
+main.social-page.communications-page .communications-brand{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex:0 0 auto!important;align-items:center!important;gap:11px!important;
+  width:auto!important;height:auto!important;margin:0!important;padding:0!important;
+  transform:none!important;float:none!important;
+}
+main.social-page.communications-page .communications-tools{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex:0 0 auto!important;align-items:center!important;justify-content:flex-start!important;
+  gap:7px!important;width:auto!important;height:auto!important;margin:0 0 0 4px!important;
+  padding:0!important;transform:none!important;float:none!important;
+}
+main.social-page.communications-page .communications-tools .icon-tab{
+  position:relative!important;inset:auto!important;display:inline-flex!important;
+  flex:0 0 40px!important;align-items:center!important;justify-content:center!important;
+  width:40px!important;height:40px!important;margin:0!important;padding:0!important;
+  transform:none!important;float:none!important;
+}
+main.social-page.communications-page>.communications-header>.communications-primary-tabs{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex:0 0 auto!important;align-self:flex-start!important;align-items:center!important;
+  justify-content:flex-start!important;gap:8px!important;width:auto!important;
+  height:auto!important;min-height:0!important;margin:0!important;padding:0!important;
+  transform:none!important;float:none!important;clear:both!important;
+}
+main.social-page.communications-page>.communications-header>.communications-primary-tabs .primary-tab{
+  position:relative!important;inset:auto!important;display:inline-flex!important;
+  flex:0 0 160px!important;align-items:center!important;justify-content:center!important;
+  width:160px!important;height:42px!important;margin:0!important;
+  transform:none!important;float:none!important;
+}
+main.social-page.communications-page>.communications-context{
+  position:relative!important;inset:auto!important;display:flex!important;
+  flex-direction:row!important;align-items:flex-end!important;justify-content:space-between!important;
+  clear:both!important;float:none!important;transform:none!important;
+  width:100%!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:24px 0 20px!important;
+}
+main.social-page.communications-page>.communications-context>div{
+  position:relative!important;inset:auto!important;display:block!important;
+  width:auto!important;height:auto!important;margin:0!important;padding:0!important;
+  transform:none!important;float:none!important;
+}
+main.social-page.communications-page>.communications-context .eyebrow{
+  position:static!important;display:block!important;margin:0 0 8px!important;
+}
+main.social-page.communications-page>.communications-context h1{
+  position:static!important;display:block!important;margin:0!important;
+}
+main.social-page.communications-page>.communications-context p{
+  position:static!important;display:block!important;margin:8px 0 0!important;
+}
+@media(max-width:640px){
+ main.social-page.communications-page>.communications-header>.communications-primary-tabs{width:100%!important}
+ main.social-page.communications-page>.communications-header>.communications-primary-tabs .primary-tab{flex:1 1 0!important;width:auto!important}
+ main.social-page.communications-page>.communications-context{align-items:flex-start!important;gap:12px!important;padding:22px 0 16px!important}
+}
