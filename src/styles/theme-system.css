@@ -1,0 +1,61 @@
+/*
+ LUMEN UNIFIED VISUAL SYSTEM — color-only layer.
+ No geometry, spacing, sizing, positioning, display or layout declarations.
+*/
+:root{color-scheme:dark;--bg:#090a0d;--surface:#141518;--surface-2:#1b1c20;--surface-raised:#222328;--surface-inset:#101114;--text:#f2efe8;--text-soft:#d5d0c6;--muted:#a19c92;--muted-2:#77746d;--line:rgba(231,220,201,.11);--line-strong:rgba(231,220,201,.2);--accent:#c9ad80;--accent-bright:#e0c69a;--accent-soft:rgba(201,173,128,.13);--accent-border:rgba(201,173,128,.3);--accent-ink:#17140f;--lime:#c9ad80;--shadow-soft:0 12px 36px rgba(0,0,0,.24);--shadow-deep:0 24px 70px rgba(0,0,0,.48)}
+html,body{background-color:var(--bg);color:var(--text)}
+body{background-image:radial-gradient(ellipse 72% 34% at 50% -15%,rgba(201,173,128,.075),transparent 72%),linear-gradient(180deg,#0b0c0f 0%,#090a0d 54%,#0b0c0f 100%)}
+.app-shell{background-color:transparent}
+::selection{background:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline-color:var(--accent)!important}
+a{color:var(--accent-bright)}a:hover{color:#f0dfc2}
+.eyebrow,.match{color:var(--accent-bright)}.kicker-line,.note-line{background-color:var(--accent)}
+.lumen-dot{background:var(--accent);box-shadow:0 0 12px rgba(201,173,128,.55)}
+.primary-button,.modal-play,.music-control-buttons .music-play-button{background:linear-gradient(135deg,#e2d1b2,#c9ad80)!important;color:#17140f!important;border-color:rgba(232,211,176,.55)!important;box-shadow:0 5px 18px rgba(201,173,128,.12)}
+.primary-button:hover,.modal-play:hover{background:linear-gradient(135deg,#f0e2c9,#dbc097)!important;color:#17140f!important}
+.outline-button,.glass-button,.circle-button{background:rgba(255,255,255,.035)!important;color:var(--text-soft)!important;border-color:var(--line-strong)!important}
+.outline-button:hover,.glass-button:hover,.circle-button:hover{color:var(--accent-bright)!important;border-color:var(--accent-border)!important;background:var(--accent-soft)!important}
+.icon-button,.row-menu button,.panel-action svg:first-child{color:var(--muted)}
+.icon-button:hover,.row-menu button:hover{color:var(--accent-bright)}
+.settings-card,.admin-panel,.admin-stat,.product-detail-card,.provider-card,.anime-collection-card,.catalog-tools,.empty-state,.modal-body,.music-sidebar,.music-main,.music-player-bar,.music-filter-tabs,.support-feature-card,.support-option-card,.support-article-search,.notification-dropdown,.profile-dropdown,.profile-dropdown-actions button,.social-card,.social-panel,.social-surface,.messages-sidebar,.conversation-panel,.ticket-card,.support-ticket-card,.account-card,.billing-card,.membership-card{background-color:var(--surface)!important;border-color:var(--line)!important}
+.support-feature-card,.support-option-card{background:linear-gradient(145deg,#1b1c20,#141518 78%)!important;border-color:var(--line-strong)!important}
+.settings-card,.admin-panel,.product-detail-card,.provider-card,.anime-collection-card,.account-card,.billing-card,.membership-card{box-shadow:var(--shadow-soft)}
+hr,.footer,.welcome-strip,.music-side-divider{border-color:var(--line)!important}
+input,textarea,select,.catalog-search,.admin-search,.music-search,.support-article-search,.search-input,.form-control{background-color:var(--surface-inset)!important;color:var(--text)!important;border-color:var(--line-strong)!important}
+input::placeholder,textarea::placeholder{color:var(--muted-2)!important}
+input:focus,textarea:focus,select:focus,.catalog-search:focus-within,.music-search:focus-within,.admin-search:focus-within{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(201,173,128,.1)!important}
+select option{background:#17181b;color:var(--text)}
+.topbar{border-bottom-color:rgba(231,220,201,.08)!important}
+.nav-link:hover,.nav-link.selected,.nav-link.admin-link{color:var(--accent-bright)!important}.nav-link.selected:after{background:var(--accent)!important}.brand-mark{background:var(--accent)!important}
+.profile-dropdown{background:linear-gradient(150deg,#222328,#141518 78%)!important;border-color:var(--accent-border)!important}
+.profile-dropdown-user strong,.profile-dropdown-link,.profile-dropdown>button{color:var(--text-soft)!important}.profile-dropdown-user span{color:var(--muted)!important}
+.profile-dropdown-link svg,.profile-dropdown>button svg,.profile-dropdown-actions button svg{color:var(--accent)!important}
+.profile-dropdown-link:hover,.profile-dropdown>button:hover,.profile-dropdown-actions button:hover{background:var(--accent-soft)!important;color:#f2e4cd!important}
+.notification-dropdown{background:linear-gradient(150deg,#222328,#141518)!important;border-color:var(--line-strong)!important}.notification-tabs button.active:after{background:var(--accent)!important}
+/* Support page: unify its previous blue, violet, orange and green accents into the site's warm gold palette. */
+.support-feature-ai .support-icon-tile,.support-feature-live .support-icon-tile,.support-ticket-icon,.support-history-icon,.support-email-icon{background:rgba(201,173,128,.13)!important;color:var(--accent-bright)!important}
+.support-icon-tile{border-color:rgba(201,173,128,.16)!important}
+.support-status-pill,.support-option-coming,.support-search-coming,.wrapped-coming-soon,.admin-count,.type-chip,.genre-pill,.rating-badge{border-color:var(--accent-border)!important;background:var(--accent-soft)!important;color:var(--accent-bright)!important}
+.support-page-heading .eyebrow,.support-section-label{color:var(--accent-bright)!important}
+.support-option-copy h3,.support-feature-copy h2{color:var(--text)!important}
+.support-option-copy p,.support-feature-copy p,.support-page-heading p{color:var(--muted)!important}
+/* Music page: keep all existing geometry, unify active and selected states. */
+.music-sidebar,.music-main{background:linear-gradient(145deg,#17181b,#111215)!important;border-color:var(--line)!important}
+.music-side-item{color:var(--muted)!important}.music-side-item:hover,.music-side-item.active{background:var(--accent-soft)!important;color:var(--text)!important}
+.music-side-section button:hover,.music-track-actions button:hover{background:var(--accent-soft)!important;color:var(--accent-bright)!important}
+.music-heading .eyebrow{color:var(--accent-bright)!important}.music-filter-tabs button.active{background:var(--accent-soft)!important;color:var(--text)!important}
+.music-track:hover,.music-track.selected{background:rgba(201,173,128,.07)!important}
+.music-track-play:hover,.music-track-name:hover strong{color:var(--accent-bright)!important}
+.music-mini-art,.music-empty-art{background:var(--accent-soft)!important;color:var(--accent-bright)!important;border-color:var(--accent-border)!important}
+.music-control-buttons button.enabled{color:var(--accent-bright)!important}.music-control-buttons .music-play-button{background:var(--accent)!important;color:var(--accent-ink)!important}
+.music-seek-row input,.music-volume input{accent-color:var(--accent)!important}
+/* Communications palette only; no structural overrides. */
+.social-page,.communications-page,.communications-drawer,.social-drawer{color:var(--text)!important}
+.social-page button,.communications-page button,.communications-drawer button,.social-drawer button{accent-color:var(--accent)}
+.social-page [aria-selected="true"],.communications-page [aria-selected="true"],.social-drawer [aria-selected="true"],.communications-drawer [aria-selected="true"]{border-color:var(--accent-border)!important;color:var(--accent-bright)!important}
+.social-page .active,.communications-page .active,.social-drawer .active,.communications-drawer .active{color:var(--accent-bright)!important}
+.social-page .social-avatar,.communications-page .social-avatar,.social-drawer .social-avatar,.communications-drawer .social-avatar{border-color:var(--line-strong)!important}
+/* Preserve meaningful success and error colors. */
+.published,.success-text,.status-success{color:#b8c5a6}.danger-button,.danger-action{color:#e0a39a!important}
+.toast{background:#e8dfcf!important;color:#1a1712!important;border-color:var(--accent-border)!important}.toast-check{background:var(--accent)!important;color:var(--accent-ink)!important}
+.loading-spinner{border-top-color:var(--accent)!important}
