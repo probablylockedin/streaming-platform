@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
@@ -309,7 +309,7 @@ function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>v
         <NavLink end to="/account/overview" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Overview</NavLink>
         <NavLink end to="/account/profile" className={({isActive})=>isActive?"account-tab active":"account-tab"}><UserRound size={16}/>Profile</NavLink>
         <NavLink end to="/account/security" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Shield size={16}/>Security</NavLink>
-        <NavLink end to="/account/connections" className={({isActive})=>isActive?"account-tab active":"account-tab"}><ArrowUpRight size={16}/>Connections</NavLink>
+        <NavLink end to="/account/connections" className={({isActive})=>isActive?"account-tab active":"account-tab"}><ArrowUpRight size={16}/>Linked accounts</NavLink>
         <NavLink end to="/account/billing" className={({isActive})=>isActive?"account-tab active":"account-tab"}><CreditCard size={16}/>Billing</NavLink>
         <NavLink end to="/account/membership" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Crown size={16}/>Membership</NavLink>
       </aside>
@@ -317,7 +317,7 @@ function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>v
         {section==="overview"&&<AccountOverview user={user}/>}
         {section==="profile"&&<AccountProfile user={user} setUser={setUser} onToast={onToast}/>}
         {section==="security"&&<AccountSecurity onToast={onToast} onSignOut={onSignOut}/>}
-        {section==="connections"&&<AccountConnections onToast={onToast}/>}
+        {section==="connections"&&<AccountConnections/>}
         {section==="billing"&&<AccountBilling/>}
         {section==="membership"&&<AccountMembership/>}
       </section>
@@ -356,18 +356,14 @@ function AccountSecurity({onToast,onSignOut}:{onToast:(v:string)=>void;onSignOut
   </div>
 }
 
-function AccountConnections({onToast}:{onToast:(v:string)=>void}){
-  const [status,setStatus]=useState<{configured:boolean;connected:boolean;account:{id:string;username:string;globalName:string;avatar:string}|null;dmApprovalRequired:boolean;dmAccess:boolean}|null>(null);
-  const [busy,setBusy]=useState(false);
-  const refresh=useCallback(async()=>{try{const data=await api<{configured:boolean;connected:boolean;account:{id:string;username:string;globalName:string;avatar:string}|null;dmApprovalRequired:boolean;dmAccess:boolean}>("/api/discord/account");setStatus(data)}catch(error){onToast(error instanceof Error?error.message:"Unable to load connected accounts")}},[onToast]);
-  useEffect(()=>{void refresh();const result=new URLSearchParams(window.location.search).get("discord");if(result==="connected")onToast("Discord account connected");else if(result)onToast(result==="authorization_denied"?"Discord authorization was cancelled.":"Discord connection could not be completed.");},[refresh,onToast]);
-  const connect=()=>{setBusy(true);window.location.href="/api/discord/oauth/start"};
-  const disconnect=async()=>{setBusy(true);try{await api("/api/discord/account",{method:"DELETE"});await refresh();onToast("Discord account disconnected")}catch(error){onToast(error instanceof Error?error.message:"Unable to disconnect Discord")}finally{setBusy(false)}};
-  return <div className="account-panel-stack"><div className="account-panel-heading"><span className="eyebrow">CONNECTED SERVICES</span><h2>Connections</h2><p>Link external accounts to bring supported services into Lumen.</p></div>
-    <section className="settings-card discord-account-card"><div className="settings-card-heading"><span className="discord-account-mark">D</span><div><h2>Discord</h2><p>Connect your Discord identity to your Lumen account.</p></div>{status?.connected&&<span className="plan-status">CONNECTED</span>}</div>
-      {!status?<p className="form-hint">Checking Discord connection…</p>:status.connected?<><div className="discord-connected-identity"><span className="discord-connected-avatar">{(status.account?.globalName||status.account?.username||"D").slice(0,1).toUpperCase()}</span><div><strong>{status.account?.globalName||status.account?.username}</strong><small>@{status.account?.username}</small></div><span className="connection-verified"><Shield size={15}/> Linked</span></div><div className="discord-permission-note">{status.dmAccess?<><strong>Direct-message access enabled</strong><p>Lumen has the approved Discord permission needed to read your personal DM conversations.</p></>:<><strong>Personal DMs are not yet authorized</strong><p>{status.dmApprovalRequired?<>Discord restricts the <code>dm_channels.read</code> permission to approved partner applications. Your account is linked, but personal DM access remains unavailable until Discord approves Lumen.</>:<>Lumen has DM-scope approval, but this account has not granted that permission yet. Disconnect and reconnect Discord to authorize the additional access.</>}</p></>}</div><button className="danger-button" type="button" disabled={busy} onClick={()=>void disconnect()}><X size={15}/>Disconnect Discord</button></>:<><div className="discord-permission-note"><strong>Not connected</strong><p>Link your Discord account using Discord's secure authorization page. Lumen never asks for your Discord password.</p></div>{!status.configured&&<p className="form-hint">Discord OAuth is not configured on the Lumen server yet. The site owner must add the Discord application client ID and client secret to the server environment.</p>}<button className="primary-button" type="button" disabled={busy||!status.configured} onClick={connect}><ArrowUpRight size={15}/>Connect Discord</button></>}
+function AccountConnections(){
+  const [status,setStatus]=useState<{connected:boolean;botOnline:boolean}|null>(null);
+  useEffect(()=>{let live=true;api<{connected:boolean;botOnline:boolean}>("/api/discord/messages").then(data=>{if(live)setStatus(data)}).catch(()=>{if(live)setStatus({connected:false,botOnline:false})});return()=>{live=false}},[]);
+  return <div className="account-panel-stack"><div className="account-panel-heading"><span className="eyebrow">CONNECTED SERVICES</span><h2>Linked accounts</h2><p>Services connected to Lumen by the site owner.</p></div>
+    <section className="settings-card discord-account-card"><div className="settings-card-heading"><span className="discord-account-mark">D</span><div><h2>Discord</h2><p>Lumen community server integration</p></div>{status?.connected&&<span className="plan-status">CONNECTED</span>}</div>
+      {!status?<p className="form-hint">Checking the Lumen Discord server connection...</p>:<><div className="discord-permission-note"><strong>{status.connected?"Discord server connected":"Discord server not connected"}</strong><p>{status.connected?"Lumen can reach its configured Discord community channel.":"The Lumen site owner needs to configure the Discord bot and community channel before this integration is available."}</p></div><div className="discord-integration-status"><span className={status.botOnline?"status-dot online":"status-dot pending"}/>{status.botOnline?"Lumen bot is online":"Lumen bot is offline"}</div></>}
     </section>
-    <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><Shield size={17}/></span><div><h2>Your data and permissions</h2><p>Access is granted by Discord and can be revoked here at any time.</p></div></div><p className="form-hint">Lumen stores your Discord OAuth tokens encrypted on the server. Your Discord password is never shared with Lumen.</p></section>
+    <section className="settings-card"><div className="settings-card-heading"><span className="settings-icon"><Shield size={17}/></span><div><h2>Personal accounts stay separate</h2><p>No member Discord account is linked.</p></div></div><p className="form-hint">This connection uses the Lumen-managed bot to access the Lumen community server. Members do not need to authorize, link, or share their personal Discord accounts.</p></section>
   </div>
 }
 
