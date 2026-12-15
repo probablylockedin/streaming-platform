@@ -840,7 +840,7 @@ main.social-page.communications-page>.communications-context .communications-new
 }
 :root[data-theme] .footer-brand .brand-mark-image{width:30px!important;height:30px!important}
 :root[data-theme] .brand-word,:root[data-theme] .footer-brand>span{
- color:var(--accent-bright)!important;transition:color .18s ease
+ color:#f1f3f6!important;transition:none
 }
 :root[data-theme] .footer-column h3{
  color:var(--accent-bright)!important;
