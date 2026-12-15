@@ -992,7 +992,7 @@ const musicStorageUrl=(process.env.SUPABASE_URL||"https://ulsmqbdcxltlxypjolqd.s
 const musicStorageKey=process.env.SUPABASE_SERVICE_ROLE_KEY||"";
 const musicBucket="lumen-music";
 const musicStorageHeaders={apikey:musicStorageKey};
-const musicTrackSelect="SELECT id,title,artist,album,duration_seconds AS \"durationSeconds\",file_size AS \"fileSize\",visibility,created_at AS \"createdAt\" FROM lumen_music_tracks";
+const musicTrackSelect="SELECT id,user_id AS \"userId\",title,artist,album,duration_seconds AS \"durationSeconds\",file_size AS \"fileSize\",visibility,created_at AS \"createdAt\" FROM lumen_music_tracks";
 const musicMimeTypes=new Set(["audio/mpeg","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/flac","audio/ogg","audio/webm","audio/opus","audio/x-m4a"]);
 const musicObjectUrl=(storagePath:string)=>musicStorageUrl+"/storage/v1/object/"+musicBucket+"/"+storagePath.split("/").map(encodeURIComponent).join("/");
 const musicUpload=async(req:AuthRequest,res:Response,visibility:"public"|"private")=>{
@@ -1047,6 +1047,7 @@ app.delete("/api/music/library/:id",requireUser,(req:AuthRequest,res)=>{
  db.prepare("DELETE FROM lumen_music_saved_tracks WHERE user_id=? AND track_id=?").run(req.user!.id,Number(req.params.id));res.status(204).end();
 });
 app.post("/api/music/upload",requireUser,express.raw({type:"application/octet-stream",limit:"100mb"}),(req:AuthRequest,res)=>musicUpload(req,res,"private"));
+app.post("/api/music/community/upload",requireUser,express.raw({type:"application/octet-stream",limit:"100mb"}),(req:AuthRequest,res)=>musicUpload(req,res,"public"));
 app.post("/api/admin/music/upload",requireAdmin,express.raw({type:"application/octet-stream",limit:"100mb"}),(req:AuthRequest,res)=>musicUpload(req,res,"public"));
 app.get("/api/music/private-stream/:id",requireUser,async(req:AuthRequest,res)=>{
  const track=db.prepare("SELECT storage_path,mime_type FROM lumen_music_tracks WHERE id=? AND visibility='private' AND user_id=?").get(Number(req.params.id),req.user!.id) as {storage_path:string;mime_type:string}|undefined;
@@ -1058,6 +1059,13 @@ app.delete("/api/music/tracks/:id",requireUser,async(req:AuthRequest,res)=>{
  if(!track)return res.status(404).json({ok:false,error:"Private track not found."});
  const removed=await fetch(musicObjectUrl(track.storage_path),{method:"DELETE",headers:musicStorageHeaders});if(!removed.ok)return res.status(502).json({ok:false,error:"The stored audio file could not be removed."});
  db.prepare("DELETE FROM lumen_music_tracks WHERE id=? AND user_id=? AND visibility='private'").run(Number(req.params.id),req.user!.id);res.status(204).end();
+});
+app.delete("/api/music/community/tracks/:id",requireUser,async(req:AuthRequest,res)=>{
+ if(!musicStorageKey)return res.status(503).json({ok:false,error:"Music storage is not configured on the server."});
+ const track=db.prepare("SELECT storage_path FROM lumen_music_tracks WHERE id=? AND user_id=? AND visibility='public'").get(Number(req.params.id),req.user!.id) as {storage_path:string}|undefined;
+ if(!track)return res.status(404).json({ok:false,error:"Your published track was not found."});
+ const removed=await fetch(musicObjectUrl(track.storage_path),{method:"DELETE",headers:musicStorageHeaders});if(!removed.ok)return res.status(502).json({ok:false,error:"The stored audio file could not be removed."});
+ db.prepare("DELETE FROM lumen_music_tracks WHERE id=? AND user_id=? AND visibility='public'").run(Number(req.params.id),req.user!.id);res.status(204).end();
 });
 app.delete("/api/admin/music/tracks/:id",requireAdmin,async(req:AuthRequest,res)=>{
  if(!musicStorageKey)return res.status(503).json({ok:false,error:"Music storage is not configured on the server."});
