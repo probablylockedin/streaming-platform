@@ -551,7 +551,6 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
     <div className="footer-identity">
       <Link className="footer-brand" to="/"><img className="brand-mark-image" src="/lumen-mark.svg" alt=""/><span>lumen</span></Link>
       <p>Your entertainment, your music, and your community—together in one place.</p>
-      <span className="footer-private"><span/> Your Lumen platform</span>
     </div>
     <nav className="footer-column" aria-label="Explore Lumen">
       <h3>Explore</h3><Link to="/">Home</Link><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link><Link to="/manga">Manga</Link><Link to="/music">Music</Link>
