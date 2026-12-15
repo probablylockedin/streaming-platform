@@ -434,3 +434,24 @@ select option,.watch-option-card select option{background:#1b1e24;color:var(--te
 .toast{background:#e1e5eb!important;color:#171a20!important;border-color:rgba(225,230,238,.2)!important}
 .toast-check{background:#c3c9d2!important;color:#171a20!important}
 .loading-spinner{border-top-color:#c3c9d2!important}
+
+/* High-specificity final neutralization for communications labels and selected tabs. */
+.social-page.communications-page .communications-context .eyebrow,
+.messages-drawer-content .communications-context .eyebrow,
+.social-page.communications-page .server-live-heading .eyebrow,
+.messages-drawer-content .server-live-heading .eyebrow{
+ color:#aab2bf!important
+}
+.social-page.communications-page .communications-primary-tabs .primary-tab.active,
+.messages-drawer-content .communications-primary-tabs .primary-tab.active{
+ background:linear-gradient(180deg,#292d35,#22262e)!important;
+ border-color:rgba(190,200,214,.19)!important;
+ color:#f0f2f5!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.035)!important
+}
+.social-page.communications-page .communications-tools .icon-tab.active,
+.messages-drawer-content .communications-tools .icon-tab.active{
+ background:rgba(190,200,214,.105)!important;
+ border-color:rgba(190,200,214,.23)!important;
+ color:#edf0f4!important;box-shadow:none!important
+}
