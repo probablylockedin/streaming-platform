@@ -89,14 +89,16 @@ function AppRoutes(){
 
 function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:User|null;onAuth:()=>void;onSignOut:(redirectTo?:string)=>void;onOpenMessages:()=>void;mobile:boolean;setMobile:(v:boolean)=>void}){
   const [search,setSearch]=useState(""),[profileOpen,setProfileOpen]=useState(false),[notificationOpen,setNotificationOpen]=useState(false),[notificationTab,setNotificationTab]=useState<"notifications"|"alerts">("notifications"),[openNavMenu,setOpenNavMenu]=useState<string|null>(null),navigate=useNavigate(),location=useLocation();
+  const navRef=useRef<HTMLElement|null>(null);
   useEffect(()=>{setMobile(false);setProfileOpen(false);setNotificationOpen(false);setOpenNavMenu(null)},[location.pathname]);
+  useEffect(()=>{if(!openNavMenu)return;const onPointerDown=(event:PointerEvent)=>{if(!navRef.current?.contains(event.target as Node))setOpenNavMenu(null)};const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setOpenNavMenu(null)};document.addEventListener("pointerdown",onPointerDown);document.addEventListener("keydown",onKeyDown);return()=>{document.removeEventListener("pointerdown",onPointerDown);document.removeEventListener("keydown",onKeyDown)}},[openNavMenu]);
   const submit=(e:React.FormEvent)=>{e.preventDefault();navigate(search.trim()?"/?q="+encodeURIComponent(search.trim()):"/");setMobile(false)};
   return <header className="topbar">
     <Link className="brand" to="/" aria-label="Lumen home"><svg className="brand-mark-image" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="var(--accent)"/><path d="M13 10.5v19h14" fill="none" stroke="var(--accent-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 10.5v19" fill="none" stroke="var(--accent-ink)" strokeWidth="2.2" strokeLinecap="round" opacity=".45"/></svg><span className="brand-word">lumen</span></Link>
-    <nav id="primary-navigation" className={"main-nav "+(mobile?"mobile-open":"")} aria-label="Main navigation">
+    <nav ref={navRef} id="primary-navigation" className={"main-nav "+(mobile?"mobile-open":"")} aria-label="Main navigation">
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/" end onClick={()=>setMobile(false)}>Home</NavLink>
-      <div className={"nav-group "+(openNavMenu==="watch"?"open":"")}>
-        <button type="button" className={"nav-group-trigger "+(["/movies","/series","/anime"].includes(location.pathname)?"selected":"")} aria-expanded={openNavMenu==="watch"} onClick={()=>setOpenNavMenu(v=>v==="watch"?null:"watch")}>Watch <ChevronDown size={13}/></button>
+      <div className={"nav-group "+(openNavMenu==="watch"?"open":"")} onMouseEnter={()=>setOpenNavMenu("watch")} onMouseLeave={()=>setOpenNavMenu(null)}>
+        <button type="button" className={"nav-link nav-group-trigger "+(["/movies","/series","/anime"].includes(location.pathname)?"selected":"")} aria-expanded={openNavMenu==="watch"} onClick={()=>setOpenNavMenu(v=>v==="watch"?null:"watch")}>Watch <ChevronDown size={13}/></button>
         <div className="nav-dropdown">
           <span className="nav-dropdown-heading">WATCH</span>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/movies" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Movies</NavLink>
@@ -104,8 +106,8 @@ function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:Us
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/anime" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Anime</NavLink>
         </div>
       </div>
-      <div className={"nav-group "+(openNavMenu==="read"?"open":"")}>
-        <button type="button" className={"nav-group-trigger "+(location.pathname==="/manga"?"selected":"")} aria-expanded={openNavMenu==="read"} onClick={()=>setOpenNavMenu(v=>v==="read"?null:"read")}>Read <ChevronDown size={13}/></button>
+      <div className={"nav-group "+(openNavMenu==="read"?"open":"")} onMouseEnter={()=>setOpenNavMenu("read")} onMouseLeave={()=>setOpenNavMenu(null)}>
+        <button type="button" className={"nav-link nav-group-trigger "+(location.pathname==="/manga"?"selected":"")} aria-expanded={openNavMenu==="read"} onClick={()=>setOpenNavMenu(v=>v==="read"?null:"read")}>Read <ChevronDown size={13}/></button>
         <div className="nav-dropdown">
           <span className="nav-dropdown-heading">READ</span>
           <span className="nav-dropdown-link nav-dropdown-soon" aria-disabled="true">Books <small>Coming soon</small></span>
@@ -113,8 +115,8 @@ function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:Us
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/manga" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Manga</NavLink>
         </div>
       </div>
-      <div className={"nav-group "+(openNavMenu==="listen"?"open":"")}>
-        <button type="button" className={"nav-group-trigger "+(location.pathname==="/music"?"selected":"")} aria-expanded={openNavMenu==="listen"} onClick={()=>setOpenNavMenu(v=>v==="listen"?null:"listen")}>Listen <ChevronDown size={13}/></button>
+      <div className={"nav-group "+(openNavMenu==="listen"?"open":"")} onMouseEnter={()=>setOpenNavMenu("listen")} onMouseLeave={()=>setOpenNavMenu(null)}>
+        <button type="button" className={"nav-link nav-group-trigger "+(location.pathname==="/music"?"selected":"")} aria-expanded={openNavMenu==="listen"} onClick={()=>setOpenNavMenu(v=>v==="listen"?null:"listen")}>Listen <ChevronDown size={13}/></button>
         <div className="nav-dropdown">
           <span className="nav-dropdown-heading">LISTEN</span>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/music" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Music</NavLink>
