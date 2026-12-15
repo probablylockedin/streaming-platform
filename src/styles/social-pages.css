@@ -1786,3 +1786,24 @@ main.social-page.communications-page>.communications-context p{
  main.social-page.communications-page>.communications-header>.communications-primary-tabs .primary-tab{flex:1 1 0!important;width:auto!important}
  main.social-page.communications-page>.communications-context{align-items:flex-start!important;gap:12px!important;padding:22px 0 16px!important}
 }
+
+
+/* Remove the inherited toolbar tray behind the Friends and Calls buttons on the full page only. */
+main.social-page.communications-page .communications-tools{
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+  gap:8px!important;
+  margin:0 0 0 4px!important;
+}
+main.social-page.communications-page .communications-tools .icon-tab{
+  background:#111a20!important;
+  border:1px solid rgba(184,205,215,.18)!important;
+}
+main.social-page.communications-page .communications-tools .icon-tab:hover,
+main.social-page.communications-page .communications-tools .icon-tab.active{
+  background:rgba(145,201,216,.12)!important;
+  border-color:rgba(145,201,216,.4)!important;
+}
