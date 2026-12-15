@@ -40,7 +40,7 @@ const serverBootstrap=`
 `;
 const server=spawn(process.execPath,["node_modules/tsx/dist/cli.mjs","-e",serverBootstrap],{
   cwd:root,
-  env:{...process.env,PORT:"3101",NODE_ENV:"development",SESSION_SECRET:"test-secret-at-least-32-characters",DATABASE_FILE:database,ADMIN_EMAIL:"admin@lumen.test",ADMIN_PASSWORD:"TestAdminPass123"},
+  env:{...process.env,PORT:"3101",NODE_ENV:"development",SESSION_SECRET:"test-secret-at-least-32-characters",DATABASE_FILE:database,ADMIN_EMAIL:"admin@lumen.test",ADMIN_PASSWORD:"TestAdminPass123",DISCORD_DM_ACCESS_APPROVED:"false"},
   stdio:["ignore","pipe","pipe"],
 });
 let serverOutput="";
@@ -252,4 +252,16 @@ test("member connections, direct messages and synchronized watch parties",async(
   cookie=aliceCookie;
   assert.equal((await request(`/api/watch-parties/${created.body.code}/leave`,{method:"POST"})).status,200);
   assert.equal((await request(`/api/watch-parties/${created.body.code}`)).status,404);
+});
+
+test("Discord account linking stays private and personal DMs stay gated without partner approval",async()=>{
+  const account=await request("/api/discord/account");
+  assert.equal(account.status,200);
+  assert.equal(account.body.connected,false);
+  assert.equal(account.body.configured,false);
+  assert.equal(account.body.dmAccess,false);
+  assert.equal(account.body.dmApprovalRequired,true);
+  const dms=await request("/api/discord/dms");
+  assert.equal(dms.status,403);
+  assert.equal(dms.body.code,"DISCORD_SCOPE_APPROVAL_REQUIRED");
 });

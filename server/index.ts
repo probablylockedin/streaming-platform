@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { openDatabase } from "./db";
 
 declare module "express-session" {
-  interface SessionData { userId?: number; csrf?: string }
+  interface SessionData { userId?: number; csrf?: string; discordOauthState?: string }
 }
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -135,6 +135,35 @@ const socialSchema = process.env.DATABASE_URL ? [
 `CREATE TABLE IF NOT EXISTS lumen_watch_party_members (party_id INTEGER NOT NULL REFERENCES lumen_watch_parties(id) ON DELETE CASCADE,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(party_id,user_id))`
 ];
 for (const statement of socialSchema) db.prepare(statement).run();
+db.prepare(process.env.DATABASE_URL ? `
+  CREATE TABLE IF NOT EXISTS lumen_discord_accounts (
+    user_id BIGINT PRIMARY KEY REFERENCES lumen_users(id) ON DELETE CASCADE,
+    discord_user_id TEXT NOT NULL,
+    username TEXT NOT NULL,
+    global_name TEXT NOT NULL DEFAULT '',
+    avatar TEXT NOT NULL DEFAULT '',
+    access_token_encrypted TEXT NOT NULL,
+    refresh_token_encrypted TEXT NOT NULL,
+    token_expires_at BIGINT NOT NULL,
+    scopes TEXT NOT NULL DEFAULT 'identify',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )
+` : `
+  CREATE TABLE IF NOT EXISTS lumen_discord_accounts (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    discord_user_id TEXT NOT NULL,
+    username TEXT NOT NULL,
+    global_name TEXT NOT NULL DEFAULT '',
+    avatar TEXT NOT NULL DEFAULT '',
+    access_token_encrypted TEXT NOT NULL,
+    refresh_token_encrypted TEXT NOT NULL,
+    token_expires_at INTEGER NOT NULL,
+    scopes TEXT NOT NULL DEFAULT 'identify',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )
+`).run();
 if (process.env.DATABASE_URL) { db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'direct'").run(); db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT ''").run(); } else { const cols=db.prepare("PRAGMA table_info(lumen_conversations)").all() as {name:string}[]; if(!cols.some(c=>c.name==='kind'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'direct'").run(); if(!cols.some(c=>c.name==='title'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN title TEXT NOT NULL DEFAULT ''").run(); }
 if (process.env.DATABASE_URL) db.prepare("ALTER TABLE lumen_watch_parties ALTER COLUMN title_id DROP NOT NULL").run();
 if (process.env.DATABASE_URL) {
@@ -414,6 +443,122 @@ app.post("/api/auth/password-reset/confirm",(req,res)=>{
   if(!row||row.expires_at<Date.now()) return res.status(400).json({ok:false,error:"Reset link is invalid or expired.",code:"INVALID_TOKEN"});
   db.transaction(()=>{db.prepare("UPDATE users SET password_hash=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(bcrypt.hashSync(password,12),row.user_id);db.prepare("UPDATE reset_tokens SET used=1 WHERE id=?").run(row.id);})();
   res.json({ok:true,message:"Password updated. You can now sign in."});
+});
+
+
+const discordOAuthConfig = (req?:Request) => {
+  const fallbackBase=req?`${req.protocol}://${req.get("host")}`:(process.env.RENDER_EXTERNAL_URL||"https://lumen-prototype.onrender.com");
+  const baseUrl=fallbackBase.endsWith("/")?fallbackBase.slice(0,-1):fallbackBase;
+  return {
+    clientId: process.env.DISCORD_CLIENT_ID?.trim() ?? "",
+    clientSecret: process.env.DISCORD_CLIENT_SECRET?.trim() ?? "",
+    redirectUri: process.env.DISCORD_OAUTH_REDIRECT_URI?.trim() || `${baseUrl}/api/discord/oauth/callback`,
+  };
+};
+const discordDmApprovalEnabled = () => process.env.DISCORD_DM_ACCESS_APPROVED === "true";
+const discordTokenKey = () => crypto.createHash("sha256").update(process.env.SESSION_SECRET ?? "local-development-only-secret-change-me").update(":lumen-discord-oauth-v1").digest();
+const encryptDiscordToken = (value:string) => {
+  const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",discordTokenKey(),iv);
+  const encrypted=Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);
+  return [iv.toString("base64url"),cipher.getAuthTag().toString("base64url"),encrypted.toString("base64url")].join(".");
+};
+const decryptDiscordToken = (value:string) => {
+  const [iv,tag,data]=value.split(".");
+  if(!iv||!tag||!data)throw new Error("Stored Discord credential is invalid.");
+  const decipher=crypto.createDecipheriv("aes-256-gcm",discordTokenKey(),Buffer.from(iv,"base64url"));
+  decipher.setAuthTag(Buffer.from(tag,"base64url"));
+  return Buffer.concat([decipher.update(Buffer.from(data,"base64url")),decipher.final()]).toString("utf8");
+};
+app.get("/api/discord/account",requireUser,(req:AuthRequest,res)=>{
+  const row=db.prepare('SELECT discord_user_id AS "discordUserId",username,global_name AS "globalName",avatar,scopes FROM lumen_discord_accounts WHERE user_id=?').get(req.user!.id) as {discordUserId:string;username:string;globalName:string;avatar:string;scopes:string}|undefined;
+  const scopes=(row?.scopes??"").split(/\s+/).filter(Boolean);
+  res.json({ok:true,configured:Boolean(discordOAuthConfig(req).clientId&&discordOAuthConfig(req).clientSecret),connected:Boolean(row),account:row?{id:row.discordUserId,username:row.username,globalName:row.globalName,avatar:row.avatar}:null,dmApprovalRequired:!discordDmApprovalEnabled(),dmAccess:Boolean(row&&discordDmApprovalEnabled()&&scopes.includes("dm_channels.read"))});
+});
+app.get("/api/discord/oauth/start",requireUser,(req:AuthRequest,res)=>{
+  const config=discordOAuthConfig(req);
+  if(!config.clientId||!config.clientSecret)return res.status(503).send("Discord account linking is not configured. Set DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET in the Lumen service environment.");
+  const state=crypto.randomBytes(32).toString("hex");
+  req.session.discordOauthState=state;
+  req.session.save(error=>{
+    if(error)return res.status(500).send("Unable to start Discord authorization.");
+    const scopes=["identify"];
+    if(discordDmApprovalEnabled())scopes.push("dm_channels.read");
+    const url=new URL("https://discord.com/oauth2/authorize");
+    url.searchParams.set("client_id",config.clientId);
+    url.searchParams.set("redirect_uri",config.redirectUri);
+    url.searchParams.set("response_type","code");
+    url.searchParams.set("scope",scopes.join(" "));
+    url.searchParams.set("state",state);
+    url.searchParams.set("prompt","consent");
+    res.redirect(url.toString());
+  });
+});
+app.get("/api/discord/oauth/callback",async(req,res)=>{
+  const fail=(reason:string)=>res.redirect("/account/connections?discord="+encodeURIComponent(reason));
+  const state=typeof req.query.state==="string"?req.query.state:"";
+  if(!req.session.userId||!req.session.discordOauthState||state!==req.session.discordOauthState){delete req.session.discordOauthState;return fail("state_error");}
+  delete req.session.discordOauthState;
+  if(typeof req.query.error==="string")return fail("authorization_denied");
+  const code=typeof req.query.code==="string"?req.query.code:"";
+  if(!code)return fail("missing_code");
+  const config=discordOAuthConfig(req);
+  if(!config.clientId||!config.clientSecret)return fail("not_configured");
+  try{
+    const tokenResponse=await fetch("https://discord.com/api/v10/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:config.clientId,client_secret:config.clientSecret,grant_type:"authorization_code",code,redirect_uri:config.redirectUri})});
+    if(!tokenResponse.ok)return fail("token_exchange_failed");
+    const tokenData=await tokenResponse.json() as {access_token:string;refresh_token:string;expires_in:number;scope:string};
+    const userResponse=await fetch("https://discord.com/api/v10/users/@me",{headers:{Authorization:"Bearer "+tokenData.access_token}});
+    if(!userResponse.ok)return fail("profile_lookup_failed");
+    const discordUser=await userResponse.json() as {id:string;username:string;global_name?:string|null;avatar?:string|null};
+    db.prepare(`INSERT INTO lumen_discord_accounts(user_id,discord_user_id,username,global_name,avatar,access_token_encrypted,refresh_token_encrypted,token_expires_at,scopes,updated_at)
+      VALUES(?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(user_id) DO UPDATE SET discord_user_id=excluded.discord_user_id,username=excluded.username,global_name=excluded.global_name,avatar=excluded.avatar,access_token_encrypted=excluded.access_token_encrypted,refresh_token_encrypted=excluded.refresh_token_encrypted,token_expires_at=excluded.token_expires_at,scopes=excluded.scopes,updated_at=CURRENT_TIMESTAMP`)
+      .run(req.session.userId,discordUser.id,discordUser.username,discordUser.global_name??"",discordUser.avatar??"",encryptDiscordToken(tokenData.access_token),encryptDiscordToken(tokenData.refresh_token),Date.now()+tokenData.expires_in*1000,tokenData.scope||"identify");
+    res.redirect("/account/connections?discord=connected");
+  }catch(error){console.error("[discord-oauth] callback failed:",error instanceof Error?error.message:"unknown error");return fail("connection_failed");}
+});
+app.delete("/api/discord/account",requireUser,(req:AuthRequest,res)=>{
+  db.prepare("DELETE FROM lumen_discord_accounts WHERE user_id=?").run(req.user!.id);
+  res.json({ok:true,connected:false});
+});
+const getDiscordUserAccessToken=async(userId:number)=>{
+  const row=db.prepare('SELECT access_token_encrypted AS "accessToken",refresh_token_encrypted AS "refreshToken",token_expires_at AS "expiresAt",scopes FROM lumen_discord_accounts WHERE user_id=?').get(userId) as {accessToken:string;refreshToken:string;expiresAt:number;scopes:string}|undefined;
+  if(!row)return null;
+  if(Number(row.expiresAt)>Date.now()+60_000)return {token:decryptDiscordToken(row.accessToken),scopes:row.scopes};
+  const config=discordOAuthConfig();
+  if(!config.clientId||!config.clientSecret)return null;
+  const refreshToken=decryptDiscordToken(row.refreshToken);
+  const refreshed=await fetch("https://discord.com/api/v10/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:config.clientId,client_secret:config.clientSecret,grant_type:"refresh_token",refresh_token:refreshToken})});
+  if(!refreshed.ok)return null;
+  const data=await refreshed.json() as {access_token:string;refresh_token:string;expires_in:number;scope:string};
+  db.prepare("UPDATE lumen_discord_accounts SET access_token_encrypted=?,refresh_token_encrypted=?,token_expires_at=?,scopes=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").run(encryptDiscordToken(data.access_token),encryptDiscordToken(data.refresh_token),Date.now()+data.expires_in*1000,data.scope||row.scopes,userId);
+  return {token:data.access_token,scopes:data.scope||row.scopes};
+};
+app.get("/api/discord/dms",requireUser,async(req:AuthRequest,res)=>{
+  if(!discordDmApprovalEnabled())return res.status(403).json({ok:false,error:"Discord must approve the restricted dm_channels.read scope before Lumen can access personal DMs.",code:"DISCORD_SCOPE_APPROVAL_REQUIRED"});
+  try{
+    const auth=await getDiscordUserAccessToken(req.user!.id);
+    if(!auth)return res.status(404).json({ok:false,error:"Connect your Discord account in Lumen settings first.",code:"DISCORD_NOT_CONNECTED"});
+    if(!auth.scopes.split(/\s+/).includes("dm_channels.read"))return res.status(403).json({ok:false,error:"Reconnect Discord after Lumen receives approval for DM access.",code:"DISCORD_SCOPE_NOT_GRANTED"});
+    const response=await fetch("https://discord.com/api/v10/users/@me/channels",{headers:{Authorization:"Bearer "+auth.token}});
+    if(!response.ok)return res.status(502).json({ok:false,error:"Discord could not load your DM conversations."});
+    const rows=await response.json() as Array<{id:string;type:number;name?:string|null;recipients?:Array<{id:string;username:string;global_name?:string|null;avatar?:string|null}>;last_message_id?:string|null}>;
+    res.json({ok:true,channels:rows.map(channel=>({id:channel.id,type:channel.type,name:channel.name??null,lastMessageId:channel.last_message_id??null,recipients:(channel.recipients??[]).map(user=>({id:user.id,username:user.global_name||user.username,avatar:user.avatar}))}))});
+  }catch(error){console.error("[discord-oauth] DM list failed:",error instanceof Error?error.message:"unknown error");res.status(502).json({ok:false,error:"Unable to load Discord DMs right now."});}
+});
+app.get("/api/discord/dms/:channelId/messages",requireUser,async(req:AuthRequest,res)=>{
+  const channelId=String(req.params.channelId??"");
+  if(!/^\d{15,22}$/.test(channelId))return res.status(400).json({ok:false,error:"Invalid Discord conversation."});
+  if(!discordDmApprovalEnabled())return res.status(403).json({ok:false,error:"Discord DM access has not been approved for Lumen."});
+  try{
+    const auth=await getDiscordUserAccessToken(req.user!.id);
+    if(!auth)return res.status(404).json({ok:false,error:"Connect your Discord account in Lumen settings first."});
+    if(!auth.scopes.split(/\s+/).includes("dm_channels.read"))return res.status(403).json({ok:false,error:"Reconnect Discord after Lumen receives DM access approval."});
+    const response=await fetch(`https://discord.com/api/v10/channels/${channelId}/messages?limit=50`,{headers:{Authorization:"Bearer "+auth.token}});
+    if(!response.ok)return res.status(502).json({ok:false,error:"Discord could not load this conversation."});
+    const rows=await response.json() as Array<{id:string;content:string;timestamp:string;author:{id:string;username:string;global_name?:string|null};attachments?:Array<{id:string;url:string;filename:string}>}>;
+    res.json({ok:true,messages:rows.reverse().map(message=>({id:message.id,body:message.content,createdAt:message.timestamp,author:message.author.global_name||message.author.username,authorId:message.author.id,attachments:(message.attachments??[]).map(file=>({url:file.url,filename:file.filename}))}))});
+  }catch(error){console.error("[discord-oauth] DM messages failed:",error instanceof Error?error.message:"unknown error");res.status(502).json({ok:false,error:"Unable to load this Discord conversation right now."});}
 });
 
 app.patch("/api/account/profile",requireUser,(req:AuthRequest,res)=>{
