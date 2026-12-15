@@ -713,3 +713,30 @@
 /* Keep the Friends heading and add control on one clean row, including mobile. */
 .messages-drawer-content .messages-friends .friend-panel-heading{flex-direction:row;align-items:center}
 .messages-drawer-content .messages-friends .friend-heading-actions{width:auto;justify-content:flex-end}
+
+/* Friends title hierarchy and refined Calls workspace */
+.messages-drawer-content .friends-context h1{display:none}
+.messages-drawer-content .friends-context{min-height:66px;padding-top:12px;padding-bottom:12px}
+.calls-workspace{padding:24px 28px 30px;gap:0;background:radial-gradient(ellipse at 50% 0%,rgba(205,181,143,.035),transparent 55%)}
+.calls-overview{min-height:178px;padding:28px 30px;border-radius:18px;background:radial-gradient(ellipse at 86% 8%,rgba(206,180,139,.2),transparent 42%),linear-gradient(125deg,#29251f 0%,#1e1c19 58%,#191816 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 16px 36px rgba(0,0,0,.12)}
+.calls-overview-copy .eyebrow{font-size:10px;letter-spacing:.16em}
+.calls-overview-copy h2{font-size:27px;line-height:1.12;margin:10px 0 9px}
+.calls-overview-copy p{max-width:390px;font-size:13px;line-height:1.65}
+.calls-overview-art{width:160px;height:112px;transform:scale(1.08);transform-origin:right center}
+.calls-overview-art span{width:54px;height:54px;border-radius:17px;background:rgba(215,201,178,.11);backdrop-filter:blur(8px)}
+.calls-section-heading{margin:32px 0 15px}
+.calls-section-heading .eyebrow{font-size:10px;letter-spacing:.15em}
+.calls-section-heading h2{font-size:21px;margin-top:6px}
+.calls-history-note{font-size:11px;gap:7px}
+.calls-history-empty{min-height:225px;padding:28px;border-style:solid;border-color:rgba(255,255,255,.075);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.028),rgba(255,255,255,.008));box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+.calls-history-icon{width:52px;height:52px;border-radius:16px}
+.calls-history-empty h3{font-size:17px;margin:14px 0 6px}
+.calls-history-empty p{max-width:360px;font-size:12px;line-height:1.65}
+.calls-history-empty button{margin-top:17px;padding:10px 14px;border-radius:9px;font-size:11px}
+.calls-bottom-tip{margin-top:16px;padding:16px;border-radius:14px;background:linear-gradient(110deg,rgba(215,201,178,.055),rgba(255,255,255,.015))}
+.calls-bottom-tip>span{width:40px;height:40px;border-radius:12px}
+.calls-bottom-tip strong{font-size:12px}
+.calls-bottom-tip small{font-size:11px;line-height:1.5}
+.calls-bottom-tip button{padding:9px 12px;border-radius:8px;font-size:10px}
+@media(max-width:650px){.calls-workspace{padding:16px 15px 22px}.calls-overview{min-height:150px;padding:19px}.calls-overview-copy h2{font-size:21px}.calls-overview-copy p{font-size:11px;max-width:250px}.calls-overview-art{transform:scale(.86);margin-left:-16px}.calls-section-heading{margin:24px 0 13px}.calls-section-heading h2{font-size:19px}.calls-history-empty{min-height:205px;padding:22px}.calls-history-empty p{font-size:11px}.calls-bottom-tip{padding:13px}.calls-bottom-tip strong{font-size:11px}.calls-bottom-tip small{font-size:10px}}
+@media(max-width:430px){.calls-overview-art{width:75px;transform:scale(.7);margin-left:-25px}.calls-overview{padding:16px}.calls-overview-copy h2{font-size:19px}.calls-overview-copy p{font-size:10px}.calls-history-note{font-size:9px}.calls-bottom-tip{gap:9px}.calls-bottom-tip>div{min-width:calc(100% - 55px)}}
