@@ -446,11 +446,15 @@ app.post("/api/auth/password-reset/confirm",(req,res)=>{
 });
 
 
-const discordOAuthConfig = (req?:Request) => ({
-  clientId: process.env.DISCORD_CLIENT_ID?.trim() ?? "",
-  clientSecret: process.env.DISCORD_CLIENT_SECRET?.trim() ?? "",
-  redirectUri: process.env.DISCORD_OAUTH_REDIRECT_URI?.trim() || `${req?`${req.protocol}://${req.get("host")}`:(process.env.RENDER_EXTERNAL_URL||"https://lumen-prototype.onrender.com").replace(/\\/$/,"")}/api/discord/oauth/callback`,
-});
+const discordOAuthConfig = (req?:Request) => {
+  const fallbackBase=req?`${req.protocol}://${req.get("host")}`:(process.env.RENDER_EXTERNAL_URL||"https://lumen-prototype.onrender.com");
+  const baseUrl=fallbackBase.endsWith("/")?fallbackBase.slice(0,-1):fallbackBase;
+  return {
+    clientId: process.env.DISCORD_CLIENT_ID?.trim() ?? "",
+    clientSecret: process.env.DISCORD_CLIENT_SECRET?.trim() ?? "",
+    redirectUri: process.env.DISCORD_OAUTH_REDIRECT_URI?.trim() || `${baseUrl}/api/discord/oauth/callback`,
+  };
+};
 const discordDmApprovalEnabled = () => process.env.DISCORD_DM_ACCESS_APPROVED === "true";
 const discordTokenKey = () => crypto.createHash("sha256").update(process.env.SESSION_SECRET ?? "local-development-only-secret-change-me").update(":lumen-discord-oauth-v1").digest();
 const encryptDiscordToken = (value:string) => {
