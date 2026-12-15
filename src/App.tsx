@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bell, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
 import MusicPage from "./MusicPage";
 import { api } from "./api";
@@ -38,6 +38,7 @@ function AppRoutes(){
       <Route path="/music" element={<MusicPage user={user}/>}/>
       <Route path="/discord" element={<DiscordPage/>}/>
       <Route path="/products" element={<ProductsPage/>}/>
+      <Route path="/get-support" element={<GetSupportPage/>}/>
       <Route path="/wrapped" element={<WrappedPage/>}/>
       <Route path="/messages" element={user?<MessagesPage userId={user.id}/>:<Navigate to="/login"/>}/>
       <Route path="/watch-together" element={user?<WatchTogetherPage/>:<Navigate to="/login"/>}/>
@@ -62,8 +63,8 @@ function AppRoutes(){
 }
 
 function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:User|null;onAuth:()=>void;onSignOut:()=>void;onOpenMessages:()=>void;mobile:boolean;setMobile:(v:boolean)=>void}){
-  const [search,setSearch]=useState(""),[profileOpen,setProfileOpen]=useState(false),navigate=useNavigate(),location=useLocation();
-  useEffect(()=>{setMobile(false);setProfileOpen(false)},[location.pathname]);
+  const [search,setSearch]=useState(""),[profileOpen,setProfileOpen]=useState(false),[notificationOpen,setNotificationOpen]=useState(false),[notificationTab,setNotificationTab]=useState<"notifications"|"alerts">("notifications"),navigate=useNavigate(),location=useLocation();
+  useEffect(()=>{setMobile(false);setProfileOpen(false);setNotificationOpen(false)},[location.pathname]);
   const submit=(e:React.FormEvent)=>{e.preventDefault();navigate(search.trim()?"/?q="+encodeURIComponent(search.trim()):"/");setMobile(false)};
   return <header className="topbar">
     <Link className="brand" to="/" aria-label="Lumen home"><img className="brand-mark-image" src="/lumen-mark.svg" alt="" /><span className="brand-word">lumen</span></Link>
@@ -79,7 +80,16 @@ function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:Us
     </nav>
     <div className="top-actions">
       <form className="search-box" onSubmit={submit}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Titles, genres..." aria-label="Search titles"/>{search&&<button type="button" className="icon-button clear-search" onClick={()=>setSearch("")} aria-label="Clear search"><X size={14}/></button>}</form>
-      {user?<div className="profile-menu-wrap">
+      {user&&<div className="notification-menu-wrap">
+        <button className="notification-button" type="button" aria-label="Open notifications" aria-expanded={notificationOpen} onClick={()=>{setNotificationOpen(v=>!v);setProfileOpen(false)}}><Bell size={19}/></button>
+        {notificationOpen&&<div className="notification-dropdown" role="dialog" aria-label="Notifications">
+          <div className="notification-tabs" role="tablist" aria-label="Notification type">
+            <button type="button" role="tab" aria-selected={notificationTab==="notifications"} className={notificationTab==="notifications"?"active":""} onClick={()=>setNotificationTab("notifications")}>Notifications</button>
+            <button type="button" role="tab" aria-selected={notificationTab==="alerts"} className={notificationTab==="alerts"?"active":""} onClick={()=>setNotificationTab("alerts")}>Alerts</button>
+          </div>
+          <div className="notification-empty">{notificationTab==="notifications"?"No notifications yet.":"No alerts right now."}</div>
+        </div>}
+      </div>}      {user?<div className="profile-menu-wrap">
         <button className="profile-button" type="button" aria-label="Open account menu" aria-expanded={profileOpen} onClick={()=>setProfileOpen(v=>!v)}><span className="avatar">{user.avatar==="spark"?"L":user.displayName.charAt(0).toUpperCase()}</span><ChevronDown size={14}/></button>
         {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><button className="profile-dropdown-link" type="button" onClick={()=>{setProfileOpen(false);onOpenMessages()}}><UserRound size={15}/>Messages</button><Link className="profile-dropdown-link" to="/watch-together" onClick={()=>setProfileOpen(false)}><Tv size={15}/>Watch Together</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button></div>}
       </div>:<button className="sign-in" onClick={onAuth}>Sign in</button>}
@@ -559,7 +569,7 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
       <h3>Your library</h3><Link to="/list">My List</Link>{user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>
     </nav>
     <nav className="footer-column" aria-label="Platform">
-      <h3>Platform</h3><Link to="/products">Products & downloads</Link><Link to="/discord">Discord community</Link>
+      <h3>Platform</h3><Link to="/products">Products & downloads</Link><Link to="/discord">Discord community</Link><Link to="/get-support">Get support</Link>
     </nav>
     <nav className="footer-column" aria-label="Account">
       <h3>Account</h3>{user?<Link to="/account/overview">Account settings</Link>:<Link to="/login">Sign in</Link>}{user?<Link to="/account/security">Security</Link>:<Link to="/register">Create account</Link>}{user?.role==="admin"&&<Link to="/admin">Administration</Link>}
@@ -567,3 +577,5 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
   </div>
   <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching and listening.</span><Link to="/">Back home</Link></div>
 </footer>}
+
+function GetSupportPage(){return <main className="get-support-page"><div className="page-heading"><span className="eyebrow">LUMEN</span><h1>Get support</h1></div></main>}
