@@ -715,7 +715,7 @@ main.social-page.communications-page>.communications-context .communications-new
 :root[data-theme="green"]{--accent:#75c9a4;--accent-bright:#a1e2c4;--accent-soft:rgba(117,201,164,.13);--accent-border:rgba(117,201,164,.3);--accent-ink:#10251c;--theme-glow:rgba(117,201,164,.16)}
 :root[data-theme="rose"]{--accent:#ee91ae;--accent-bright:#ffb5ca;--accent-soft:rgba(238,145,174,.13);--accent-border:rgba(238,145,174,.3);--accent-ink:#2b1520;--theme-glow:rgba(238,145,174,.16)}
 :root[data-theme="blue"],:root[data-theme="orange"],:root[data-theme="violet"],:root[data-theme="green"],:root[data-theme="rose"]{
- --lime:var(--accent);--line-strong:var(--accent-border)
+ --lime:var(--accent)
 }
 :root[data-theme="blue"] body,:root[data-theme="orange"] body,:root[data-theme="violet"] body,:root[data-theme="green"] body,:root[data-theme="rose"] body{
  background-image:radial-gradient(ellipse 76% 38% at 50% -18%,var(--theme-glow),transparent 72%),linear-gradient(180deg,#0d0f13 0%,#0b0d11 56%,#0d0f13 100%)
