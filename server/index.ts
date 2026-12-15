@@ -991,7 +991,7 @@ app.delete("/api/admin/episodes/:id",requireAdmin,(req,res)=>{
 const musicStorageUrl=(process.env.SUPABASE_URL||"https://ulsmqbdcxltlxypjolqd.supabase.co").replace(/\/$/,"");
 const musicStorageKey=process.env.SUPABASE_SERVICE_ROLE_KEY||"";
 const musicBucket="lumen-music";
-const musicStorageHeaders={apikey:musicStorageKey,Authorization:"Bearer "+musicStorageKey};
+const musicStorageHeaders={apikey:musicStorageKey};
 const musicTrackSelect="SELECT id,title,artist,album,duration_seconds AS \"durationSeconds\",file_size AS \"fileSize\",visibility,created_at AS \"createdAt\" FROM lumen_music_tracks";
 const musicMimeTypes=new Set(["audio/mpeg","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/flac","audio/ogg","audio/webm","audio/opus","audio/x-m4a"]);
 const musicObjectUrl=(storagePath:string)=>musicStorageUrl+"/storage/v1/object/"+musicBucket+"/"+storagePath.split("/").map(encodeURIComponent).join("/");
