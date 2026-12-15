@@ -1120,3 +1120,96 @@ main.social-page.communications-page>.communications-context .communications-new
 :root[data-theme] .friend-popup-heading>button:hover{
   color:var(--accent-bright)!important;background:var(--accent-soft)!important;
 }
+
+
+/* Drawer depth pass: replace stacked near-black surfaces with softer charcoal
+   layers so the drawer feels open while retaining clear section separation. */
+:root[data-theme] .messages-drawer{
+  background:linear-gradient(160deg,#252c36 0%,#202630 48%,#1d232c 100%)!important;
+  border-left:1px solid var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content{
+  background:transparent!important;
+}
+:root[data-theme] .messages-drawer-content .communications-header{
+  background:linear-gradient(180deg,#2b333f 0%,#252d37 100%)!important;
+  border-bottom:1px solid var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .communications-utility-row,
+:root[data-theme] .messages-drawer-content .communications-primary-tabs{
+  background:transparent!important;
+}
+:root[data-theme] .messages-drawer-content .communications-context{
+  background:#252d37!important;
+  border-bottom:1px solid var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .messages-friends,
+:root[data-theme] .messages-drawer-content .calls-workspace,
+:root[data-theme] .messages-drawer-content .discord-dm-workspace,
+:root[data-theme] .messages-drawer-content .server-chat-view{
+  background:transparent!important;
+}
+:root[data-theme] .messages-drawer-content .messages-layout{
+  background:#222a34!important;
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .messages-sidebar,
+:root[data-theme] .messages-drawer-content .server-channel-list,
+:root[data-theme] .messages-drawer-content .discord-dm-list{
+  background:#29323e!important;
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .conversation-panel,
+:root[data-theme] .messages-drawer-content .server-chat-main,
+:root[data-theme] .messages-drawer-content .discord-dm-thread{
+  background:#222a34!important;
+}
+:root[data-theme] .messages-drawer-content .social-search{
+  background:#303a47!important;
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .social-side-section,
+:root[data-theme] .messages-drawer-content .friend-existing-list,
+:root[data-theme] .messages-drawer-content .calls-recent-panel,
+:root[data-theme] .messages-drawer-content .calls-start-panel{
+  background:#29323e!important;
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .conversation-row{
+  background:rgba(255,255,255,.025)!important;
+  border-color:rgba(255,255,255,.055)!important;
+}
+:root[data-theme] .messages-drawer-content .conversation-row:hover,
+:root[data-theme] .messages-drawer-content .conversation-row.active{
+  background:var(--accent-soft)!important;
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .friend-add-menu,
+:root[data-theme] .messages-drawer-content .friend-popup{
+  background:linear-gradient(155deg,#303a47 0%,#252e39 100%)!important;
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .friend-popup-content,
+:root[data-theme] .messages-drawer-content .friend-popup-heading{
+  background:transparent!important;
+}
+:root[data-theme] .messages-drawer-content .message-compose,
+:root[data-theme] .messages-drawer-content .server-message-compose{
+  background:#29323e!important;
+  border-color:var(--accent-border)!important;
+}
+:root[data-theme] .messages-drawer-content .message-compose input,
+:root[data-theme] .messages-drawer-content .server-message-compose input{
+  background:#303a47!important;
+  border-color:var(--accent-border)!important;
+  color:#f1f3f6!important;
+}
+:root[data-theme] .messages-drawer-content .conversation-empty,
+:root[data-theme] .messages-drawer-content .server-chat-empty{
+  background:transparent!important;
+}
+:root[data-theme] .messages-drawer-content .messages-full-page-link{
+  background:#29323e!important;
+  color:var(--accent-bright)!important;
+  border-top:1px solid var(--accent-border)!important;
+}
