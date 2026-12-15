@@ -32,7 +32,14 @@ const discordClient = new Client({ intents: [
   GatewayIntentBits.GuildMembers,
   GatewayIntentBits.GuildPresences,
 ] });
-discordClient.once("ready", () => console.log(`[discord] Gateway ready as ${discordClient.user?.tag ?? "unknown"}; guilds=${discordClient.guilds.cache.size}`));
+discordClient.once("clientReady", () => {
+  console.log(`[discord] Gateway ready as ${discordClient.user?.tag ?? "unknown"}; guilds=${discordClient.guilds.cache.size}`);
+  const configuredChannelId = process.env.DISCORD_SERVER_CHANNEL_ID?.trim();
+  const configuredChannel = configuredChannelId ? discordClient.channels.cache.get(configuredChannelId) : undefined;
+  if (!configuredChannelId) console.warn("[discord] DISCORD_SERVER_CHANNEL_ID is missing.");
+  else if (configuredChannel?.isTextBased()) console.log("[discord] configured server text channel is available.");
+  else console.error("[discord] configured channel was not found in the bot's guild cache; verify its channel ID and access.");
+});
 discordClient.on("shardConnecting", shardId => console.log(`[discord] shard ${shardId} connecting`));
 discordClient.on("shardReady", shardId => console.log(`[discord] shard ${shardId} ready`));
 discordClient.on("shardReconnecting", shardId => console.warn(`[discord] shard ${shardId} reconnecting`));
