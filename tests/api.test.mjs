@@ -63,7 +63,7 @@ async function request(path,options={}){
 }
 
 test.before(async()=>{
-  for(let i=0;i<40;i++){
+  for(let i=0;i<120;i++){
     try{await request("/api/health");break}catch{await new Promise(r=>setTimeout(r,100));}
   }
   if(!(await fetch("http://127.0.0.1:3101/api/health").then(response=>response.ok).catch(()=>false)))throw new Error(`Test server did not start. Server output: ${serverOutput}`);
