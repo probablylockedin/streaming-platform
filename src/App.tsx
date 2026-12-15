@@ -308,21 +308,37 @@ function ResetPassword({onDone,onToast}:{onDone:()=>void;onToast:(v:string)=>voi
 }
 
 function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=>void}){
-  const {id}=useParams(); const [profile,setProfile]=useState<PublicProfile|null>(null),[level,setLevel]=useState({level:1,xp:0,nextLevelXp:1000}),[loading,setLoading]=useState(true);
+  const {id}=useParams();
+  const [profile,setProfile]=useState<PublicProfile|null>(null);
+  const [level,setLevel]=useState({level:1,xp:0,nextLevelXp:1000});
+  const [loading,setLoading]=useState(true);
   useEffect(()=>{let active=true;setLoading(true);api<{profile:PublicProfile;level:number;xp:number;nextLevelXp:number}>("/api/profiles/"+id).then(d=>{if(active){setProfile(d.profile);setLevel({level:d.level,xp:d.xp,nextLevelXp:d.nextLevelXp})}}).catch(e=>{if(active)onToast(e instanceof Error?e.message:"Unable to load profile")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[id]);
   if(loading)return <main className="public-profile-page"><div className="public-profile-loading">Loading profile…</div></main>;
   if(!profile)return <main className="public-profile-page"><div className="public-profile-loading">Profile not found.</div></main>;
-  const ownProfile=profile.id===currentUser.id,progress=Math.max(0,Math.min(100,level.xp/level.nextLevelXp*100));
-  return <main className="public-profile-page"><section className="public-profile-card">
-    <div className="public-profile-cover"/>
-    <div className="public-profile-main">
-      <div className="public-profile-avatar-wrap"><span className="public-profile-avatar-ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" pathLength="100" className="public-profile-ring-track"/><circle cx="40" cy="40" r="36" pathLength="100" strokeDasharray={progress+" 100"} className="public-profile-ring-progress"/></svg><span className="public-profile-avatar">{profile.avatar==="spark"?"L":profile.displayName.charAt(0).toUpperCase()}</span></span></div>
-      <div className="public-profile-identity"><div><span className="eyebrow">LUMEN MEMBER</span><h1>{profile.displayName}</h1><p className="public-profile-status"><i/>{profile.status||"Available"}</p></div>{ownProfile&&<Link className="secondary-button public-profile-edit" to="/account/profile">Edit profile</Link>}</div>
-      <div className="public-profile-level"><div className="public-profile-level-heading"><strong>Level {level.level}</strong><span>{level.xp.toLocaleString()} / {level.nextLevelXp.toLocaleString()} XP</span></div><div className="public-profile-level-track"><span style={{width:progress+"%"}}/></div><p>Level progression will fill as you earn XP across Lumen.</p></div>
-      <div className="public-profile-bio"><span className="eyebrow">ABOUT</span><p>{profile.bio?.trim()||"This member hasn't added a bio yet."}</p></div>
+  const ownProfile=profile.id===currentUser.id;
+  const progress=Math.max(0,Math.min(100,level.xp/Math.max(1,level.nextLevelXp)*100));
+  const joined=profile.joinedAt?new Date(profile.joinedAt).toLocaleDateString(undefined,{month:"long",year:"numeric"}):"";
+  const avatarLetter=profile.avatar==="spark"?"L":profile.avatar==="moon"?"M":profile.avatar==="wave"?"W":profile.avatar==="sun"?"S":profile.displayName.charAt(0).toUpperCase();
+  return <main className="public-profile-page">
+    <div className="public-profile-topline"><Link to="/" className="public-profile-back"><ArrowLeft size={15}/>Back to Lumen</Link><span>MEMBER PROFILE</span></div>
+    <section className="public-profile-hero">
+      <div className="public-profile-cover"><span className="public-profile-cover-mark">L</span></div>
+      <div className="public-profile-hero-body">
+        <div className={"public-profile-avatar public-avatar-"+profile.avatar}><span>{avatarLetter}</span><i/></div>
+        <div className="public-profile-heading">
+          <div className="public-profile-nameblock"><span className="public-profile-member-tag">LUMEN MEMBER</span><h1>{profile.displayName}</h1><div className="public-profile-status"><i/>{profile.status||"Available"}</div></div>
+          {ownProfile&&<Link className="public-profile-edit" to="/account/profile"><UserRound size={15}/>Edit profile</Link>}
+        </div>
+        <div className="public-profile-meta">{joined&&<span><span className="public-profile-meta-dot"/>Member since {joined}</span>}<span><span className="public-profile-meta-dot"/>Level {level.level}</span></div>
+      </div>
+    </section>
+    <div className="public-profile-content">
+      <section className="public-profile-section public-profile-about"><div className="public-profile-section-head"><span className="public-profile-section-index">01</span><div><span className="public-profile-section-kicker">GET TO KNOW THEM</span><h2>About</h2></div></div><p>{profile.bio?.trim()||"This member hasn't written a bio yet."}</p></section>
+      <section className="public-profile-section public-profile-progress"><div className="public-profile-section-head"><span className="public-profile-section-index">02</span><div><span className="public-profile-section-kicker">KEEP EXPLORING</span><h2>Level progress</h2></div></div><div className="public-profile-level-summary"><div><span className="public-profile-level-label">CURRENT LEVEL</span><strong>{level.level}</strong></div><div className="public-profile-xp"><strong>{level.xp.toLocaleString()} <small>XP</small></strong><span>of {level.nextLevelXp.toLocaleString()} XP to next level</span></div></div><div className="public-profile-level-track"><span style={{width:progress+"%"}}/></div><div className="public-profile-level-foot"><span>{Math.round(progress)}% complete</span><span>{Math.max(0,level.nextLevelXp-level.xp).toLocaleString()} XP remaining</span></div><p className="public-profile-level-note">Earn experience as you watch, read, listen, and connect across Lumen.</p></section>
     </div>
-  </section></main>
-}function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
+  </main>
+}
+function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
   const location=useLocation();
   const accountPath=location.pathname.replace(/\/+$/, "")||"/account";
   const sections=["overview","profile","security","connections","billing","membership"] as const;
