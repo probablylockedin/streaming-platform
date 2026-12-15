@@ -401,3 +401,26 @@
 .server-message-compose button:disabled{opacity:.4;cursor:not-allowed}
 .status-dot.online{background:#73bf8d;box-shadow:0 0 0 3px rgba(115,191,141,.1)}
 @media(max-width:600px){.messages-drawer{width:100vw;height:100dvh;margin:0;border-radius:0}.messages-drawer-content .communications-header{padding:10px 12px 0}.messages-drawer-content .communications-context{padding:16px}.messages-drawer-content .server-chat-view{grid-template-columns:112px minmax(0,1fr)}.messages-drawer-content .server-channel-list{padding:12px 8px}.messages-drawer-content .messages-friends{padding:16px}.friend-panel-heading{align-items:flex-start;flex-direction:column}.friend-panel-tabs{align-self:stretch}.friend-panel-tabs button{flex:1}}
+
+/* Friends are a destination; the add action belongs inside that page. */
+.friend-heading-actions{display:flex;align-items:center;gap:9px}
+.friend-plus-button{width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(215,201,178,.25);border-radius:10px;background:rgba(215,201,178,.1);color:#e4d1af;cursor:pointer}
+.friend-plus-button:hover{background:rgba(215,201,178,.18)}
+@media(max-width:600px){.friend-heading-actions{width:100%;justify-content:space-between}.friend-heading-actions .friend-panel-tabs{flex:1}}
+
+/* Explicit vertical-first communications composition */
+.messages-drawer-content .communications-header{display:flex;flex-direction:column;align-items:stretch;gap:0;height:auto;min-height:0;padding:12px 20px 0}
+.messages-drawer-content .communications-utility-row{display:flex;align-items:center;min-height:40px;width:100%}
+.messages-drawer-content .communications-primary-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:10px;margin-top:12px}
+.messages-drawer-content .communications-primary-tabs .primary-tab{height:44px;border-radius:10px 10px 0 0}
+.messages-drawer-content .server-chat-view{display:flex;flex-direction:column;overflow:auto}
+.messages-drawer-content .server-channel-list{display:flex;flex-direction:row;align-items:center;gap:12px;flex:none;min-height:58px;padding:9px 16px;border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}
+.messages-drawer-content .server-channel-list .server-identity{flex:none}
+.messages-drawer-content .server-channel-list .server-connection-state{margin-left:auto;padding:7px 9px;white-space:nowrap}
+.messages-drawer-content .server-channel-list .server-channel-label,.messages-drawer-content .server-channel-list .server-connect-note,.messages-drawer-content .server-channel-list>a{display:none}
+.messages-drawer-content .server-channel-list .server-channel-placeholder{flex:none;padding:8px 12px}
+.messages-drawer-content .server-chat-live{flex:1;min-height:0}
+.messages-drawer-content .messages-layout{display:flex;flex-direction:column;overflow:auto}
+.messages-drawer-content .messages-sidebar{flex:none;max-height:42%;min-height:190px;overflow:auto;border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}
+.messages-drawer-content .conversation-panel{flex:1;min-height:260px}
+@media(max-width:600px){.messages-drawer-content .communications-header{padding:10px 12px 0}.messages-drawer-content .server-channel-list{gap:7px;padding:8px}.messages-drawer-content .server-channel-list .server-connection-state{font-size:8px}.messages-drawer-content .messages-sidebar{max-height:38%;min-height:160px}}
