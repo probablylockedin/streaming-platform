@@ -18,6 +18,13 @@ declare module "lucide-react" {
   export const LogOut: Icon;
   export const Menu: Icon;
   export const Music2: Icon;
+  export const Disc3: Icon;
+  export const Pause: Icon;
+  export const Upload: Icon;
+  export const FolderPlus: Icon;
+  export const Library: Icon;
+  export const HardDrive: Icon;
+  export const CloudUpload: Icon;
   export const Play: Icon;
   export const Plus: Icon;
   export const Search: Icon;
