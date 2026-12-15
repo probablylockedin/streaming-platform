@@ -309,7 +309,7 @@ function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>v
         <NavLink end to="/account/overview" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Overview</NavLink>
         <NavLink end to="/account/profile" className={({isActive})=>isActive?"account-tab active":"account-tab"}><UserRound size={16}/>Profile</NavLink>
         <NavLink end to="/account/security" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Shield size={16}/>Security</NavLink>
-        <NavLink end to="/account/connections" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Link2 size={16}/>Connections</NavLink>
+        <NavLink end to="/account/connections" className={({isActive})=>isActive?"account-tab active":"account-tab"}><ArrowUpRight size={16}/>Connections</NavLink>
         <NavLink end to="/account/billing" className={({isActive})=>isActive?"account-tab active":"account-tab"}><CreditCard size={16}/>Billing</NavLink>
         <NavLink end to="/account/membership" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Crown size={16}/>Membership</NavLink>
       </aside>
