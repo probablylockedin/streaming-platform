@@ -3,6 +3,8 @@ import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, use
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
 import MusicPage from "./MusicPage";
+import { api } from "./api";
+import { MessagesPage, WatchTogetherPage, WatchPartyRoom } from "./SocialPages";
 
 type User={id:number;name:string;email:string;role:"member"|"admin";displayName:string;avatar:string;disabled:number};
 type Title={id:number;slug:string;name:string;kind:"movie"|"series";year:number;genre:string;rating:string;duration:string;description:string;posterUrl:string;backdropUrl:string;trailerUrl:string;videoUrl:string;hasPlayback?:boolean;featured:boolean;status:"draft"|"published";inWatchlist?:boolean;createdAt?:string;episodeId?:number;progressSeconds?:number;durationSeconds?:number;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;castCrew?:string;rightsVerified?:number;playbackVerified?:number};
@@ -10,11 +12,6 @@ type Season={id:number;seasonNumber:number;title:string;description:string;artwo
 type Episode={id:number;episodeNumber:number;title:string;description:string;runtime:string;thumbnailUrl:string;playbackUrl?:string;hasPlayback:boolean;status:"draft"|"published";releaseDate:string|null;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;rightsVerified?:number;playbackVerified?:number};
 type Playback={playbackUrl:string;playbackType:"file"|"hls";sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string};
 
-async function api<T>(url:string,init?:RequestInit):Promise<T>{
-  const response=await fetch(url,{...init,headers:{"Content-Type":"application/json",...init?.headers},credentials:"same-origin"});
-  if(!response.ok){const body=await response.json().catch(()=>({error:"Something went wrong."}));throw new Error(body.error??"Something went wrong.");}
-  return response.status===204?undefined as T:response.json();
-}
 function useLoadUser(){const [user,setUser]=useState<User|null>(null);useEffect(()=>{api<{user:User|null}>("/api/me").then(d=>setUser(d.user)).catch(()=>setUser(null));},[]);return [user,setUser] as const;}
 
 export default function App(){return <BrowserRouter><AppRoutes/></BrowserRouter>}
@@ -42,6 +39,9 @@ function AppRoutes(){
       <Route path="/discord" element={<DiscordPage/>}/>
       <Route path="/products" element={<ProductsPage/>}/>
       <Route path="/wrapped" element={<WrappedPage/>}/>
+      <Route path="/messages" element={user?<MessagesPage userId={user.id}/>:<Navigate to="/login"/>}/>
+      <Route path="/watch-together" element={user?<WatchTogetherPage/>:<Navigate to="/login"/>}/>
+      <Route path="/watch-together/:code" element={user?<WatchPartyRoom userId={user.id}/>:<Navigate to="/login"/>}/>
       <Route path="/group-buy" element={user?<GroupBuyPage/>:<Navigate to="/login"/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
       <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
@@ -80,7 +80,7 @@ function Header({user,onAuth,onSignOut,mobile,setMobile}:{user:User|null;onAuth:
       <form className="search-box" onSubmit={submit}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Titles, genres..." aria-label="Search titles"/>{search&&<button type="button" className="icon-button clear-search" onClick={()=>setSearch("")} aria-label="Clear search"><X size={14}/></button>}</form>
       {user?<div className="profile-menu-wrap">
         <button className="profile-button" type="button" aria-label="Open account menu" aria-expanded={profileOpen} onClick={()=>setProfileOpen(v=>!v)}><span className="avatar">{user.avatar==="spark"?"L":user.displayName.charAt(0).toUpperCase()}</span><ChevronDown size={14}/></button>
-        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button></div>}
+        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><Link className="profile-dropdown-link" to="/messages" onClick={()=>setProfileOpen(false)}><UserRound size={15}/>Messages</Link><Link className="profile-dropdown-link" to="/watch-together" onClick={()=>setProfileOpen(false)}><Tv size={15}/>Watch Together</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button></div>}
       </div>:<button className="sign-in" onClick={onAuth}>Sign in</button>}
       <button className="mobile-toggle icon-button" type="button" onClick={()=>setMobile(!mobile)} aria-label={mobile?"Close navigation menu":"Open navigation menu"} aria-expanded={mobile} aria-controls="primary-navigation">{mobile?<X size={20}/>:<Menu size={20}/>}</button>
     </div>
