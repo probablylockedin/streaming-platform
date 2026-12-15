@@ -320,25 +320,39 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
   const joined=profile.joinedAt?new Date(profile.joinedAt).toLocaleDateString(undefined,{month:"long",year:"numeric"}):"";
   const avatarLetter=profile.avatar==="spark"?"L":profile.avatar==="moon"?"M":profile.avatar==="wave"?"W":profile.avatar==="sun"?"S":profile.displayName.charAt(0).toUpperCase();
   return <main className="public-profile-page">
-    <div className="public-profile-topline"><Link to="/" className="public-profile-back"><ArrowLeft size={15}/>Back to Lumen</Link><span>MEMBER PROFILE</span></div>
-    <section className="public-profile-hero">
-      <div className="public-profile-cover"><span className="public-profile-cover-mark">L</span></div>
-      <div className="public-profile-hero-body">
-        <div className={"public-profile-avatar public-avatar-"+profile.avatar}><span>{avatarLetter}</span><i/></div>
-        <div className="public-profile-heading">
-          <div className="public-profile-nameblock"><span className="public-profile-member-tag">LUMEN MEMBER</span><h1>{profile.displayName}</h1><div className="public-profile-status"><i/>{profile.status||"Available"}</div></div>
-          {ownProfile&&<Link className="public-profile-edit" to="/account/profile"><UserRound size={15}/>Edit profile</Link>}
-        </div>
-        <div className="public-profile-meta">{joined&&<span><span className="public-profile-meta-dot"/>Member since {joined}</span>}<span><span className="public-profile-meta-dot"/>Level {level.level}</span></div>
+    <div className="public-profile-topline"><Link to="/" className="public-profile-back"><ArrowLeft size={15}/>Back to Lumen</Link><span>YOUR SPACE ON LUMEN</span></div>
+    <section className="public-profile-card">
+      <div className="public-profile-banner">
+        <div className="public-profile-banner-glow"/>
+        <div className="public-profile-banner-copy"><span>THE LUMEN COMMUNITY</span><strong>Every story leaves a mark.</strong></div>
+        <div className="public-profile-banner-wordmark" aria-hidden="true">LUMEN</div>
       </div>
+      <div className="public-profile-identity">
+        <div className={"public-profile-avatar public-avatar-"+profile.avatar}><span>{avatarLetter}</span><i/></div>
+        <div className="public-profile-identity-copy">
+          <span className="public-profile-member-tag">LUMEN MEMBER</span>
+          <h1>{profile.displayName}</h1>
+          <div className="public-profile-status"><i/>{profile.status||"Available"}</div>
+        </div>
+        {ownProfile&&<Link className="public-profile-edit" to="/account/profile"><UserRound size={15}/>Edit profile</Link>}
+      </div>
+      <div className="public-profile-meta">{joined&&<span>Member since {joined}</span>}<span>Level {level.level}</span></div>
     </section>
     <div className="public-profile-content">
-      <section className="public-profile-section public-profile-about"><div className="public-profile-section-head"><span className="public-profile-section-index">01</span><div><span className="public-profile-section-kicker">GET TO KNOW THEM</span><h2>About</h2></div></div><p>{profile.bio?.trim()||"This member hasn't written a bio yet."}</p></section>
-      <section className="public-profile-section public-profile-progress"><div className="public-profile-section-head"><span className="public-profile-section-index">02</span><div><span className="public-profile-section-kicker">KEEP EXPLORING</span><h2>Level progress</h2></div></div><div className="public-profile-level-summary"><div><span className="public-profile-level-label">CURRENT LEVEL</span><strong>{level.level}</strong></div><div className="public-profile-xp"><strong>{level.xp.toLocaleString()} <small>XP</small></strong><span>of {level.nextLevelXp.toLocaleString()} XP to next level</span></div></div><div className="public-profile-level-track"><span style={{width:progress+"%"}}/></div><div className="public-profile-level-foot"><span>{Math.round(progress)}% complete</span><span>{Math.max(0,level.nextLevelXp-level.xp).toLocaleString()} XP remaining</span></div><p className="public-profile-level-note">Earn experience as you watch, read, listen, and connect across Lumen.</p></section>
+      <section className="public-profile-section public-profile-about">
+        <div className="public-profile-section-head"><div><span>PROFILE</span><h2>About</h2></div></div>
+        <p>{profile.bio?.trim()||"This member hasn't added a bio yet."}</p>
+      </section>
+      <section className="public-profile-section public-profile-progress">
+        <div className="public-profile-section-head"><div><span>YOUR JOURNEY</span><h2>Level progress</h2></div><span className="public-profile-level-pill">LEVEL {level.level}</span></div>
+        <div className="public-profile-level-summary"><strong>{level.xp.toLocaleString()} <small>XP</small></strong><span>{level.nextLevelXp.toLocaleString()} XP to next level</span></div>
+        <div className="public-profile-level-track"><span style={{width:progress+"%"}}/></div>
+        <div className="public-profile-level-foot"><span>{Math.round(progress)}% complete</span><span>{Math.max(0,level.nextLevelXp-level.xp).toLocaleString()} XP remaining</span></div>
+        <p className="public-profile-level-note">Watch, read, listen, and connect to earn experience across Lumen.</p>
+      </section>
     </div>
   </main>
-}
-function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
+}function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
   const location=useLocation();
   const accountPath=location.pathname.replace(/\/+$/, "")||"/account";
   const sections=["overview","profile","security","connections","billing","membership"] as const;
