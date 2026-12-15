@@ -34,6 +34,9 @@ const discordClient = new Client({ intents: [
 ] });
 discordClient.once("ready", () => console.log(`[discord] Gateway ready as ${discordClient.user?.tag ?? "unknown"}; guilds=${discordClient.guilds.cache.size}`));
 discordClient.on("shardReady", shardId => console.log(`[discord] shard ${shardId} ready`));
+discordClient.on("shardReconnecting", shardId => console.warn(`[discord] shard ${shardId} reconnecting`));
+discordClient.on("shardResume", (shardId, replayed) => console.log(`[discord] shard ${shardId} resumed; replayed=${replayed}`));
+discordClient.on("shardDisconnect", (event, shardId) => console.error(`[discord] shard ${shardId} disconnected; code=${event.code}; reason=${event.reason?.toString() || "none"}`));
 discordClient.on("shardError", error => console.error("[discord] shard error:", error.message));
 discordClient.on("invalidated", () => console.error("[discord] session invalidated; reconnect required"));
 discordClient.on("warn", warning => console.warn("[discord] warning:", warning));
@@ -41,7 +44,21 @@ discordClient.on("error", error => console.error("[discord] client error:", erro
 const discordToken = process.env.DISCORD_BOT_TOKEN?.trim();
 if (discordToken) {
   console.log("[discord] Gateway login starting; token is configured.");
+  void fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bot ${discordToken}`, "User-Agent": "LumenCommunications/1.0" } })
+    .then(async response => {
+      if (!response.ok) console.error(`[discord] REST token validation failed; HTTP ${response.status}.`);
+      else {
+        const identity = await response.json() as { username?: string };
+        console.log(`[discord] REST token validated for bot ${identity.username ?? "unknown"}.`);
+      }
+    })
+    .catch(error => console.error("[discord] REST token validation request failed:", error instanceof Error ? error.message : "unknown error"));
+  discordClient.on("debug", info => console.log("[discord] gateway:", info.replaceAll(discordToken, "[redacted]")));
   void discordClient.login(discordToken).catch(error => console.error("[discord] Gateway login failed:", error instanceof Error ? error.message : "unknown error"));
+  const discordReadyWatchdog = setTimeout(() => {
+    if (!discordClient.isReady()) console.warn("[discord] Gateway has not reached READY after 20 seconds; inspect preceding gateway diagnostics.");
+  }, 20_000);
+  discordReadyWatchdog.unref();
 } else {
   console.warn("[discord] DISCORD_BOT_TOKEN is missing; Gateway connection is disabled.");
 }
