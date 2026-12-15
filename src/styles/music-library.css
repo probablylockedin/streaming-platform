@@ -158,3 +158,6 @@
   .community-upload-fields input,.community-upload-fields select{height:32px}
   .community-upload-rights{margin:4px 0 6px}
 }
+
+/* Explicit placement for the first form section (the audio picker). */
+.community-upload-form > .community-upload-section:nth-child(2){grid-column:1;grid-row:2}
