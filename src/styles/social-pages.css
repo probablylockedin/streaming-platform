@@ -794,3 +794,23 @@
 .friend-popup-content .friend-request-list h3{display:flex;align-items:center;gap:7px;margin:0 0 7px;color:#cfc6b8;font-size:10px;font-weight:650}
 .friend-popup-content .friend-request-list h3 span{color:#a99b83}
 .friend-popup-content .social-muted{padding:10px 2px;font-size:10px}
+/* Final spacing corrections for the compact communications drawer. */
+.messages-drawer{display:flex!important;flex-direction:column!important}
+.messages-drawer>.messages-drawer-content{flex:1 1 0%!important;min-height:0!important;height:auto!important;padding-bottom:0!important}
+.messages-drawer>.messages-full-page-link{position:relative;z-index:2;flex:0 0 auto!important;min-height:42px!important;margin:0!important;padding:11px 12px!important;border-top:1px solid rgba(255,255,255,.09)!important;background:#151412!important;line-height:1.25!important}
+.messages-drawer-content>.messages-layout{flex:1 1 0%!important;min-height:0!important;overflow:hidden!important}
+.messages-drawer-content .messages-sidebar{position:relative;flex:0 1 auto!important;min-height:0!important;max-height:38%!important;padding:8px 0 12px!important;overflow-x:hidden!important;overflow-y:auto!important;border-bottom:1px solid rgba(255,255,255,.11)!important}
+.messages-drawer-content .messages-sidebar>.social-search{position:relative;z-index:1;display:flex;align-items:center;min-height:36px;margin:0 0 10px!important;padding:8px 10px!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:8px!important;background:#1d1b18!important}
+.messages-drawer-content .messages-sidebar>.social-search input{min-height:18px;line-height:18px}
+.messages-drawer-content .conversation-panel{flex:1 1 0%!important;min-height:0!important;height:auto!important;margin-top:8px!important;overflow:hidden!important}
+.messages-drawer-content .conversation-empty{flex:1 1 0%!important;min-height:0!important;height:auto!important;box-sizing:border-box!important;padding:20px 16px!important;overflow:auto!important}
+.messages-drawer-content .calls-workspace{background:transparent!important;padding:10px 0 14px!important;gap:12px!important}
+.messages-drawer-content .calls-recent-panel{margin:0!important;background:#191816!important;box-shadow:none!important}
+.messages-drawer-content .calls-panel-heading{background:transparent!important}
+@media(max-width:600px){
+ .messages-drawer>.messages-full-page-link{min-height:44px!important;padding:12px!important}
+ .messages-drawer-content>.messages-layout{min-height:0!important}
+ .messages-drawer-content .messages-sidebar{max-height:36%!important;padding-top:8px!important;padding-bottom:12px!important}
+ .messages-drawer-content .conversation-panel{min-height:0!important}
+ .messages-drawer-content .calls-workspace{padding-top:10px!important}
+}
