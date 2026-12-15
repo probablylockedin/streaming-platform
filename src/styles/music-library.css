@@ -261,3 +261,39 @@
  .curated-card-play{display:grid;right:15px;bottom:58px;width:29px;height:29px;opacity:1;transform:none}
 }
 @media(max-width:390px){.curated-playlists-grid{grid-template-columns:1fr 1fr}.curated-playlist-card{min-height:0}}
+
+
+/* Spotify-inspired discovery shelves: one page heading, then horizontal rows. */
+.curated-playlists{display:flex;flex-direction:column;gap:30px;margin:8px 0 30px;padding:0;border:0;background:transparent}
+.curated-shelf{min-width:0}
+.curated-shelf-heading{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:0 0 13px;padding:0 2px}
+.curated-shelf-heading h2{margin:0;color:#f5f4f1;font-size:18px;font-weight:750;letter-spacing:-.035em}
+.curated-shelf-heading>span{color:#858991;font-size:10px;white-space:nowrap}
+.curated-playlists-grid{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 13px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:rgba(190,190,190,.25) transparent}
+.curated-playlists-grid::-webkit-scrollbar{height:6px}
+.curated-playlists-grid::-webkit-scrollbar-track{background:transparent}
+.curated-playlists-grid::-webkit-scrollbar-thumb{border-radius:10px;background:rgba(190,190,190,.2)}
+.curated-playlist-card{position:relative;display:flex;flex:0 0 176px;flex-direction:column;align-items:stretch;gap:10px;min-width:0;min-height:0;padding:9px;border:1px solid transparent;border-radius:9px;background:#17181c;text-align:left;scroll-snap-align:start;transition:background .18s,border-color .18s,transform .18s}
+.curated-playlist-card:hover,.curated-playlist-card:focus-visible{transform:translateY(-2px);border-color:rgba(255,255,255,.08);background:#222329;outline:none}
+.curated-art{position:relative;display:block;width:100%;height:auto;aspect-ratio:1/1;overflow:hidden;border-radius:6px;background:radial-gradient(circle at 70% 25%,#d6a978 0,transparent 22%),radial-gradient(circle at 24% 78%,#735b55 0,transparent 35%),linear-gradient(135deg,#273a43,#151d25 70%)}
+.curated-art::before{inset:12% 17% 18% 17%}
+.curated-art-orbit{inset:22% 27%}
+.curated-art-disc{top:30%;left:37%;width:26%}
+.curated-art-label{right:12px;bottom:11px}
+.curated-card-copy{display:flex;flex-direction:column;gap:5px;min-width:0;padding:0 2px 2px}
+.curated-card-copy strong{overflow:hidden;color:#f2f1ee;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.curated-card-copy>span{color:#9b9da4;font-size:10px;text-transform:none}
+.curated-card-play{position:absolute;right:17px;top:calc(9px + (100% - 68px) * .64);width:38px;height:38px;background:#e9e5dc;color:#171717;box-shadow:0 5px 18px rgba(0,0,0,.35)}
+.curated-empty{min-height:280px}
+@media(max-width:650px){
+ .curated-playlists{gap:23px;margin:5px 0 24px}
+ .curated-shelf-heading{margin-bottom:10px}
+ .curated-shelf-heading h2{font-size:16px}
+ .curated-playlists-grid{gap:11px;padding-bottom:10px}
+ .curated-playlist-card{flex-basis:142px;gap:8px;padding:7px}
+ .curated-art{width:100%;height:auto;aspect-ratio:1/1}
+ .curated-card-copy strong{font-size:11px}
+ .curated-card-copy>span{font-size:9px}
+ .curated-card-play{right:13px;top:auto;bottom:55px;width:30px;height:30px;opacity:1;transform:none}
+}
+@media(max-width:390px){.curated-playlist-card{flex-basis:132px}}
