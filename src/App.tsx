@@ -697,9 +697,6 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
       <Link className="footer-brand" to="/"><svg className="brand-mark-image" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="var(--accent)"/><path d="M13 10.5v19h14" fill="none" stroke="var(--accent-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 10.5v19" fill="none" stroke="var(--accent-ink)" strokeWidth="2.2" strokeLinecap="round" opacity=".45"/></svg><span>lumen</span></Link>
       <p>Your entertainment, your music, and your community—together in one place.</p>
     </div>
-    <nav className="footer-column" aria-label="Explore Lumen">
-      <h3>Explore</h3><Link to="/movies">Movies</Link><Link to="/series">Series</Link><Link to="/anime">Anime</Link><Link to="/manga">Manga</Link><Link to="/music">Music</Link>
-    </nav>
     <nav className="footer-column" aria-label="Your library">
       <h3>Your library</h3><Link to="/list">My List</Link>{user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>
     </nav>
