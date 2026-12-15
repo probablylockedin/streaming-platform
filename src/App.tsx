@@ -26,7 +26,7 @@ function AppRoutes(){
     catch(error){setToast(error instanceof Error?error.message:"Unable to update My List");return false}
     return true;
   };
-  const signOut=async()=>{await api("/api/auth/logout",{method:"POST"}).catch(()=>{});setUser(null);setToast("Signed out");window.location.href="/"};
+  const signOut=async(redirectTo="/")=>{await api("/api/auth/logout",{method:"POST"}).catch(()=>{});setUser(null);setToast("Signed out");window.location.href=redirectTo};
   return <div className="app-shell">
     <Header user={user} onAuth={()=>setAuthOpen(true)} onSignOut={signOut} onOpenMessages={()=>setMessagesOpen(true)} mobile={mobile} setMobile={setMobile}/>
     <Routes>
@@ -62,7 +62,7 @@ function AppRoutes(){
   </div>
 }
 
-function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:User|null;onAuth:()=>void;onSignOut:()=>void;onOpenMessages:()=>void;mobile:boolean;setMobile:(v:boolean)=>void}){
+function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:User|null;onAuth:()=>void;onSignOut:(redirectTo?:string)=>void;onOpenMessages:()=>void;mobile:boolean;setMobile:(v:boolean)=>void}){
   const [search,setSearch]=useState(""),[profileOpen,setProfileOpen]=useState(false),[notificationOpen,setNotificationOpen]=useState(false),[notificationTab,setNotificationTab]=useState<"notifications"|"alerts">("notifications"),navigate=useNavigate(),location=useLocation();
   useEffect(()=>{setMobile(false);setProfileOpen(false);setNotificationOpen(false)},[location.pathname]);
   const submit=(e:React.FormEvent)=>{e.preventDefault();navigate(search.trim()?"/?q="+encodeURIComponent(search.trim()):"/");setMobile(false)};
@@ -91,7 +91,7 @@ function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:Us
         </div>}
       </div>}      {user?<div className="profile-menu-wrap">
         <button className="profile-button" type="button" aria-label="Open account menu" aria-expanded={profileOpen} onClick={()=>setProfileOpen(v=>!v)}><span className="avatar-level-ring" title="Level progress"><svg viewBox="0 0 44 44" aria-hidden="true"><circle className="avatar-level-track" cx="22" cy="22" r="19" pathLength="100"/><circle className="avatar-level-progress" cx="22" cy="22" r="19" pathLength="100" strokeDasharray="0 100"/></svg><span className="avatar">{user.avatar==="spark"?"L":user.displayName.charAt(0).toUpperCase()}</span></span><ChevronDown size={14}/></button>
-        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><button className="profile-dropdown-link" type="button" onClick={()=>{setProfileOpen(false);onOpenMessages()}}><UserRound size={15}/>Messages</button><Link className="profile-dropdown-link" to="/watch-together" onClick={()=>setProfileOpen(false)}><Tv size={15}/>Watch Together</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button></div>}
+        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to="/account/profile" onClick={()=>setProfileOpen(false)}><UserRound size={15}/>View profile</Link><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><button className="profile-dropdown-link" type="button" onClick={()=>{setProfileOpen(false);onOpenMessages()}}><UserRound size={15}/>Messages</button><Link className="profile-dropdown-link" to="/watch-together" onClick={()=>setProfileOpen(false)}><Tv size={15}/>Watch Together</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><div className="profile-dropdown-actions"><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button><button type="button" onClick={()=>{setProfileOpen(false);onSignOut("/login")}}><UserRound size={15}/>Switch accounts</button></div></div>}
       </div>:<button className="sign-in" onClick={onAuth}>Sign in</button>}
       <button className="mobile-toggle icon-button" type="button" onClick={()=>setMobile(!mobile)} aria-label={mobile?"Close navigation menu":"Open navigation menu"} aria-expanded={mobile} aria-controls="primary-navigation">{mobile?<X size={20}/>:<Menu size={20}/>}</button>
     </div>

@@ -193,3 +193,7 @@
 .profile-button .avatar-level-track,.profile-button .avatar-level-progress{fill:none!important;stroke-width:2.4!important;}
 .profile-button .avatar-level-track{stroke:rgba(220,214,202,.3)!important;}
 .profile-button .avatar-level-progress{stroke:#c6a878!important;stroke-linecap:round!important;}
+.profile-dropdown-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.09)}
+.profile-dropdown-actions button{width:100%;min-width:0;min-height:39px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 7px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.025);color:#d1cec7;font-size:10px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.profile-dropdown-actions button svg{width:14px;height:14px;flex:none;color:#c6a878}
+.profile-dropdown-actions button:hover{background:rgba(198,168,120,.12);border-color:rgba(198,168,120,.25);color:#f4e8d5}
