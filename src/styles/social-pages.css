@@ -714,7 +714,14 @@
 .messages-drawer-content .messages-friends .friend-panel-heading{flex-direction:row;align-items:center}
 .messages-drawer-content .messages-friends .friend-heading-actions{width:auto;justify-content:flex-end}
 
-/* Friends title hierarchy and refined Calls workspace */
+/* Friends drawer alignment and balanced Calls spacing */
+.messages-drawer-content .friends-context{display:none!important}
+.messages-drawer-content .messages-friends{padding-top:8px!important}
+.messages-drawer-content .calls-workspace{padding:18px 0 20px!important;gap:16px!important}
+.messages-drawer-content .calls-section-heading{margin:0!important}
+.messages-drawer-content .calls-history-empty{min-height:190px!important;padding:20px!important}
+.messages-drawer-content .calls-bottom-tip{margin-top:0!important;padding:12px!important}
+
 .messages-drawer-content .friends-context h1{display:none}
 .messages-drawer-content .friends-context{min-height:66px;padding-top:12px;padding-bottom:12px}
 .calls-workspace{padding:24px 28px 30px;gap:0;background:radial-gradient(ellipse at 50% 0%,rgba(205,181,143,.035),transparent 55%)}
