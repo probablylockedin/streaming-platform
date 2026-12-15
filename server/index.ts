@@ -153,7 +153,14 @@ db.prepare(process.env.DATABASE_URL ? `
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )
 `).run();
-if (process.env.DATABASE_URL) { db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'direct'").run(); db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT ''").run(); } else { const cols=db.prepare("PRAGMA table_info(lumen_conversations)").all() as {name:string}[]; if(!cols.some(c=>c.name==='kind'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'direct'").run(); if(!cols.some(c=>c.name==='title'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN title TEXT NOT NULL DEFAULT ''").run(); }
+if (process.env.DATABASE_URL) {
+  db.prepare("ALTER TABLE lumen_profiles ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''").run();
+  db.prepare("ALTER TABLE lumen_profiles ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'Available'").run();
+} else {
+  const profileCols=db.prepare("PRAGMA table_info(profiles)").all() as {name:string}[];
+  if(!profileCols.some(c=>c.name==="bio"))db.prepare("ALTER TABLE profiles ADD COLUMN bio TEXT NOT NULL DEFAULT ''").run();
+  if(!profileCols.some(c=>c.name==="status"))db.prepare("ALTER TABLE profiles ADD COLUMN status TEXT NOT NULL DEFAULT 'Available'").run();
+}if (process.env.DATABASE_URL) { db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'direct'").run(); db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT ''").run(); } else { const cols=db.prepare("PRAGMA table_info(lumen_conversations)").all() as {name:string}[]; if(!cols.some(c=>c.name==='kind'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'direct'").run(); if(!cols.some(c=>c.name==='title'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN title TEXT NOT NULL DEFAULT ''").run(); }
 if (process.env.DATABASE_URL) db.prepare("ALTER TABLE lumen_watch_parties ALTER COLUMN title_id DROP NOT NULL").run();
 if (process.env.DATABASE_URL) {
   for (const table of ["lumen_friend_requests","lumen_conversations","lumen_conversation_members","lumen_messages","lumen_watch_parties","lumen_watch_party_members"]) {
@@ -550,10 +557,14 @@ app.get("/api/discord/dms/:channelId/messages",requireUser,async(req:AuthRequest
   }catch(error){console.error("[discord-oauth] DM messages failed:",error instanceof Error?error.message:"unknown error");res.status(502).json({ok:false,error:"Unable to load this Discord conversation right now."});}
 });
 
-app.patch("/api/account/profile",requireUser,(req:AuthRequest,res)=>{
-  const displayName=text(req.body,"displayName",40,2),avatar=text(req.body,"avatar",30,1);
+app.get("/api/profiles/:id",requireUser,(req:AuthRequest,res)=>{
+  const profile=db.prepare('SELECT u.id,p.display_name AS "displayName",p.avatar,p.bio,p.status,u.created_at AS "joinedAt" FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=? AND u.disabled=0').get(Number(req.params.id)) as {id:number;displayName:string;avatar:string;bio:string;status:string;joinedAt:string}|undefined;
+  if(!profile)return res.status(404).json({ok:false,error:"Profile not found."});
+  res.json({ok:true,profile,level:1,xp:0,nextLevelXp:1000});
+});app.patch("/api/account/profile",requireUser,(req:AuthRequest,res)=>{
+  const displayName=text(req.body,"displayName",40,2),avatar=text(req.body,"avatar",30,1),bio=text(req.body,"bio",240,0)??"",status=text(req.body,"status",40,1)??"Available";
   if(!displayName) return res.status(400).json({ok:false,error:"Display name must be between 2 and 40 characters.",code:"VALIDATION"});
-  db.transaction(()=>{db.prepare("UPDATE profiles SET display_name=?,avatar=? WHERE user_id=?").run(displayName,avatar??"spark",req.user!.id);db.prepare("UPDATE users SET name=?,avatar=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(displayName,avatar??"spark",req.user!.id);})();
+  db.transaction(()=>{db.prepare("UPDATE profiles SET display_name=?,avatar=?,bio=?,status=? WHERE user_id=?").run(displayName,avatar??"spark",bio,status,req.user!.id);db.prepare("UPDATE users SET name=?,avatar=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(displayName,avatar??"spark",req.user!.id);})();
   res.json({ok:true,user:currentUser(req)});
 });
 app.patch("/api/account/password",requireUser,(req:AuthRequest,res)=>{
