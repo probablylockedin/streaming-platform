@@ -446,10 +446,10 @@ app.post("/api/auth/password-reset/confirm",(req,res)=>{
 });
 
 
-const discordOAuthConfig = (req:Request) => ({
+const discordOAuthConfig = (req?:Request) => ({
   clientId: process.env.DISCORD_CLIENT_ID?.trim() ?? "",
   clientSecret: process.env.DISCORD_CLIENT_SECRET?.trim() ?? "",
-  redirectUri: process.env.DISCORD_OAUTH_REDIRECT_URI?.trim() || `${req.protocol}://${req.get("host")}/api/discord/oauth/callback`,
+  redirectUri: process.env.DISCORD_OAUTH_REDIRECT_URI?.trim() || `${req?`${req.protocol}://${req.get("host")}`:(process.env.RENDER_EXTERNAL_URL||"https://lumen-prototype.onrender.com").replace(/\\/$/,"")}/api/discord/oauth/callback`,
 });
 const discordDmApprovalEnabled = () => process.env.DISCORD_DM_ACCESS_APPROVED === "true";
 const discordTokenKey = () => crypto.createHash("sha256").update(process.env.SESSION_SECRET ?? "local-development-only-secret-change-me").update(":lumen-discord-oauth-v1").digest();
@@ -521,7 +521,7 @@ const getDiscordUserAccessToken=async(userId:number)=>{
   const row=db.prepare('SELECT access_token_encrypted AS "accessToken",refresh_token_encrypted AS "refreshToken",token_expires_at AS "expiresAt",scopes FROM lumen_discord_accounts WHERE user_id=?').get(userId) as {accessToken:string;refreshToken:string;expiresAt:number;scopes:string}|undefined;
   if(!row)return null;
   if(Number(row.expiresAt)>Date.now()+60_000)return {token:decryptDiscordToken(row.accessToken),scopes:row.scopes};
-  const config=discordOAuthConfig({protocol:"https",get:()=>process.env.RENDER_EXTERNAL_URL?new URL(process.env.RENDER_EXTERNAL_URL).host:"lumen-prototype.onrender.com"} as unknown as Request);
+  const config=discordOAuthConfig();
   if(!config.clientId||!config.clientSecret)return null;
   const refreshToken=decryptDiscordToken(row.refreshToken);
   const refreshed=await fetch("https://discord.com/api/v10/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:config.clientId,client_secret:config.clientSecret,grant_type:"refresh_token",refresh_token:refreshToken})});
