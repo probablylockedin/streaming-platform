@@ -15,6 +15,7 @@ type Episode={id:number;episodeNumber:number;title:string;description:string;run
 type Playback={playbackUrl:string;playbackType:"file"|"hls";sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string};
 
 type SessionStatus="checking"|"ready"|"unavailable";
+type LumenTheme="graphite"|"blue"|"orange"|"violet"|"green"|"rose";
 function useLoadUser(){
   const [user,setUser]=useState<User|null>(null);
   const [sessionStatus,setSessionStatus]=useState<SessionStatus>("checking");
@@ -38,6 +39,8 @@ export default function App(){return <BrowserRouter><AppRoutes/></BrowserRouter>
 function AppRoutes(){
   const {user,setUser,sessionStatus,retrySession}=useLoadUser();
   const [titles,setTitles]=useState<Title[]>([]),[toast,setToast]=useState(""),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState<"login"|"register">("login"),[mobile,setMobile]=useState(false),[messagesOpen,setMessagesOpen]=useState(false);
+  const [theme,setTheme]=useState<LumenTheme>(()=>{try{const saved=localStorage.getItem("lumen-theme") as LumenTheme|null;return saved&&["graphite","blue","orange","violet","green","rose"].includes(saved)?saved:"graphite"}catch{return "graphite"}});
+  useEffect(()=>{document.documentElement.dataset.theme=theme;try{localStorage.setItem("lumen-theme",theme)}catch{}},[theme]);
   const loadTitles=async()=>{const data=await api<{titles:Title[]}>("/api/titles?limit=100");setTitles(data.titles)};
   useEffect(()=>{void loadTitles().catch(error=>setToast(error instanceof Error?error.message:"Unable to load the catalog"))},[user]);
   useEffect(()=>{if(toast){const t=setTimeout(()=>setToast(""),3500);return()=>clearTimeout(t)}},[toast]);
@@ -67,7 +70,7 @@ function AppRoutes(){
       <Route path="/group-buy" element={user?<GroupBuyPage/>:<Navigate to="/login"/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
       <Route path="/profile/:id" element={user?<ProfileView currentUser={user} onToast={setToast}/>:<Navigate to="/login"/>}/>
-      <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
+      <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut} theme={theme} setTheme={setTheme}/>:<Navigate to="/login"/>}/>
       <Route path="/login" element={<AuthPage mode="login" setUser={setUser} onToast={setToast}/>}/>
       <Route path="/register" element={<AuthPage mode="register" setUser={setUser} onToast={setToast}/>}/>
       <Route path="/title/:slug/episode/:episodeId" element={<EpisodeDetail onToggle={toggleList}/>}/>
@@ -386,10 +389,10 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
       </section>
     </div>
   </main>
-}function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
+}function Account({user,setUser,onToast,onSignOut,theme,setTheme}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void;theme:LumenTheme;setTheme:(v:LumenTheme)=>void}){
   const location=useLocation();
   const accountPath=location.pathname.replace(/\/+$/, "")||"/account";
-  const sections=["overview","profile","security","connections","billing","membership"] as const;
+  const sections=["overview","profile","customization","security","connections","billing","membership"] as const;
   const section=accountPath.startsWith("/account/")?accountPath.slice("/account/".length):"";
   if(!sections.includes(section as typeof sections[number]))return <Navigate to="/account/overview" replace/>;
   return <main className="account-page">
@@ -399,6 +402,7 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
         <span className="account-sidebar-label">SETTINGS</span>
         <NavLink end to="/account/overview" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Overview</NavLink>
         <NavLink end to="/account/profile" className={({isActive})=>isActive?"account-tab active":"account-tab"}><UserRound size={16}/>Profile</NavLink>
+        <NavLink end to="/account/customization" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Customization</NavLink>
         <NavLink end to="/account/security" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Shield size={16}/>Security</NavLink>
         <NavLink end to="/account/connections" className={({isActive})=>isActive?"account-tab active":"account-tab"}><ArrowUpRight size={16}/>Linked accounts</NavLink>
         <NavLink end to="/account/billing" className={({isActive})=>isActive?"account-tab active":"account-tab"}><CreditCard size={16}/>Billing</NavLink>
@@ -407,6 +411,7 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
       <section className="account-content">
         {section==="overview"&&<AccountOverview user={user}/>}
         {section==="profile"&&<AccountProfile user={user} setUser={setUser} onToast={onToast}/>}
+        {section==="customization"&&<AccountCustomization theme={theme} setTheme={setTheme}/>}
         {section==="security"&&<AccountSecurity onToast={onToast} onSignOut={onSignOut}/>}
         {section==="connections"&&<AccountConnections/>}
         {section==="billing"&&<AccountBilling/>}
@@ -415,6 +420,31 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
     </div>
   </main>
 }
+function AccountCustomization({theme,setTheme}:{theme:LumenTheme;setTheme:(v:LumenTheme)=>void}){
+  const choices:{id:LumenTheme;name:string;description:string;color:string;soft:string}[]=[
+    {id:"graphite",name:"Graphite",description:"Quiet silver and charcoal.",color:"#c3c9d2",soft:"rgba(195,201,210,.18)"},
+    {id:"blue",name:"Ocean blue",description:"Cool blue accents on graphite.",color:"#79aaff",soft:"rgba(121,170,255,.18)"},
+    {id:"orange",name:"Ember orange",description:"Warm orange accents, used sparingly.",color:"#f0a35b",soft:"rgba(240,163,91,.18)"},
+    {id:"violet",name:"Violet",description:"Soft violet accents and highlights.",color:"#ad94ff",soft:"rgba(173,148,255,.18)"},
+    {id:"green",name:"Evergreen",description:"Calm green accents and highlights.",color:"#75c9a4",soft:"rgba(117,201,164,.18)"},
+    {id:"rose",name:"Rose",description:"Muted rose accents and highlights.",color:"#ee91ae",soft:"rgba(238,145,174,.18)"}
+  ];
+  return <div className="account-panel-stack customization-panel">
+    <div className="account-panel-heading"><span className="eyebrow">MAKE LUMEN YOURS</span><h2>Customization</h2><p>Choose the color theme used throughout your Lumen experience.</p></div>
+    <section className="settings-card theme-settings-card">
+      <div className="settings-card-heading"><span className="settings-icon"><Settings size={17}/></span><div><h2>Color theme</h2><p>Your selection updates the interface immediately.</p></div></div>
+      <div className="theme-choice-grid" role="radiogroup" aria-label="Choose a Lumen color theme">
+        {choices.map(choice=><button key={choice.id} type="button" role="radio" aria-checked={theme===choice.id} className={"theme-choice"+(theme===choice.id?" selected":"")} onClick={()=>setTheme(choice.id)}>
+          <span className="theme-choice-preview" style={{"--theme-swatch":choice.color,"--theme-swatch-soft":choice.soft} as React.CSSProperties}><span/><i/><b/></span>
+          <span className="theme-choice-copy"><strong>{choice.name}</strong><small>{choice.description}</small></span>
+          <span className="theme-choice-check">{theme===choice.id?<Check size={15}/>:null}</span>
+        </button>)}
+      </div>
+      <p className="theme-settings-note">Your theme is saved automatically on this device. You can change it at any time.</p>
+    </section>
+  </div>
+}
+
 function AccountOverview({user}:{user:User}){
   return <div className="account-panel-stack">
     <div className="account-panel-heading"><span className="eyebrow">ACCOUNT OVERVIEW</span><h2>Welcome back, {user.displayName}.</h2><p>Here is a quick look at your Lumen account.</p></div>
