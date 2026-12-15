@@ -687,7 +687,7 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
       <h3>Account</h3>{user?<Link to="/account/overview">Account settings</Link>:<Link to="/login">Sign in</Link>}{user?<Link to="/account/security">Security</Link>:<Link to="/register">Create account</Link>}{user?.role==="admin"&&<Link to="/admin">Administration</Link>}
     </nav>
   </div>
-  <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching and listening.</span><Link to="/">Back home</Link></div>
+  <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching and listening.</span></div>
 </footer>}
 
 function GetSupportPage(){
