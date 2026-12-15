@@ -6,15 +6,17 @@ type Track={id:number;userId:number|string;title:string;artist:string;album:stri
 type Playlist={id:number;name:string;description:string;tracks:Track[]};
 type SourceTrack=Track&{source:"public"|"private";url:string;externalProvider?:"SoundCloud"};
 
+const feedApi=async<T,>(credentials:{token:string;secret:string},path:string,method="GET",body?:unknown):Promise<T>=>{const response=await fetch("https://feed.fm/api/v3"+path,{method,headers:{Authorization:"Basic "+btoa(credentials.token+":"+credentials.secret),"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await response.json().catch(()=>({}));if(!response.ok||data.success===false)throw new Error(data.error?.message||"Feed.fm could not complete the radio request.");return data as T;};
 const api=async<T,>(url:string,init?:RequestInit):Promise<T>=>{const response=await fetch(url,{...init,credentials:"same-origin",headers:{"Content-Type":"application/json",...init?.headers}});if(!response.ok){const body=await response.json().catch(()=>({error:"Something went wrong."}));throw new Error(body.error||"Something went wrong.");}return response.status===204?undefined as T:response.json();};
 const formatTime=(seconds:number)=>Number.isFinite(seconds)&&seconds>0?Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0"):"—";
 const trackUrl=(track:Track&{externalUrl?:string})=>track.externalUrl||(track.visibility==="public"?"/api/music/stream/"+track.id:"/api/music/private-stream/"+track.id);
 
 export default function MusicPage({user}:{user:User|null}){
- const picker=useRef<HTMLInputElement>(null),audio=useRef<HTMLAudioElement>(null);
+ const picker=useRef<HTMLInputElement>(null),audio=useRef<HTMLAudioElement>(null),radioAudio=useRef<HTMLAudioElement>(null),radioStarted=useRef<string|number|null>(null);
  const [catalog,setCatalog]=useState<Track[]>([]),[library,setLibrary]=useState<Track[]>([]),[playlists,setPlaylists]=useState<Playlist[]>([]);
- const [view,setView]=useState<"catalog"|"library"|"playlist">("catalog"),[selectedPlaylist,setSelectedPlaylist]=useState<number|null>(null),[current,setCurrent]=useState<SourceTrack|null>(null);
+ const [view,setView]=useState<"catalog"|"library"|"playlist"|"radio">("catalog"),[selectedPlaylist,setSelectedPlaylist]=useState<number|null>(null),[current,setCurrent]=useState<SourceTrack|null>(null);
  const [soundcloudInput,setSoundcloudInput]=useState(""),[soundcloudTrack,setSoundcloudTrack]=useState<SourceTrack|null>(null);
+ const [radioCredentials,setRadioCredentials]=useState<{token:string;secret:string}|null>(null),[radioStations,setRadioStations]=useState<any[]>([]),[radioStation,setRadioStation]=useState<any|null>(null),[radioPlay,setRadioPlay]=useState<any|null>(null),[radioLoading,setRadioLoading]=useState(false),[radioError,setRadioError]=useState(""),[radioAvailable,setRadioAvailable]=useState(true),[radioCanSkip,setRadioCanSkip]=useState(false),[radioIsPlaying,setRadioIsPlaying]=useState(false);
  const [playing,setPlaying]=useState(false),[time,setTime]=useState(0),[duration,setDuration]=useState(0),[volume,setVolume]=useState(.8),[shuffle,setShuffle]=useState(false),[repeat,setRepeat]=useState(false);
  const [query,setQuery]=useState(""),[busy,setBusy]=useState(false),[uploadTarget,setUploadTarget]=useState<"public"|"private">("private"),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const refresh=async()=>{const publicData=await api<{tracks:Track[]}>("/api/music/catalog");setCatalog(publicData.tracks);if(user){const [personal,lists]=await Promise.all([api<{tracks:Track[]}>("/api/music/library"),api<{playlists:Playlist[]}>("/api/music/playlists")]);setLibrary(personal.tracks);setPlaylists(lists.playlists);}else{setLibrary([]);setPlaylists([]);}};
