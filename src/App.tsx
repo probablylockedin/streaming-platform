@@ -39,6 +39,8 @@ function AppRoutes(){
       <Route path="/anime" element={<Catalog kind="anime" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/manga" element={<Catalog kind="manga" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/music" element={<MusicPage user={user}/>}/>
+      <Route path="/discord" element={<DiscordPage/>}/>
+      <Route path="/products" element={<ProductsPage/>}/>
       <Route path="/wrapped" element={<WrappedPage/>}/>
       <Route path="/group-buy" element={user?<GroupBuyPage/>:<Navigate to="/login"/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
@@ -517,6 +519,10 @@ function GroupBuyPage(){
 function SkeletonHero(){return <div className="skeleton-hero"/>}
 function EmptyState({title,detail}:{title:string;detail:string}){return <div className="empty-state"><span className="empty-mark"><Bookmark size={21}/></span><h2>{title}</h2><p>{detail}</p></div>}
 function NotFound(){return <main className="not-found"><span className="eyebrow">404 · LUMEN</span><h1>This scene isn’t here.</h1><p>The title or page may have moved.</p><Link className="primary-button" to="/">Return home<ArrowRight size={16}/></Link></main>}
+function DiscordPage(){return <main className="product-page community-page"><span className="eyebrow">THE LUMEN COMMUNITY</span><h1>Join us on Discord.</h1><p>Connect with the Lumen community, follow updates, and join the conversation.</p><a className="primary-button" href="https://discord.gg/waA4KNWAfa" target="_blank" rel="noreferrer">Join the Lumen Discord <ArrowUpRight size={16}/></a></main>}
+
+function ProductsPage(){const products=[{name:"Lumen Music for iOS",type:"iPhone and iPad",description:"Take your personal music library with you and listen across your devices."},{name:"Lumen Music for Desktop",type:"Windows and macOS",description:"A dedicated desktop listening experience for your music library."},{name:"Lumen Streaming",type:"Desktop and mobile",description:"Explore the Lumen entertainment experience beyond the browser."},{name:"Lumen Discord Bot",type:"Discord integration",description:"Bring Lumen music and community features into your Discord server."}];return <main className="product-page"><span className="eyebrow">THE LUMEN ECOSYSTEM</span><h1>Products</h1><p className="product-intro">A growing collection of apps, downloads, and tools built to bring Lumen with you.</p><section className="product-grid" aria-label="Lumen products">{products.map((product,index)=><article className="product-card" key={product.name}><span className="product-index">0{index+1}</span><span className="product-type">{product.type}</span><h2>{product.name}</h2><p>{product.description}</p><span className="product-status">Coming soon</span></article>)}</section><p className="product-footnote">Downloads will appear here when each product is ready.</p></main>}
+
 function Footer({user}:{user:User|null}){return <footer className="footer">
   <div className="footer-main">
     <div className="footer-identity">
@@ -532,11 +538,13 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
       <h3>Your library</h3>
       <Link to="/list">My List</Link>
       {user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>
+      <Link to="/products">Products</Link>
     </nav>
     <nav className="footer-column" aria-label="Account">
       <h3>Account</h3>
       {user?<Link to="/account/overview">Account settings</Link>:<Link to="/login">Sign in</Link>}
       {user?.role==="admin"&&<Link to="/admin">Administration</Link>}
+      <Link className="footer-discord-button" to="/discord">Join our Discord <ArrowUpRight size={13}/></Link>
     </nav>
   </div>
   <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching.</span><Link to="/">Back home</Link></div>
