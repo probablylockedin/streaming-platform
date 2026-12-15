@@ -646,3 +646,7 @@ table{border-collapse:collapse}tbody tr:last-child td{border-bottom:0}.episode-r
 /* Reserve only the actual fixed music-player height; remove the excess bottom gap. */
 .music-page{padding-bottom:82px!important}
 @media(max-width:700px){.music-page{padding-bottom:91px!important}}
+/* Music page ends naturally; the fixed player needs clearance, but the global footer does not need its usual large gap. */
+.music-page{min-height:0!important;padding-bottom:82px!important}
+.app-shell:has(.music-page)>.footer{margin-top:0!important}
+@media(max-width:700px){.music-page{min-height:0!important;padding-bottom:91px!important}}
