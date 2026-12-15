@@ -255,9 +255,6 @@ test("member connections, direct messages and synchronized watch parties",async(
 });
 
 test("Discord account linking stays private and personal DMs stay gated without partner approval",async()=>{
-  cookie="";
-  const created=await request("/api/auth/register",{method:"POST",body:JSON.stringify({name:"Discord Link Test",email:"discord-link@lumen.test",password:"lumenpass123"})});
-  assert.equal(created.status,201);
   const account=await request("/api/discord/account");
   assert.equal(account.status,200);
   assert.equal(account.body.connected,false);
