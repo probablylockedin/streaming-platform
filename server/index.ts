@@ -467,7 +467,7 @@ const decryptDiscordToken = (value:string) => {
 };
 app.get("/api/discord/account",requireUser,(req:AuthRequest,res)=>{
   const row=db.prepare('SELECT discord_user_id AS "discordUserId",username,global_name AS "globalName",avatar,scopes FROM lumen_discord_accounts WHERE user_id=?').get(req.user!.id) as {discordUserId:string;username:string;globalName:string;avatar:string;scopes:string}|undefined;
-  const scopes=(row?.scopes??"").split(/\\s+/).filter(Boolean);
+  const scopes=(row?.scopes??"").split(/\s+/).filter(Boolean);
   res.json({ok:true,configured:Boolean(discordOAuthConfig(req).clientId&&discordOAuthConfig(req).clientSecret),connected:Boolean(row),account:row?{id:row.discordUserId,username:row.username,globalName:row.globalName,avatar:row.avatar}:null,dmApprovalRequired:!discordDmApprovalEnabled(),dmAccess:Boolean(row&&discordDmApprovalEnabled()&&scopes.includes("dm_channels.read"))});
 });
 app.get("/api/discord/oauth/start",requireUser,(req:AuthRequest,res)=>{
@@ -535,7 +535,7 @@ app.get("/api/discord/dms",requireUser,async(req:AuthRequest,res)=>{
   try{
     const auth=await getDiscordUserAccessToken(req.user!.id);
     if(!auth)return res.status(404).json({ok:false,error:"Connect your Discord account in Lumen settings first.",code:"DISCORD_NOT_CONNECTED"});
-    if(!auth.scopes.split(/\\s+/).includes("dm_channels.read"))return res.status(403).json({ok:false,error:"Reconnect Discord after Lumen receives approval for DM access.",code:"DISCORD_SCOPE_NOT_GRANTED"});
+    if(!auth.scopes.split(/\s+/).includes("dm_channels.read"))return res.status(403).json({ok:false,error:"Reconnect Discord after Lumen receives approval for DM access.",code:"DISCORD_SCOPE_NOT_GRANTED"});
     const response=await fetch("https://discord.com/api/v10/users/@me/channels",{headers:{Authorization:"Bearer "+auth.token}});
     if(!response.ok)return res.status(502).json({ok:false,error:"Discord could not load your DM conversations."});
     const rows=await response.json() as Array<{id:string;type:number;name?:string|null;recipients?:Array<{id:string;username:string;global_name?:string|null;avatar?:string|null}>;last_message_id?:string|null}>;
@@ -548,8 +548,8 @@ app.get("/api/discord/dms/:channelId/messages",requireUser,async(req:AuthRequest
   try{
     const auth=await getDiscordUserAccessToken(req.user!.id);
     if(!auth)return res.status(404).json({ok:false,error:"Connect your Discord account in Lumen settings first."});
-    if(!auth.scopes.split(/\\s+/).includes("dm_channels.read"))return res.status(403).json({ok:false,error:"Reconnect Discord after Lumen receives DM access approval."});
-    const response=await fetch(`https://discord.com/api/v10/channels/${req.params.channelId}/messages?limit=50`,{headers:{Authorization:"Bearer "+auth.token}});
+    if(!auth.scopes.split(/\s+/).includes("dm_channels.read"))return res.status(403).json({ok:false,error:"Reconnect Discord after Lumen receives DM access approval."});
+    const response=await fetch(`https://discord.com/api/v10/channels/${channelId}/messages?limit=50`,{headers:{Authorization:"Bearer "+auth.token}});
     if(!response.ok)return res.status(502).json({ok:false,error:"Discord could not load this conversation."});
     const rows=await response.json() as Array<{id:string;content:string;timestamp:string;author:{id:string;username:string;global_name?:string|null};attachments?:Array<{id:string;url:string;filename:string}>}>;
     res.json({ok:true,messages:rows.reverse().map(message=>({id:message.id,body:message.content,createdAt:message.timestamp,author:message.author.global_name||message.author.username,authorId:message.author.id,attachments:(message.attachments??[]).map(file=>({url:file.url,filename:file.filename}))}))});
