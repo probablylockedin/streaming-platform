@@ -29,8 +29,6 @@ const discordClient = new Client({ intents: [
   GatewayIntentBits.Guilds,
   GatewayIntentBits.GuildMessages,
   GatewayIntentBits.MessageContent,
-  GatewayIntentBits.GuildMembers,
-  GatewayIntentBits.GuildPresences,
 ] });
 discordClient.once("clientReady", () => {
   console.log(`[discord] Gateway ready as ${discordClient.user?.tag ?? "unknown"}; guilds=${discordClient.guilds.cache.size}`);
@@ -52,15 +50,6 @@ discordClient.on("error", error => console.error("[discord] client error:", erro
 const discordToken = process.env.DISCORD_BOT_TOKEN?.trim();
 if (discordToken) {
   console.log("[discord] Gateway login starting; token is configured.");
-  void fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bot ${discordToken}`, "User-Agent": "LumenCommunications/1.0" } })
-    .then(async response => {
-      if (!response.ok) console.error(`[discord] REST token validation failed; HTTP ${response.status}.`);
-      else {
-        const identity = await response.json() as { username?: string };
-        console.log(`[discord] REST token validated for bot ${identity.username ?? "unknown"}.`);
-      }
-    })
-    .catch(error => console.error("[discord] REST token validation request failed:", error instanceof Error ? error.message : "unknown error"));
   void discordClient.login(discordToken).catch(error => console.error("[discord] Gateway login failed:", error instanceof Error ? error.message : "unknown error"));
   const discordReadyWatchdog = setTimeout(() => {
     if (!discordClient.isReady()) console.warn("[discord] Gateway has not reached READY after 20 seconds; inspect preceding gateway diagnostics.");
