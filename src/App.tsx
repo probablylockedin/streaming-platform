@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X, Volume2, SkipBack, SkipForward, Shuffle, Repeat, ListMusic } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
+import MusicPage from "./MusicPage";
 
 type User={id:number;name:string;email:string;role:"member"|"admin";displayName:string;avatar:string;disabled:number};
 type Title={id:number;slug:string;name:string;kind:"movie"|"series";year:number;genre:string;rating:string;duration:string;description:string;posterUrl:string;backdropUrl:string;trailerUrl:string;videoUrl:string;hasPlayback?:boolean;featured:boolean;status:"draft"|"published";inWatchlist?:boolean;createdAt?:string;episodeId?:number;progressSeconds?:number;durationSeconds?:number;sourceProvider?:string;sourceUrl?:string;licenseName?:string;licenseUrl?:string;attribution?:string;castCrew?:string;rightsVerified?:number;playbackVerified?:number};
@@ -38,6 +39,7 @@ function AppRoutes(){
       <Route path="/anime" element={<Catalog kind="anime" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/manga" element={<Catalog kind="manga" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/music" element={<MusicPage/>}/>
+      <Route path="/wrapped" element={<WrappedPage/>}/>
       <Route path="/group-buy" element={user?<GroupBuyPage/>:<Navigate to="/login"/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
       <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
@@ -492,30 +494,8 @@ function TitleForm({title,editing,busy,error,setTitle,close,submit}:{title:Title
 }
 
 type GroupBuy={id:number;title:string;description:string;contentTarget:string;goalCents:number;currency:string;deadline:string|null;status:"open"|"closed";raisedCents:number;createdAt:string};
-function MusicPage(){
-  const audioRef=useRef<HTMLAudioElement>(null),fileRef=useRef<HTMLInputElement>(null),urlsRef=useRef<string[]>([]);
-  const [tracks,setTracks]=useState<{name:string;url:string}[]>([]),[current,setCurrent]=useState(0),[playing,setPlaying]=useState(false),[time,setTime]=useState(0),[duration,setDuration]=useState(0),[volume,setVolume]=useState(0.8),[shuffle,setShuffle]=useState(false),[repeat,setRepeat]=useState(false);
-  const track=tracks[current];
-  useEffect(()=>()=>{urlsRef.current.forEach(url=>URL.revokeObjectURL(url))},[]);
-  useEffect(()=>{const audio=audioRef.current;if(!audio||!track)return;audio.src=track.url;audio.volume=volume;setTime(0);setDuration(0);if(playing)void audio.play().catch(()=>setPlaying(false));else audio.pause()},[track?.url]);
-  useEffect(()=>{if(audioRef.current){audioRef.current.volume=volume;if(playing)void audioRef.current.play().catch(()=>setPlaying(false));else audioRef.current.pause()}},[playing,volume]);
-  const addFiles=(files:FileList|null)=>{if(!files)return;const added=Array.from(files).filter(file=>file.type.startsWith("audio/")).map(file=>{const url=URL.createObjectURL(file);urlsRef.current.push(url);return{name:file.name.replace(/\\.[^.]+$/,""),url}});if(!added.length)return;setTracks(items=>[...items,...added]);if(!track)setCurrent(0);};
-  const selectTrack=(index:number)=>{setCurrent(index);setPlaying(true)};
-  const next=()=>{if(!tracks.length)return;setCurrent(index=>shuffle&&tracks.length>1?(index+1+Math.floor(Math.random()*(tracks.length-1)))%tracks.length:(index+1)%tracks.length);setPlaying(true)};
-  const previous=()=>{if(!tracks.length)return;if(time>3&&audioRef.current){audioRef.current.currentTime=0;return}setCurrent(index=>(index-1+tracks.length)%tracks.length);setPlaying(true)};
-  const format=(value:number)=>{if(!Number.isFinite(value))return"0:00";return Math.floor(value/60)+":"+String(Math.floor(value%60)).padStart(2,"0")};
-  const onEnded=()=>{if(repeat&&audioRef.current){audioRef.current.currentTime=0;void audioRef.current.play()}else if(current<tracks.length-1||shuffle)next();else setPlaying(false)};
-  return <main className="music-page">
-    <div className="music-layout">
-      <aside className="music-sidebar"><div className="music-side-brand">YOUR MUSIC</div><button className="music-side-item active" type="button"><ListMusic size={17}/> Your library</button><button className="music-side-item" type="button" onClick={()=>fileRef.current?.click()}><Plus size={17}/> Add music files</button><div className="music-sidebar-note">Files stay on this device and are not uploaded to Lumen.</div></aside>
-      <section className="music-main"><div className="music-heading"><div><span className="eyebrow">LUMEN AUDIO</span><h1>Your library</h1><p>Your music, in one place.</p></div><button className="outline-button music-add" onClick={()=>fileRef.current?.click()}><Plus size={15}/> Add music</button><input ref={fileRef} className="music-file-input" type="file" accept="audio/*" multiple onChange={event=>{addFiles(event.target.files);event.target.value=""}}/></div>
-        <div className="music-library-panel"><div className="music-list-heading"><span>#</span><span>Title</span><span>Duration</span></div>{tracks.length?tracks.map((item,index)=><button className={`music-track ${index===current?"selected":""}`} key={item.url} onClick={()=>selectTrack(index)}><span className="music-track-number">{index===current&&playing?"♫":index+1}</span><span className="music-track-name"><strong>{item.name}</strong><small>Local audio file</small></span><span className="music-track-duration">{index===current?format(duration):"—"}</span></button>):<div className="music-empty"><div className="music-empty-art"><ListMusic size={28}/></div><h2>Your music library is empty</h2><p>Add audio files from your device to start listening. Your files stay local to this browser session.</p><button className="primary-button" onClick={()=>fileRef.current?.click()}><Plus size={15}/> Add music files</button></div>}</div>
-      </section>
-    </div>
-    <div className="music-player-bar"><div className="music-now-playing"><div className="music-mini-art"><ListMusic size={17}/></div><div><strong>{track?.name||"Nothing playing"}</strong><span>{track?"Local file":"Choose a track from your library"}</span></div></div><div className="music-controls"><div className="music-control-buttons"><button type="button" disabled={!tracks.length} className={shuffle?"enabled":""} onClick={()=>setShuffle(v=>!v)} aria-label="Shuffle"><Shuffle size={15}/></button><button type="button" disabled={!tracks.length} onClick={previous} aria-label="Previous track"><SkipBack size={17}/></button><button type="button" className="music-play-button" disabled={!tracks.length} onClick={()=>setPlaying(v=>!v)} aria-label={playing?"Pause":"Play"}><span>{playing?"Ⅱ":"▶"}</span></button><button type="button" disabled={!tracks.length} onClick={next} aria-label="Next track"><SkipForward size={17}/></button><button type="button" disabled={!tracks.length} className={repeat?"enabled":""} onClick={()=>setRepeat(v=>!v)} aria-label="Repeat"><Repeat size={15}/></button></div><div className="music-seek-row"><span>{format(time)}</span><input aria-label="Seek" type="range" min="0" max={duration||0} step="1" value={Math.min(time,duration||0)} disabled={!tracks.length||!duration} onChange={event=>{const value=Number(event.target.value);if(audioRef.current)audioRef.current.currentTime=value;setTime(value)}}/><span>{format(duration)}</span></div></div><div className="music-volume"><Volume2 size={16}/><input aria-label="Volume" type="range" min="0" max="1" step=".01" value={volume} onChange={event=>setVolume(Number(event.target.value))}/></div></div>
-    <audio ref={audioRef} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onLoadedMetadata={event=>setDuration(event.currentTarget.duration)} onEnded={onEnded} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)}/>
-  </main>
-}
+
+function WrappedPage(){return <main className="wrapped-placeholder"><span className="eyebrow">YOUR YEAR IN LUMEN</span><h1>Wrapped</h1><p>Your listening and viewing recap will live here. We have not launched Wrapped yet.</p><span className="wrapped-coming-soon">Coming soon</span></main>}
 function GroupBuyPage(){
   const [campaigns,setCampaigns]=useState<GroupBuy[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
   const [query,setQuery]=useState(""),[statusFilter,setStatusFilter]=useState("all"),[sortOrder,setSortOrder]=useState("newest");
@@ -551,7 +531,7 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
     <nav className="footer-column" aria-label="Your library">
       <h3>Your library</h3>
       <Link to="/list">My List</Link>
-      {user&&<Link to="/group-buy">Group buys</Link>}
+      {user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>
     </nav>
     <nav className="footer-column" aria-label="Account">
       <h3>Account</h3>
