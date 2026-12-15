@@ -1024,6 +1024,25 @@ const streamMusicTrack=async(track:{storage_path:string;mime_type:string},req:Re
   res.end();
  }catch(error){console.error("Music stream failed",error);if(!res.headersSent)res.status(502).end();else res.end();}
 };
+const feedFmToken=process.env.FEEDFM_TOKEN?.trim()||"";
+const feedFmSecret=process.env.FEEDFM_SECRET?.trim()||"";
+app.post("/api/music/radio/access-token",async(_req,res)=>{
+ if(!feedFmToken||!feedFmSecret)return res.status(503).json({ok:false,configured:false,error:"Feed.fm credentials have not been added to Lumen yet."});
+ try{
+  const credentials=Buffer.from(feedFmToken+":"+feedFmSecret).toString("base64");
+  const response=await fetch("https://feed.fm/api/v3/access_token",{method:"POST",headers:{Authorization:"Basic "+credentials,"Content-Type":"application/json"},body:JSON.stringify({ttl_seconds:3600})});
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok||!payload?.success||!payload?.access_token?.token||!payload?.access_token?.secret){
+   console.error("[feed.fm] Could not mint playback access token:",response.status,payload?.error?.code||"unknown");
+   return res.status(502).json({ok:false,configured:true,error:"Feed.fm could not authorize radio playback. Check the credentials and app configuration."});
+  }
+  res.setHeader("Cache-Control","no-store");
+  return res.json({ok:true,accessToken:payload.access_token});
+ }catch(error){
+  console.error("[feed.fm] Access token request failed:",error instanceof Error?error.message:"unknown error");
+  return res.status(502).json({ok:false,configured:true,error:"Feed.fm is temporarily unavailable."});
+ }
+});
 app.get("/api/music/catalog",(_req,res)=>{
  const tracks=db.prepare(musicTrackSelect+" WHERE visibility='public' ORDER BY created_at DESC,id DESC").all();
  res.json({ok:true,tracks});
