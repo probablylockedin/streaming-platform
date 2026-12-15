@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bell, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
 import MusicPage from "./MusicPage";
 import { api } from "./api";
@@ -81,7 +81,7 @@ function Header({user,onAuth,onSignOut,onOpenMessages,mobile,setMobile}:{user:Us
     <div className="top-actions">
       <form className="search-box" onSubmit={submit}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Titles, genres..." aria-label="Search titles"/>{search&&<button type="button" className="icon-button clear-search" onClick={()=>setSearch("")} aria-label="Clear search"><X size={14}/></button>}</form>
       {user&&<div className="notification-menu-wrap">
-        <button className="notification-button" type="button" aria-label="Open notifications" aria-expanded={notificationOpen} onClick={()=>{setNotificationOpen(v=>!v);setProfileOpen(false)}}><Bell size={19}/></button>
+        <button className="notification-button" type="button" aria-label="Open notifications" aria-expanded={notificationOpen} onClick={()=>{setNotificationOpen(v=>!v);setProfileOpen(false)}}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
         {notificationOpen&&<div className="notification-dropdown" role="dialog" aria-label="Notifications">
           <div className="notification-tabs" role="tablist" aria-label="Notification type">
             <button type="button" role="tab" aria-selected={notificationTab==="notifications"} className={notificationTab==="notifications"?"active":""} onClick={()=>setNotificationTab("notifications")}>Notifications</button>
