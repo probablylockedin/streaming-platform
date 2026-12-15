@@ -235,7 +235,7 @@
 
 /* Grouped entertainment navigation: Watch, Read and Listen. */
 .nav-group{position:relative;display:flex;align-items:center;height:100%}
-.nav-group-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:auto;padding:9px 0;border:0;background:transparent;color:#b5b4b1;font:550 12px inherit;letter-spacing:.015em;cursor:pointer;transition:color .2s ease}
+.nav-group-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:auto;padding:9px 0;border:0;background:transparent;color:#b5b4b1;font-size:12px;font-weight:550;font-family:inherit;letter-spacing:.015em;cursor:pointer;transition:color .2s ease}
 .nav-group-trigger:hover,.nav-group-trigger.selected,.nav-group.open .nav-group-trigger{color:#fff}
 .nav-group-trigger.selected:after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;border-radius:2px;background:#c6a878}
 .nav-group-trigger svg{opacity:.72;transition:transform .18s ease}
