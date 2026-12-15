@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { openDatabase } from "./db";
 
 declare module "express-session" {
-  interface SessionData { userId?: number; csrf?: string; discordOauthState?: string }
+  interface SessionData { userId?: number; userIds?: number[]; csrf?: string; discordOauthState?: string }
 }
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
