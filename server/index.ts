@@ -392,11 +392,15 @@ app.post("/api/auth/register",rateLimit(5,15*60*1000),(req,res)=>{
       return Number(result.lastInsertRowid);
     });
     const userId=create();
-    req.session.userIds=[...new Set([...(req.session.userIds??(req.session.userId?[req.session.userId]:[])),userId])];
-    req.session.userId=userId;
-    req.session.save(error=>{
-      if(error) return res.status(500).json({ok:false,error:"Unable to save your session.",code:"SESSION"});
-      res.status(201).json({ok:true,user:currentUser(req)});
+    const previousAccounts=req.session.userIds??(req.session.userId?[req.session.userId]:[]);
+    req.session.regenerate(error=>{
+      if(error) return res.status(500).json({ok:false,error:"Unable to start your session.",code:"SESSION"});
+      req.session.userIds=[...new Set([...previousAccounts,userId])];
+      req.session.userId=userId;
+      req.session.save(error2=>{
+        if(error2) return res.status(500).json({ok:false,error:"Unable to save your session.",code:"SESSION"});
+        res.status(201).json({ok:true,user:currentUser(req)});
+      });
     });
   } catch(error) {
     if(error instanceof Error&&error.message.includes("UNIQUE")) return res.status(409).json({ok:false,error:"An account with that email already exists.",code:"CONFLICT"});
@@ -409,11 +413,15 @@ app.post("/api/auth/login",rateLimit(8,10*60*1000),(req,res)=>{
   const row=db.prepare('SELECT id,password_hash AS "passwordHash",disabled FROM users WHERE email=?').get(email) as {id:number;passwordHash:string;disabled:number}|undefined;
   if(!row||row.disabled||!bcrypt.compareSync(password,row.passwordHash))
     return res.status(401).json({ok:false,error:"Email or password is incorrect.",code:"INVALID_CREDENTIALS"});
-  req.session.userIds=[...new Set([...(req.session.userIds??(req.session.userId?[req.session.userId]:[])),row.id])];
-  req.session.userId=row.id;
-  req.session.save(error=>{
-    if(error) return res.status(500).json({ok:false,error:"Unable to save your session.",code:"SESSION"});
-    res.json({ok:true,user:currentUser(req)});
+  const previousAccounts=req.session.userIds??(req.session.userId?[req.session.userId]:[]);
+  req.session.regenerate(error=>{
+    if(error) return res.status(500).json({ok:false,error:"Unable to start your session.",code:"SESSION"});
+    req.session.userIds=[...new Set([...previousAccounts,row.id])];
+    req.session.userId=row.id;
+    req.session.save(error2=>{
+      if(error2) return res.status(500).json({ok:false,error:"Unable to save your session.",code:"SESSION"});
+      res.json({ok:true,user:currentUser(req)});
+    });
   });
 });
 app.get("/api/auth/accounts",(req,res)=>{
