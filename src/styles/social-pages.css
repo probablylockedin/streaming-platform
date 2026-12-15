@@ -424,3 +424,55 @@
 .messages-drawer-content .messages-sidebar{flex:none;max-height:42%;min-height:190px;overflow:auto;border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}
 .messages-drawer-content .conversation-panel{flex:1;min-height:260px}
 @media(max-width:600px){.messages-drawer-content .communications-header{padding:10px 12px 0}.messages-drawer-content .server-channel-list{gap:7px;padding:8px}.messages-drawer-content .server-channel-list .server-connection-state{font-size:8px}.messages-drawer-content .messages-sidebar{max-height:38%;min-height:160px}}
+
+/* Compact, vertical communications drawer: prioritize the chat, not decoration. */
+.messages-drawer{width:min(440px,100vw);max-width:440px;border-radius:0;background:#151412;box-shadow:-12px 0 36px rgba(0,0,0,.32)}
+.messages-drawer-content{padding:12px 14px 14px;background:#151412;gap:0}
+.messages-drawer-content .communications-header{padding:0;gap:8px}
+.messages-drawer-content .communications-utility-row{min-height:34px}
+.messages-drawer-content .communications-brand{gap:8px}
+.messages-drawer-content .communications-brand-mark{width:26px;height:26px}
+.messages-drawer-content .communications-brand strong{font-size:12px}
+.messages-drawer-content .communications-brand small{display:none}
+.messages-drawer-content .communications-primary-tabs{margin-top:8px;gap:6px}
+.messages-drawer-content .communications-primary-tabs .primary-tab{height:38px;border-radius:7px 7px 0 0;font-size:12px}
+.messages-drawer-content .communications-context{padding:12px 0 10px;margin:0;min-height:0;align-items:center}
+.messages-drawer-content .communications-context .eyebrow,.messages-drawer-content .communications-context p{display:none}
+.messages-drawer-content .communications-context h1{font-size:19px;letter-spacing:-.02em;margin:0}
+.messages-drawer-content .communications-context .communications-new{padding:8px 10px;font-size:11px}
+.messages-drawer-content .server-chat-view{display:flex;flex-direction:column;min-height:0;overflow:visible;border:0;border-radius:0;background:transparent}
+.messages-drawer-content .server-channel-list{min-height:42px;padding:6px 0;gap:8px;background:transparent}
+.messages-drawer-content .server-channel-list .server-identity small{display:none}
+.messages-drawer-content .server-channel-list .server-identity strong{font-size:11px}
+.messages-drawer-content .server-channel-list .server-avatar{width:25px;height:25px}
+.messages-drawer-content .server-channel-list .server-connection-state{padding:4px 0;font-size:10px}
+.messages-drawer-content .server-chat-live{min-height:420px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:#171614}
+.messages-drawer-content .server-live-heading{padding:10px 12px}
+.messages-drawer-content .server-live-heading .eyebrow{display:none}
+.messages-drawer-content .server-live-heading h2{font-size:14px;margin:0}
+.messages-drawer-content .server-chat-empty{min-height:260px;padding:18px}
+.messages-drawer-content .server-chat-empty .server-chat-icon{display:none}
+.messages-drawer-content .server-chat-empty h2{font-size:15px;margin:0}
+.messages-drawer-content .server-chat-empty p{font-size:11px;line-height:1.45}
+.messages-drawer-content .server-chat-empty .server-connect-state{font-size:10px}
+.messages-drawer-content .server-message-stream{padding:12px;gap:10px}
+.messages-drawer-content .server-message{gap:8px}
+.messages-drawer-content .server-message-avatar{width:26px;height:26px;flex:0 0 26px}
+.messages-drawer-content .server-message p{font-size:12px;line-height:1.45}
+.messages-drawer-content .messages-layout{display:flex;flex-direction:column;gap:0;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.messages-drawer-content .messages-sidebar{max-height:170px;min-height:0;padding:0 0 8px;border:0;border-bottom:1px solid rgba(255,255,255,.08);overflow:auto}
+.messages-drawer-content .messages-sidebar .social-side-section{margin-top:10px}
+.messages-drawer-content .messages-sidebar .social-search{padding:8px 10px}
+.messages-drawer-content .conversation-panel{height:390px;min-height:300px;flex:none;margin-top:8px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:#171614}
+.messages-drawer-content .conversation-header{padding:9px 10px;min-height:48px}
+.messages-drawer-content .message-stream{padding:10px;gap:9px}
+.messages-drawer-content .message-compose{padding:9px;gap:7px}
+.messages-drawer-content .messages-friends{padding:4px 0 16px;gap:8px}
+.messages-drawer-content .friend-panel-heading{padding:0 0 8px}
+.messages-drawer-content .calls-workspace{padding:0;gap:14px}
+.messages-drawer-content .calls-overview{display:none}
+.messages-drawer-content .calls-section-heading{margin:0}
+.messages-drawer-content .calls-history-empty{min-height:180px;padding:18px}
+.messages-drawer-content .calls-bottom-tip{padding:10px}
+.messages-drawer-content .discord-chat-connect{min-height:240px;padding:18px}
+@media(max-width:600px){.messages-drawer{width:100vw;max-width:100vw}.messages-drawer-content{padding:10px 12px}.messages-drawer-content .communications-context{padding:10px 0 8px}.messages-drawer-content .server-chat-live{min-height:calc(100dvh - 190px)}.messages-drawer-content .conversation-panel{height:calc(100dvh - 300px);min-height:260px}.messages-drawer-content .messages-sidebar{max-height:150px}}
