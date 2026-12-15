@@ -177,3 +177,11 @@
 .avatar-level-progress{stroke:#c6a878;stroke-linecap:round;transition:stroke-dasharray .3s ease}
 .avatar-level-ring .avatar{width:29px;height:29px;display:grid;place-items:center;border-radius:50%;font-size:12px;line-height:1}
 .profile-button{gap:4px}
+/* Keep the avatar and its level ring as one precisely centered control. */
+.profile-button{display:flex;align-items:center;gap:5px;padding:3px 7px;min-width:0;min-height:42px;}
+.avatar-level-ring{position:relative;isolation:isolate;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;box-sizing:border-box;}
+.avatar-level-ring>svg{position:absolute;inset:0;display:block;width:38px;height:38px;margin:0;transform:rotate(-90deg);pointer-events:none;}
+.avatar-level-track,.avatar-level-progress{fill:none;stroke-width:2.2;}
+.avatar-level-track{stroke:rgba(220,214,202,.22);}
+.avatar-level-progress{stroke:#c6a878;stroke-linecap:round;transition:stroke-dasharray .3s ease;}
+.profile-button .avatar-level-ring>.avatar{position:relative;z-index:1;display:grid;width:27px!important;height:27px!important;min-width:27px;min-height:27px;max-width:27px;max-height:27px;box-sizing:border-box;margin:0;padding:0;border-radius:50%!important;place-items:center;line-height:1;font-size:12px;}
