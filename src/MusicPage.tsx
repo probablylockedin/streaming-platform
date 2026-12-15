@@ -58,7 +58,8 @@ export default function MusicPage({user}:{user:User|null}){
  return <main className="music-page"><div className="music-layout">
   <aside className="music-sidebar"><div className="music-side-brand">LUMEN MUSIC</div>
    <button className={view==="catalog"?"music-side-item active":"music-side-item"} onClick={()=>{setView("catalog");setSelectedPlaylist(null);setSelectedCuratedId(null)}}><CloudUpload size={17}/> Lumen Music</button>
-   <button className={view==="browse"||view==="curated"?"music-side-item active":"music-side-item"} onClick={()=>{setView("browse");setSelectedCuratedId(null);setSelectedPlaylist(null);setQuery("");}}><ListMusic size={17}/> Curated playlists</button>\n    <button className={view==="library"?"music-side-item active":"music-side-item"} onClick={()=>{setView("library");setSelectedPlaylist(null)}}><Library size={17}/> My Library</button>
+   <button className={view==="browse"||view==="curated"?"music-side-item active":"music-side-item"} onClick={()=>{setView("browse");setSelectedCuratedId(null);setSelectedPlaylist(null);setQuery("");}}><ListMusic size={17}/> Curated playlists</button>
+    <button className={view==="library"?"music-side-item active":"music-side-item"} onClick={()=>{setView("library");setSelectedPlaylist(null)}}><Library size={17}/> My Library</button>
    <div className="music-side-divider"/><div className="music-side-section"><span>YOUR PLAYLISTS</span><button onClick={()=>void createPlaylist()} aria-label="Create playlist"><Plus size={16}/></button></div>
    {playlists.map(p=><button key={p.id} className={view==="playlist"&&selectedPlaylist===p.id?"music-side-item active":"music-side-item"} onClick={()=>{setView("playlist");setSelectedPlaylist(p.id)}}><ListMusic size={16}/>{p.name}</button>)}
    <p className="music-sidebar-note">Lumen Music is shared with everyone. My Library is private to your account and follows you across devices.</p>
