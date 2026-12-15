@@ -166,8 +166,43 @@
 .notification-tabs button.active{color:#eee9df}
 .notification-tabs button.active:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:#d9c39f;border-radius:2px}
 .notification-empty{min-height:112px;display:grid;place-items:center;padding:20px;color:#96928a;font-size:12px;text-align:center}
-.get-support-page{min-height:44vh;padding:58px clamp(20px,5vw,72px) 72px;max-width:1440px;margin:0 auto}
-.get-support-page .page-heading h1{margin:8px 0 0;color:#f0ede7;font-size:clamp(28px,3vw,38px)}
+.get-support-page{width:min(1120px,calc(100% - 64px));min-height:68vh;margin:0 auto;padding:116px 0 76px;color:#f0ede7}
+.support-page-heading{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 30px}
+.support-page-heading .eyebrow{color:#c6a878;font-size:9px;font-weight:750;letter-spacing:1.8px}
+.support-page-heading h1{margin:8px 0 5px;color:#f2eee7;font-size:clamp(29px,3vw,38px);letter-spacing:-1.1px}
+.support-page-heading p{margin:0;color:#96938d;font-size:13px;line-height:1.6}
+.support-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.support-feature-card{display:flex;min-height:208px;flex-direction:column;align-items:flex-start;gap:17px;padding:25px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.022))}
+.support-icon-tile{width:54px;height:54px;display:grid;place-items:center;flex:none;border-radius:12px}
+.support-feature-ai .support-icon-tile{background:rgba(74,151,204,.15);color:#78b8e8}
+.support-feature-live .support-icon-tile{background:rgba(151,112,216,.15);color:#b39ae9}
+.support-feature-copy h2{margin:0 0 6px;color:#f0ede7;font-size:19px;font-weight:700;letter-spacing:-.35px}
+.support-feature-copy p{max-width:390px;margin:0;color:#a5a19a;font-size:13px;line-height:1.65}
+.support-status-pill,.support-option-coming,.support-search-coming{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border:1px solid rgba(198,168,120,.2);border-radius:5px;background:rgba(198,168,120,.07);color:#c8b28e;font-size:9px;font-weight:650;letter-spacing:.2px}
+.support-status-pill{margin-top:auto;padding:6px 9px}
+.support-options-section{margin-top:34px}
+.support-section-label{margin:0 0 16px;color:#aaa69e;font-size:10px;font-weight:750;letter-spacing:1.55px;text-transform:uppercase}
+.support-option-list{display:grid;gap:11px}
+.support-option-card{display:flex;min-height:84px;align-items:center;gap:16px;padding:14px 18px;border:1px solid rgba(255,255,255,.085);border-radius:11px;background:rgba(255,255,255,.028)}
+.support-option-icon{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:10px}
+.support-ticket-icon{background:rgba(130,123,210,.15);color:#a9a2e8}
+.support-history-icon{background:rgba(208,153,71,.14);color:#d6aa65}
+.support-email-icon{background:rgba(65,177,145,.14);color:#66c6a8}
+.support-option-copy{min-width:0;flex:1}
+.support-option-copy h3{margin:0 0 4px;color:#e9e5dd;font-size:14px;font-weight:680}
+.support-option-copy p{margin:0;color:#96928b;font-size:11px;line-height:1.5}
+.support-option-coming{padding:6px 8px}
+.support-option-chevron{flex:none;color:#77746f}
+.support-articles-section{margin-top:34px}
+.support-articles-heading{margin-bottom:14px}
+.support-articles-heading .support-section-label{margin-bottom:5px}
+.support-articles-heading p{margin:0;color:#89867f;font-size:11px}
+.support-article-search{display:flex;min-height:54px;align-items:center;gap:12px;padding:0 17px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.035);color:#85827c}
+.support-article-search>span:nth-of-type(1){font-size:12px}
+.support-search-coming{margin-left:auto;padding:5px 8px}
+.support-articles-note{margin:10px 2px 0;color:#77736d;font-size:10px}
+@media(max-width:700px){.get-support-page{width:calc(100% - 36px);padding:102px 0 54px}.support-feature-grid{gap:12px}.support-feature-card{min-height:195px;padding:18px;gap:14px}.support-feature-copy h2{font-size:16px}.support-feature-copy p{font-size:11px}.support-option-card{gap:12px;padding:12px}.support-option-icon{width:43px;height:43px}.support-option-copy h3{font-size:12px}.support-option-copy p{font-size:10px}.support-option-coming{font-size:8px;padding:5px 6px}}
+@media(max-width:480px){.get-support-page{width:calc(100% - 30px);padding-top:94px}.support-feature-grid{grid-template-columns:1fr}.support-feature-card{min-height:164px}.support-option-card{min-height:76px;gap:10px;padding:10px}.support-option-icon{width:39px;height:39px}.support-option-coming{display:none}.support-option-chevron{width:18px}.support-section-label{font-size:9px}.support-article-search{min-height:50px}}
 @media(max-width:600px){.notification-dropdown{right:-46px;width:300px}.notification-button{width:32px;height:32px}}
 /* Circular level-progress indicator around the account avatar. Progress is intentionally empty until XP/level data is connected. */
 .avatar-level-ring{position:relative;width:40px;height:40px;display:inline-grid;place-items:center;flex:none}
