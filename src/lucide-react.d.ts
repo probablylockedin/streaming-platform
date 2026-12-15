@@ -41,4 +41,10 @@ declare module "lucide-react" {
   export const Repeat: Icon;
   export const ListMusic: Icon;
   export const X: Icon;
+  export const RadioTower: Icon;
+  export const MessageCircle: Icon;
+  export const Users: Icon;
+  export const Phone: Icon;
+  export const Video: Icon;
+  export const Clock3: Icon;
 }
