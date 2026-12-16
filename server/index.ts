@@ -1346,6 +1346,12 @@ app.get("/api/reading-library", (req,res)=>{
 const builtInBookSlugs = new Set(["wizard-of-oz","alice-in-wonderland","anne-of-green-gables","the-secret-garden","peter-pan","the-jungle-book","sherlock-holmes","pride-and-prejudice","frankenstein","treasure-island"]);
 const getBookAdminOverride=(slug:string)=>db.prepare('SELECT slug,title,author,genre,description,cover_path AS "coverPath",visibility FROM lumen_book_admin_overrides WHERE slug=?').get(slug) as any;
 const canManagePrivateBook=(req:Request,book:any)=>{if(!req.session.userId)return false;const user=db.prepare("SELECT role FROM users WHERE id=?").get(req.session.userId) as {role:string}|undefined;return user?.role==="admin"||(book?.uploaded_by!==undefined&&Number(book.uploaded_by)===Number(req.session.userId))};
+app.get("/api/books/catalog-visibility",(req,res)=>{
+ const userId=req.session.userId,user=userId?db.prepare("SELECT role FROM users WHERE id=?").get(userId) as {role:string}|undefined:undefined;
+ if(user?.role==="admin")return res.json({ok:true,hidden:[]});
+ const hidden=db.prepare("SELECT slug FROM lumen_book_admin_overrides WHERE visibility='private'").all() as {slug:string}[];
+ res.json({ok:true,hidden:hidden.map(row=>row.slug)});
+});
 app.get("/api/books/:slug/metadata",(req,res)=>{
  const slug=String(req.params.slug||""),book=db.prepare("SELECT slug,title,author,genre,description,visibility,uploaded_by,cover_path AS coverPath FROM lumen_books WHERE slug=?").get(slug) as any,override=getBookAdminOverride(slug);
  if(!book&&!builtInBookSlugs.has(slug))return res.status(404).json({ok:false,error:"Book not found."});
