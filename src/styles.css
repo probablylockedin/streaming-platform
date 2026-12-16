@@ -259,3 +259,8 @@
 .studio-submission-main blockquote{margin:10px 0 0;padding:9px 12px;border-left:2px solid rgba(198,168,120,.45);background:rgba(255,255,255,.025);color:#b7bbc4;font-size:10px;line-height:1.6}
 .studio-submission-actions{display:flex;align-items:center;gap:8px;flex:none}
 @media(max-width:760px){.user-studio-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-submission-list>article{flex-direction:column;gap:12px}.studio-submission-actions{width:100%;justify-content:flex-end}.studio-submission-actions .primary-button,.studio-submission-actions .outline-button{min-height:36px}.studio-apply-button{white-space:normal;max-width:112px}}
+
+
+.studio-submission-cover{float:left;width:66px;height:92px;margin:0 14px 10px 0;border-radius:4px;object-fit:cover;background:#171b23}
+.studio-review-file{display:inline-flex;align-items:center;gap:5px;margin-top:6px;color:#cbb38f;font-size:10px;text-decoration:none}
+.studio-review-file:hover{color:#f1dfc1;text-decoration:underline}
