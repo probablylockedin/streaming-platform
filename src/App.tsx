@@ -65,6 +65,7 @@ function AppRoutes(){
       <Route path="/anime" element={<Catalog kind="anime" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/manga" element={<Catalog kind="manga" titles={titles} onToggle={toggleList}/>}/>
        <Route path="/books" element={<MediaLibraryLanding type="books"/>}/>
+        <Route path="/comics" element={<MediaLibraryLanding type="comics"/>}/>
        <Route path="/audiobooks" element={<MediaLibraryLanding type="audiobooks"/>}/>
        <Route path="/podcasts" element={<MediaLibraryLanding type="podcasts"/>}/>
       <Route path="/music" element={<MusicPage user={user}/>}/>
@@ -115,7 +116,7 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
         </div>
       </div>
       <div className={"nav-group "+(openNavMenu==="read"?"open":"")} onMouseEnter={()=>{if(openNavMenu!==null&&openNavMenu!=="read")setOpenNavMenu("read")}}>
-        <button type="button" className={"nav-link nav-group-trigger "+(location.pathname==="/manga"?"selected":"")} aria-expanded={openNavMenu==="read"} onClick={()=>setOpenNavMenu(v=>v==="read"?null:"read")}>Read <ChevronDown size={13}/></button>
+        <button type="button" className={"nav-link nav-group-trigger "+(["/books","/comics","/manga"].includes(location.pathname)?"selected":"")} aria-expanded={openNavMenu==="read"} onClick={()=>setOpenNavMenu(v=>v==="read"?null:"read")}>Read <ChevronDown size={13}/></button>
         <div className="nav-dropdown">
           <span className="nav-dropdown-heading">READ</span>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/books" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Books</NavLink>
@@ -129,6 +130,7 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
           <span className="nav-dropdown-heading">LISTEN</span>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/music" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Music</NavLink>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/podcasts" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Podcasts</NavLink>
+           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/audiobooks" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Audiobooks</NavLink>
         </div>
       </div>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/list" onClick={()=>setMobile(false)}>My List</NavLink>
@@ -749,7 +751,7 @@ function GroupBuyPage(){
 }
 function SkeletonHero(){return <div className="skeleton-hero"/>}
 function EmptyState({title,detail}:{title:string;detail:string}){return <div className="empty-state"><span className="empty-mark"><Bookmark size={21}/></span><h2>{title}</h2><p>{detail}</p></div>}
-type MediaLandingType="books"|"audiobooks"|"podcasts";
+type MediaLandingType="books"|"comics"|"audiobooks"|"podcasts";
 const mediaLandingData={
   books:{eyebrow:"THE READING ROOM",title:"Stories worth settling into.",description:"A home for the books you love, the authors you follow, and the next story waiting on your shelf.",detail:"Build a personal reading library and keep every chapter within reach.",features:[["A library that feels like yours","Collect books, organize shelves, and keep your reading life in one place."],["Pick up where you left off","Keep your place across the books you are reading."],["Discover your next story","Explore genres, authors, and recommendations curated around your interests."]],tag:"A new chapter is on the way",icon:BookOpen,art:"books"},
   audiobooks:{eyebrow:"LISTEN YOUR WAY",title:"Great stories, without the page.",description:"Take your library with you. Audiobooks will bring full-length stories and performances into the Lumen listening experience.",detail:"A dedicated listening space for stories that move with you.",features:[["Your listening library","Keep your audiobooks together and easy to revisit."],["Seamless listening","Resume where you stopped and keep track of your progress."],["Made for life on the move","A focused player designed for listening at your pace."]],tag:"The next chapter is coming",icon:BookOpen,art:"audiobooks"},
