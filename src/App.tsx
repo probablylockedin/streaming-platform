@@ -869,10 +869,14 @@ function VisualReader({collection}:{collection:"comics"|"manga"}){
  const {slug}=useParams(),navigate=useNavigate();
  const editions=collection==="manga"?MANGA_EDITIONS:COMIC_EDITIONS;
  const edition=editions.find(item=>item.slug===slug);
+ const [customEdition,setCustomEdition]=useState<any>(null),[customLoading,setCustomLoading]=useState(false);
+ useEffect(()=>{let active=true;setCustomEdition(null);if(edition||!slug)return;setCustomLoading(true);fetch("/api/library/uploads/"+encodeURIComponent(slug),{credentials:"same-origin"}).then(r=>r.ok?r.json():Promise.reject(new Error("not found"))).then(d=>{if(active)setCustomEdition(d.item)}).catch(()=>{if(active)setCustomEdition(null)}).finally(()=>{if(active)setCustomLoading(false)});return()=>{active=false}},[slug,edition?.slug]);
  const [page,setPage]=useState(0),[fit,setFit]=useState<"fit"|"width">("width");
  const touchStart=useRef<number|null>(null);
  useEffect(()=>{setPage(0);setFit("width")},[slug]);
  useEffect(()=>{const onKey=(event:KeyboardEvent)=>{if(event.target instanceof HTMLElement&&["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;if(event.key==="ArrowRight")setPage(value=>Math.min(value+1,(edition?.pages?.length||1)-1));if(event.key==="ArrowLeft")setPage(value=>Math.max(0,value-1))};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[edition?.slug,edition?.pages?.length]);
+ if(!edition&&customLoading)return <main className="visual-reader-missing"><p>Opening your private edition…</p></main>;
+ if(!edition&&customEdition)return <main className="visual-reader-page"><header className="visual-reader-header"><button type="button" className="visual-reader-back" onClick={()=>navigate(collection==="manga"?"/manga":"/comics")}><ArrowLeft size={17}/><span>Back to {collection==="manga"?"Manga":"Comics"}</span></button><div className="visual-reader-title"><strong>{customEdition.title}</strong><span>{customEdition.author} · Private edition</span></div></header><NativePdfReader title={customEdition.title} pdfUrl={"/api/library/uploads/"+encodeURIComponent(customEdition.slug)+"/file"} direction={collection==="manga"?"rtl":"ltr"}/></main>;
  if(!edition)return <main className="visual-reader-missing"><EmptyState title="Edition not found" detail="This edition is not in the Lumen library."/><Link to={collection==="manga"?"/manga":"/comics"}>Back to {collection}</Link></main>;
  const pageCount=edition.pages?.length||0;
  const back=()=>navigate(collection==="manga"?"/manga":"/comics");
