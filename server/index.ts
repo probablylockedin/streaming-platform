@@ -1348,14 +1348,25 @@ app.get("/api/books/custom/:slug/cover",requireUser,async(req:AuthRequest,res)=>
 });
 const libraryUploadSelect=`SELECT slug,title,author,genre,description,cover_path AS "coverPath",visibility,media_type AS "mediaType",created_at AS "createdAt" FROM lumen_books`;
 
+app.get("/api/books/:slug/share/recipients",requireUser,rateLimit(60,60*1000),(req:AuthRequest,res)=>{
+ const slug=String(req.params.slug||""),q=typeof req.query.q==="string"?req.query.q.trim().slice(0,60):"";
+ const book=db.prepare("SELECT slug,uploaded_by FROM lumen_books WHERE slug=?").get(slug) as {slug:string;uploaded_by:number}|undefined;
+ if(!book)return res.status(404).json({ok:false,error:"This book cannot be shared."});
+ if(Number(book.uploaded_by)!==Number(req.user!.id))return res.status(403).json({ok:false,error:"Only the owner can share this private edition."});
+ if(q.length<2)return res.json({ok:true,users:[]});
+ const users=db.prepare(`SELECT u.id,COALESCE(NULLIF(TRIM(p.display_name),''),NULLIF(TRIM(u.name),'')) AS "displayName",COALESCE(p.avatar,'spark') AS avatar FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id<>? AND u.disabled=0 AND LOWER(COALESCE(NULLIF(TRIM(p.display_name),''),NULLIF(TRIM(u.name),''))) LIKE LOWER(?) ORDER BY displayName LIMIT 12`).all(req.user!.id,`%${q}%`);
+ res.json({ok:true,users});
+});
 app.post("/api/books/:slug/share",requireUser,rateLimit(20,60*1000),(req:AuthRequest,res)=>{
+ const slug=String(req.params.slug||""),recipientId=Number(req.body?.recipientId);
+ if(!Number.isSafeInteger(recipientId)||recipientId<1)return res.status(400).json({ok:false,error:"Choose a Lumen member to share with."});
  const slug=String(req.params.slug||""),email=String(req.body?.email||"").trim().toLowerCase();
  if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({ok:false,error:"Enter the email address of a Lumen member."});
  const book=db.prepare("SELECT slug,uploaded_by FROM lumen_books WHERE slug=?").get(slug) as {slug:string;uploaded_by:number}|undefined;
  if(!book)return res.status(404).json({ok:false,error:"This book cannot be shared."});
  if(Number(book.uploaded_by)!==Number(req.user!.id))return res.status(403).json({ok:false,error:"Only the owner can share this private edition."});
- const recipient=db.prepare("SELECT id,name FROM users WHERE lower(email)=?").get(email) as {id:number;name:string}|undefined;
- if(!recipient)return res.status(404).json({ok:false,error:"No Lumen account was found for that email address."});
+ const recipient=db.prepare("SELECT id,name FROM users WHERE id=? AND disabled=0").get(recipientId) as {id:number;name:string}|undefined;
+ if(!recipient)return res.status(404).json({ok:false,error:"That Lumen account could not be found."});
  if(Number(recipient.id)===Number(req.user!.id))return res.status(400).json({ok:false,error:"You already have this book in your library."});
  const existing=db.prepare("SELECT id,status FROM lumen_book_shares WHERE book_slug=? AND owner_id=? AND recipient_id=?").get(slug,req.user!.id,recipient.id) as {id:number;status:string}|undefined;
  if(existing?.status==="accepted")return res.status(409).json({ok:false,error:"This member already has access to the book."});
