@@ -1322,17 +1322,17 @@ app.get("/api/books/library",requireUser,(req:AuthRequest,res)=>{
   res.json({ok:true,books:rows.map((book:any)=>({...book,coverUrl:book.coverPath?"/api/books/custom/"+encodeURIComponent(book.slug)+"/cover":""}))});
 });
 app.get("/api/books/custom/:slug",requireUser,(req:AuthRequest,res)=>{
-  const book=db.prepare(bookSelect+" WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as any;
+  const book=db.prepare(bookSelect+" WHERE slug=? AND (visibility='public' OR uploaded_by=? OR ?='admin')").get(req.params.slug,req.user!.id,req.user!.role) as any;
   if(!book)return res.status(404).json({ok:false,error:"Book not found in your personal library."});
   res.json({ok:true,book:{...book,coverUrl:book.coverpath?"/api/books/custom/"+encodeURIComponent(book.slug)+"/cover":""}});
 });
 app.get("/api/books/custom/:slug/file",requireUser,async(req:AuthRequest,res)=>{
-  const book=db.prepare("SELECT file_path AS filepath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {filepath:string}|undefined;
+  const book=db.prepare("SELECT file_path AS filepath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=? OR ?='admin')").get(req.params.slug,req.user!.id,req.user!.role) as {filepath:string}|undefined;
   if(!book)return res.status(404).json({ok:false,error:"Book not found."});
   try{await streamPrivateBookObject(book.filepath,req,res,"application/pdf")}catch(error){console.error("[books] Private PDF stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this book right now."})}
 });
 app.get("/api/books/custom/:slug/cover",requireUser,async(req:AuthRequest,res)=>{
-  const book=db.prepare("SELECT cover_path AS coverpath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {coverpath:string}|undefined;
+  const book=db.prepare("SELECT cover_path AS coverpath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=? OR ?='admin')").get(req.params.slug,req.user!.id,req.user!.role) as {coverpath:string}|undefined;
   if(!book?.coverpath)return res.status(404).end();
   try{await streamPrivateBookObject(book.coverpath,req,res,book.coverpath.endsWith(".png")?"image/png":book.coverpath.endsWith(".webp")?"image/webp":"image/jpeg")}catch(error){console.error("[books] Cover stream failed:",error);if(!res.headersSent)res.status(502).end()}
 });
@@ -1392,7 +1392,7 @@ app.post("/api/admin/books/:slug/cover",requireAdmin,rateLimit(20,60*1000),expre
  try{await ensureBookStorageBucket();const ext=mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg",objectPath="admin-covers/"+slug+"/"+crypto.randomUUID()+"."+ext,stored=await uploadBookObject(objectPath,file,mime);
   if(book)db.prepare("UPDATE lumen_books SET cover_path=? WHERE slug=?").run(stored,slug);
   else {const existing=getBookAdminOverride(slug);if(!existing)return res.status(400).json({ok:false,error:"Save the book details before uploading a cover."});db.prepare("UPDATE lumen_book_admin_overrides SET cover_path=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE slug=?").run(stored,req.user!.id,slug);}
-  res.json({ok:true,coverUrl:book?"/api/reading-library/"+encodeURIComponent(slug)+"/cover":"/api/books/"+encodeURIComponent(slug)+"/admin-cover"});
+  res.json({ok:true,coverUrl:book?"/api/books/custom/"+encodeURIComponent(slug)+"/cover":"/api/books/"+encodeURIComponent(slug)+"/admin-cover"});
  }catch(error){console.error("[books] Admin cover upload failed:",error);res.status(502).json({ok:false,error:"Unable to save the cover image."})}
 });
 app.patch("/api/admin/books/:slug/comments/:id",requireAdmin,rateLimit(60,60*1000),(req:AuthRequest,res)=>{
