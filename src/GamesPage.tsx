@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Heart, RadioTower, Repeat, Shield, Target } from "lucide-react";
+import "./styles/games.css";
+import { ArrowLeft, ArrowRight, BookOpen, Heart, RadioTower, Repeat, Search, Shield, Target } from "lucide-react";
 
 type Choice = { label: string; next: string; hint?: string };
 type Scene = { title: string; chapter: string; text: string[]; choices: Choice[] };
@@ -133,7 +134,7 @@ export default function GamesPage() {
     </header>
     {!activeGame ? <>
       <div className="catalog-tools games-tools">
-        <label className="catalog-search"><span className="games-search-mark">⌕</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search games" aria-label="Search games"/></label>
+        <label className="catalog-search"><Search size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search games" aria-label="Search games"/></label>
         <span>1 game available</span>
       </div>
       {visible ? <article className="game-feature-card">
