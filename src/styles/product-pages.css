@@ -228,3 +228,15 @@
 .reading-info-description{max-width:650px;margin:0 0 28px;color:#a0aaba;font-size:14px;line-height:1.85}
 .reading-info-copy .primary-button{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 18px;text-decoration:none}
 @media(max-width:700px){.reading-info-page{width:calc(100% - 32px);padding:96px 0 58px}.reading-info-hero{grid-template-columns:minmax(0,1fr);gap:26px;padding:20px}.reading-info-cover{width:min(66%,230px);margin:0 auto}.reading-info-copy h1{font-size:38px}.reading-info-description{font-size:13px}.reading-info-copy .primary-button{width:100%;justify-content:center}}
+
+/* Keep Read catalog headers and filter bars identical to the Watch catalog layout. */
+.visual-library-page.catalog-page{width:100%;max-width:1600px;margin:0 auto;padding:132px clamp(24px,6.4vw,112px) 80px}
+.visual-library-page .catalog-heading{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 32px;padding:0;border:0}
+.visual-library-page .catalog-heading h1{margin:10px 0 8px;color:#fff;font-size:clamp(34px,4vw,52px);font-weight:800;letter-spacing:-.035em;line-height:1.1}
+.visual-library-page .catalog-heading p{margin:0;color:#8f98a8;font-size:14px;line-height:1.5}
+.visual-library-page .catalog-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 30px;padding:0}
+.visual-library-page .catalog-tools select{height:42px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:#0b0e15;color:#eef2f7;padding:0 16px;font-size:12px}
+.visual-library-page .catalog-tools>span{margin-left:auto;color:#8f98a8;font-size:12px}
+.visual-library-page .catalog-search{width:min(340px,38vw);height:42px;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:0 16px}
+.visual-library-page .catalog-search input{font-size:12px}
+@media(max-width:760px){.visual-library-page.catalog-page{width:100%;padding:104px 18px 60px}.visual-library-page .catalog-heading{margin-bottom:24px}.visual-library-page .catalog-heading h1{font-size:clamp(34px,10vw,44px)}.visual-library-page .catalog-tools{gap:9px;margin-bottom:22px}.visual-library-page .catalog-search{width:100%;flex:1 1 100%}.visual-library-page .catalog-tools select{flex:1;min-width:0}.visual-library-page .catalog-tools>span{margin-left:auto}}
