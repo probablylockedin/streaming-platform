@@ -1269,10 +1269,15 @@ async function ensureBookStorageBucket(){
     method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
     body:JSON.stringify({id:BOOK_STORAGE_BUCKET,name:BOOK_STORAGE_BUCKET,public:false,file_size_limit:BOOK_OBJECT_LIMIT,allowed_mime_types:allowed})
   });
-  if(response.status===409)response=await fetch(SUPABASE_STORAGE_URL+"/storage/v1/bucket/"+BOOK_STORAGE_BUCKET,{
-    method:"PUT",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
-    body:JSON.stringify({public:false,file_size_limit:BOOK_OBJECT_LIMIT,allowed_mime_types:allowed})
-  });
+  if(!response.ok){
+    const detail=await response.text().catch(()=>"");
+    const alreadyExists=response.status===409||/already exists|duplicate key|bucket.*exists/i.test(detail);
+    if(!alreadyExists)throw new Error("Unable to prepare private library storage ("+response.status+"). "+detail.slice(0,240));
+    response=await fetch(SUPABASE_STORAGE_URL+"/storage/v1/bucket/"+BOOK_STORAGE_BUCKET,{
+      method:"PUT",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
+      body:JSON.stringify({public:false,file_size_limit:BOOK_OBJECT_LIMIT,allowed_mime_types:allowed})
+    });
+  }
   if(!response.ok){const detail=await response.text().catch(()=>"");throw new Error("Unable to prepare private library storage ("+response.status+"). "+detail.slice(0,240));}
 }
 async function putBookPart(objectPath:string,bytes:Buffer,mimeType:string){
