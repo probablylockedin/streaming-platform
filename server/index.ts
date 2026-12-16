@@ -1376,8 +1376,12 @@ app.patch("/api/admin/books/:slug/visibility",requireAdmin,rateLimit(30,60*1000)
  if(book)db.prepare("UPDATE lumen_books SET visibility=? WHERE slug=?").run(visibility,slug);
  else if(builtInBookSlugs.has(slug)){
   const existing=getBookAdminOverride(slug);
-  if(!existing)return res.status(400).json({ok:false,error:"Save the book details before changing its visibility."});
-  db.prepare("UPDATE lumen_book_admin_overrides SET visibility=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE slug=?").run(visibility,req.user!.id,slug);
+  if(existing)db.prepare("UPDATE lumen_book_admin_overrides SET visibility=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE slug=?").run(visibility,req.user!.id,slug);
+  else {
+   const title=String(req.body?.title||"").trim().slice(0,140),author=String(req.body?.author||"").trim().slice(0,120),genre=String(req.body?.genre||"").trim().slice(0,80),description=String(req.body?.description||"").trim().slice(0,1200);
+   if(!title||!author)return res.status(400).json({ok:false,error:"Book details are required for this catalog edition."});
+   db.prepare("INSERT INTO lumen_book_admin_overrides(slug,title,author,genre,description,visibility,updated_by) VALUES(?,?,?,?,?,?,?)").run(slug,title,author,genre,description,visibility,req.user!.id);
+  }
  }else return res.status(404).json({ok:false,error:"Book not found."});
  res.json({ok:true,visibility});
 });
@@ -1562,7 +1566,7 @@ app.post("/api/admin/books/:slug/cover",requireAdmin,express.raw({type:["image/j
 
 const port=Number(process.env.PORT??3000);
 const lumenBookIds=new Set(["43936","11","45","113","16","236","1661","1342","84","120"]);
-app.get("/api/books/:bookId",async(req,res)=>{const {bookId}=req.params;if(!lumenBookIds.has(bookId))return res.status(404).json({ok:false,error:"Book not found."});const sources=["https://www.gutenberg.org/cache/epub/"+bookId+"/pg"+bookId+"-images.html","https://www.gutenberg.org/files/"+bookId+"/"+bookId+"-h/"+bookId+"-h.htm"];let lastStatus=502;for(const source of sources){try{const response=await fetch(source,{headers:{"User-Agent":"LumenReader/1.0 (ebook reader; contact: support@lumen.example)","Accept":"text/html"}});if(!response.ok){lastStatus=response.status;continue}const html=await response.text();if(!html||html.length<500)continue;return res.type("html").set("Cache-Control","public, max-age=86400").send(html)}catch(error){console.error("[books] Source request failed:",source,error)}}console.error("[books] Unable to load Project Gutenberg edition:",bookId,"last status:",lastStatus);return res.status(502).json({ok:false,error:"The book provider could not be reached. Please try again in a moment."})});
+app.get("/api/books/:bookId",async(req,res)=>{const {bookId}=req.params;if(!lumenBookIds.has(bookId))return res.status(404).json({ok:false,error:"Book not found."});const builtInSlug=[...builtInBookSlugs][["43936","11","45","113","16","236","1661","1342","84","120"].indexOf(bookId)];const override=builtInSlug?getBookAdminOverride(builtInSlug):null;if(override?.visibility==="private"&&!canManagePrivateBook(req,null))return res.status(404).json({ok:false,error:"Book not found."});const sources=["https://www.gutenberg.org/cache/epub/"+bookId+"/pg"+bookId+"-images.html","https://www.gutenberg.org/files/"+bookId+"/"+bookId+"-h/"+bookId+"-h.htm"];let lastStatus=502;for(const source of sources){try{const response=await fetch(source,{headers:{"User-Agent":"LumenReader/1.0 (ebook reader; contact: support@lumen.example)","Accept":"text/html"}});if(!response.ok){lastStatus=response.status;continue}const html=await response.text();if(!html||html.length<500)continue;return res.type("html").set("Cache-Control","public, max-age=86400").send(html)}catch(error){console.error("[books] Source request failed:",source,error)}}console.error("[books] Unable to load Project Gutenberg edition:",bookId,"last status:",lastStatus);return res.status(502).json({ok:false,error:"The book provider could not be reached. Please try again in a moment."})});
 app.use("/api",(_req,res)=>res.status(404).json({ok:false,error:"API endpoint not found.",code:"NOT_FOUND"}));
 const host="0.0.0.0";
 async function startServer(){
