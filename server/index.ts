@@ -1345,7 +1345,7 @@ const libraryUploadSelect=`SELECT slug,title,author,genre,description,cover_path
 
 app.post("/api/books/:slug/share",requireUser,rateLimit(20,60*1000),(req:AuthRequest,res)=>{
  const slug=String(req.params.slug||""),email=String(req.body?.email||"").trim().toLowerCase();
- if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return res.status(400).json({ok:false,error:"Enter the email address of a Lumen member."});
+ if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({ok:false,error:"Enter the email address of a Lumen member."});
  const book=db.prepare("SELECT slug,uploaded_by FROM lumen_books WHERE slug=?").get(slug) as {slug:string;uploaded_by:number}|undefined;
  if(!book)return res.status(404).json({ok:false,error:"This book cannot be shared."});
  if(Number(book.uploaded_by)!==Number(req.user!.id))return res.status(403).json({ok:false,error:"Only the owner can share this private edition."});
