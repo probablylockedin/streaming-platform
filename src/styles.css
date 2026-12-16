@@ -19,6 +19,7 @@
 @import "./styles/product-pages.css";
 @import "./styles/social-pages.css";
 @import "./styles/theme-system.css";
+@import "./styles/lumen-cool-accents.css";
 
 .session-check-screen{min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:48px 24px;text-align:center;color:var(--text,#f4f6fa)}
 .session-check-screen p{max-width:440px;margin:0;color:var(--muted,#8f98a8);line-height:1.6}
