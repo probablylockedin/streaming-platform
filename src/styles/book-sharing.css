@@ -47,3 +47,22 @@
 .notification-share-actions button:first-child:hover{border-color:rgba(210,170,170,.4);background:rgba(160,95,95,.13)}
 .notification-share-actions button:last-child:hover{border-color:rgba(174,187,208,.5);background:rgba(174,187,208,.19)}
 @media(max-width:600px){.notification-share-list{max-height:min(58vh,420px)}.notification-share-request{gap:10px;padding:12px 10px}.notification-share-avatar{width:42px;height:42px;flex-basis:42px}.notification-share-copy>strong{font-size:12px}}
+
+
+/* Username-based private sharing picker */
+.book-share-recipient-field{position:relative;display:grid;gap:8px;color:#d5deeb;font-size:13px;font-weight:600}
+.book-share-recipient-field>input{font-weight:500}
+.book-share-results,.book-share-friend-list{display:grid;gap:5px;max-height:190px;overflow:auto;padding:5px;border:1px solid rgba(174,187,208,.14);border-radius:11px;background:#0b111b}
+.book-share-results>button,.book-share-friend-list>button{display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#e8edf5;text-align:left;cursor:pointer}
+.book-share-results>button:hover,.book-share-friend-list>button:hover,.book-share-friend-list>button.selected{border-color:rgba(174,187,208,.3);background:rgba(174,187,208,.1)}
+.book-share-results>p{margin:8px;color:#9eabbc;font-size:12px;font-weight:400}
+.book-share-results button>span:nth-child(2),.book-share-friend-list button>span:nth-child(2),.book-share-selected>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.book-share-results small,.book-share-friend-list small,.book-share-selected small{color:#8290a3;font-size:11px;font-weight:400}
+.book-share-recipient-avatar{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid rgba(174,187,208,.2);border-radius:9px;background:#202b3b;color:#e2eaf5;font-size:13px;font-weight:700}
+.book-share-selected{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid rgba(174,187,208,.3);border-radius:10px;background:rgba(174,187,208,.08)}
+.book-share-selected>button{margin-left:auto;border:0;background:transparent;color:#cbd5e1;font:600 12px inherit;cursor:pointer}
+.book-share-friends{display:grid;gap:8px;margin-top:17px}
+.book-share-subheading{display:flex;justify-content:space-between;color:#9eabbc;font-size:10px;font-weight:700;letter-spacing:.12em}
+.book-share-friend-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:170px}
+.book-share-friend-list>button{min-width:0;padding:7px}
+@media(max-width:480px){.book-share-dialog{max-height:90dvh;overflow:auto}.book-share-friend-list{grid-template-columns:1fr}}
