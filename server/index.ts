@@ -1124,7 +1124,8 @@ app.use((error:unknown,_req:Request,res:Response,_next:NextFunction)=>{
 });
 
 const port=Number(process.env.PORT??3000);
-app.get("/api/books/wizard-of-oz",async(_req,res)=>{try{const response=await fetch("https://www.gutenberg.org/cache/epub/43936/pg43936-images.html",{headers:{"User-Agent":"LumenReader/1.0"}});if(!response.ok)throw new Error("Source unavailable");res.type("html").set("Cache-Control","public, max-age=86400").send(await response.text())}catch{res.status(502).json({ok:false,error:"The Project Gutenberg book source is temporarily unavailable."})}});
+const lumenBookIds=new Set(["43936","11","45","113","16","236","1661","1342","84","120"]);
+app.get("/api/books/:bookId",async(req,res)=>{const {bookId}=req.params;if(!lumenBookIds.has(bookId))return res.status(404).json({ok:false,error:"Book not found."});try{const response=await fetch("https://www.gutenberg.org/cache/epub/"+bookId+"/pg"+bookId+"-images.html",{headers:{"User-Agent":"LumenReader/1.0"}});if(!response.ok)throw new Error("Source unavailable");res.type("html").set("Cache-Control","public, max-age=86400").send(await response.text())}catch{res.status(502).json({ok:false,error:"The Project Gutenberg book source is temporarily unavailable."})}});
 app.use("/api",(_req,res)=>res.status(404).json({ok:false,error:"API endpoint not found.",code:"NOT_FOUND"}));
 const host="0.0.0.0";
 async function startServer(){
