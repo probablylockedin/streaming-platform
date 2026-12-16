@@ -797,11 +797,11 @@ type VisualPageItem={title:string;image:string};
 type VisualEdition={slug:string;title:string;creator:string;year:string;genre:string;description:string;tag:string;cover:string;pages?:VisualPageItem[];pdf?:string;source:string;sourceLabel:string};
 const commonsFile=(name:string)=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(name);
 const COMIC_EDITIONS:VisualEdition[]=[
- {slug:"little-nemo",title:"Little Nemo in Slumberland",creator:"Winsor McCay",year:"1906",genre:"Fantasy · Dream adventure",description:"Enter Winsor McCay’s dreamlike Sunday pages, where Nemo’s journeys bend the rules of space, scale, and imagination.",tag:"SUNDAY CLASSIC",cover:commonsFile("Little Nemo in Slumberland (1906-01-07).jpg"),source:"https://commons.wikimedia.org/wiki/Category:Little_Nemo_in_Slumberland,_1906",sourceLabel:"Wikimedia Commons · Public domain in the United States",pages:[
-  {title:"January 7, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-07).jpg")},
-  {title:"January 14, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-14).jpg")},
-  {title:"January 21, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-21).jpg")},
-  {title:"February 4, 1906",image:commonsFile("Little Nemo in Slumberland (1906-02-04).jpg")}
+ {slug:"little-nemo",title:"Little Nemo in Slumberland",creator:"Winsor McCay",year:"1906",genre:"Fantasy · Dream adventure",description:"Enter Winsor McCay’s dreamlike Sunday pages, where Nemo’s journeys bend the rules of space, scale, and imagination.",tag:"SUNDAY CLASSIC",cover:commonsFile("Little Nemo 1906-01-07.jpg"),source:"https://commons.wikimedia.org/wiki/Category:Little_Nemo_in_Slumberland,_1906",sourceLabel:"Wikimedia Commons · Public domain in the United States",pages:[
+  {title:"January 7, 1906",image:commonsFile("Little Nemo 1906-01-07.jpg")},
+  {title:"January 14, 1906",image:commonsFile("Little Nemo 1906-01-14.jpg")},
+  {title:"January 21, 1906",image:commonsFile("Little Nemo 1906-01-21.jpg")},
+  {title:"February 4, 1906",image:commonsFile("Little Nemo 1906-02-04.jpg")}
  ]},
  {slug:"dream-of-the-rarebit-fiend",title:"Dream of the Rarebit Fiend",creator:"Winsor McCay (as Silas)",year:"1904–1905",genre:"Surreal · Fantasy",description:"A landmark dream-comic series in which ordinary people find themselves trapped in wonderfully strange nightmares.",tag:"EARLY COMIC STRIP",cover:commonsFile("Dream of the Rarebit Fiend 1904-09-10.png"),source:"https://commons.wikimedia.org/wiki/Category:Dream_of_the_Rarebit_Fiend,_1904",sourceLabel:"Wikimedia Commons · Public domain in the United States",pages:[
   {title:"September 10, 1904",image:commonsFile("Dream of the Rarebit Fiend 1904-09-10.png")},
