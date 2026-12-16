@@ -41,3 +41,43 @@
 .account-switch-status{color:#ffffff;font-size:11px;font-weight:700}
 .account-add-button{display:flex;width:100%;justify-content:center;gap:8px}
 @media(max-width:520px){.account-switch-modal{padding:26px 20px!important}}
+
+
+/* Lumen editorial / blog */
+.blogs-page,.blog-article-page{max-width:1160px;margin:0 auto;padding:76px 32px 110px;color:var(--text,#f4f6fa)}
+.blogs-page .company-page-heading,.blog-article-header{max-width:760px;margin:0 auto 46px}
+.blogs-page .company-page-heading .eyebrow,.blog-category{color:#9aa7ba;font-size:10px;font-weight:700;letter-spacing:.17em}
+.blogs-page .company-page-heading h1{margin:14px 0 12px;font-family:var(--font-display,"Barlow Condensed"),sans-serif;font-size:clamp(46px,7vw,76px);font-weight:600;line-height:.98;letter-spacing:-.035em;color:#f5f6f8}
+.blogs-page .company-page-heading p{max-width:560px;margin:0;color:#a6afbd;font-size:15px;line-height:1.75}
+.blog-featured-list{max-width:960px;margin:0 auto}
+.blog-featured-card{display:grid;grid-template-columns:minmax(280px,.92fr) minmax(0,1.08fr);overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));box-shadow:0 24px 70px rgba(0,0,0,.2)}
+.blog-featured-art,.blog-article-art{position:relative;display:flex;min-height:340px;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,rgba(170,185,210,.2),transparent 43%),linear-gradient(135deg,#222b3a 0%,#121821 58%,#0c1017 100%)}
+.blog-featured-art:before,.blog-article-art:before{position:absolute;inset:12%;border:1px solid rgba(255,255,255,.12);border-radius:50%;content:"";transform:scaleX(1.35) rotate(-24deg)}
+.blog-featured-art:after,.blog-article-art:after{position:absolute;inset:20%;border:1px solid rgba(255,255,255,.09);border-radius:50%;content:"";transform:scaleX(1.35) rotate(28deg)}
+.blog-art-mark{position:relative;z-index:1;color:#f3f5f8;font-family:var(--font-display,"Barlow Condensed"),sans-serif;font-size:clamp(130px,20vw,230px);font-weight:600;line-height:1;letter-spacing:-.1em;text-shadow:0 12px 60px rgba(0,0,0,.35)}
+.blog-art-caption{position:absolute;z-index:2;bottom:22px;left:24px;color:#aeb8c8;font-size:9px;font-weight:650;letter-spacing:.2em}
+.blog-featured-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(28px,5vw,54px)}
+.blog-featured-copy h2{margin:15px 0 12px;font-family:var(--font-display,"Barlow Condensed"),sans-serif;font-size:clamp(30px,4vw,46px);font-weight:600;line-height:1.03;letter-spacing:-.025em;color:#f4f6fa}
+.blog-featured-copy h2 a{color:inherit;text-decoration:none}
+.blog-featured-copy h2 a:hover{color:#cbd5e1}
+.blog-featured-copy>p{margin:0;color:#a7b0bf;font-size:13px;line-height:1.8}
+.blog-article-meta{display:flex;flex-wrap:wrap;gap:14px;margin:22px 0;color:#8792a3;font-size:10px;letter-spacing:.04em}
+.blog-read-link,.blog-article-end a{display:inline-flex;align-items:center;gap:9px;color:#eef2f7;text-decoration:none;font-size:12px;font-weight:650}
+.blog-read-link:hover,.blog-article-end a:hover{color:#b8c5d8}
+.blog-article-page{max-width:900px;padding-top:42px}
+.blog-back-link{display:inline-flex;align-items:center;gap:8px;margin:0 0 38px;color:#9da8b8;text-decoration:none;font-size:12px}
+.blog-back-link:hover{color:#fff}
+.blog-article{max-width:760px;margin:0 auto}
+.blog-article-header{margin-bottom:34px}
+.blog-article-header h1{margin:17px 0 14px;color:#f5f6f8;font-family:var(--font-display,"Barlow Condensed"),sans-serif;font-size:clamp(44px,7vw,72px);font-weight:600;line-height:.98;letter-spacing:-.035em}
+.blog-article-deck{margin:0;color:#aeb7c5;font-size:16px;line-height:1.8}
+.blog-article-header .blog-article-meta{padding-top:4px}
+.blog-article-art{min-height:300px;margin:0 0 46px;border:1px solid rgba(255,255,255,.08);border-radius:13px}
+.blog-article-art .blog-art-mark{font-size:190px}
+.blog-article-body{max-width:660px;margin:0 auto}
+.blog-article-body section{margin:0 0 32px}
+.blog-article-body h2{margin:0 0 11px;color:#f0f2f6;font-family:var(--font-display,"Barlow Condensed"),sans-serif;font-size:27px;font-weight:600;letter-spacing:-.015em}
+.blog-article-body p{margin:0;color:#b2bac7;font-size:14px;line-height:1.95}
+.blog-article-end{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:660px;margin:48px auto 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}
+.blog-article-end>span{color:#7f8a9b;font-size:9px;font-weight:700;letter-spacing:.16em}
+@media(max-width:680px){.blogs-page,.blog-article-page{padding:48px 18px 76px}.blogs-page .company-page-heading{margin-bottom:30px}.blog-featured-card{grid-template-columns:1fr}.blog-featured-art{min-height:230px}.blog-featured-copy{padding:26px 23px 30px}.blog-featured-copy h2{font-size:35px}.blog-article-page{padding-top:28px}.blog-back-link{margin-bottom:28px}.blog-article-header{margin-bottom:26px}.blog-article-deck{font-size:14px}.blog-article-art{min-height:220px;margin-bottom:34px}.blog-article-art .blog-art-mark{font-size:145px}.blog-article-body h2{font-size:24px}.blog-article-body p{font-size:13px;line-height:1.85}.blog-article-end{align-items:flex-start;flex-direction:column}}
