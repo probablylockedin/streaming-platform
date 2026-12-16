@@ -117,7 +117,7 @@ button:disabled{filter:none!important}
 /* Shared obsidian glass surfaces */
 .settings-card,.admin-panel,.admin-stat,.product-detail-card,.provider-card,
 .anime-collection-card,.catalog-tools,.empty-state,.modal-body,.modal-art,
-.music-sidebar,.music-main,.music-player-bar,.music-filter-tabs,
+.music-filter-tabs,
 .support-feature-card,.support-option-card,.support-article-search,
 .notification-dropdown,.profile-dropdown,.social-card,.social-panel,.social-surface,
 .messages-sidebar,.conversation-panel,.ticket-card,.support-ticket-card,
@@ -1307,49 +1307,6 @@ main.social-page.communications-page .conversation-panel .message-bubble.mine{
   background:radial-gradient(ellipse at 82% 18%,rgba(255,255,255,.055),transparent 46%),linear-gradient(135deg,#111621,#0b0e15 72%)!important;
   border-color:rgba(255,255,255,.11)!important;box-shadow:none!important;
 }
-
-/* Music Workspace (/music) */
-.music-page{background:#05070b!important;color:#f4f6fa!important;isolation:auto!important;z-index:2!important}
-.app-shell:has(.music-page)>.footer{position:relative;z-index:0;padding-bottom:92px!important}
-.music-sidebar,.music-main{background:linear-gradient(145deg,#0f141e,#0b0e15)!important;border-color:var(--line)!important}
-.music-side-brand,.music-heading .eyebrow,.curated-playlists-heading .eyebrow,
-.curated-card-copy small,.wrapped-placeholder .eyebrow,.community-upload-heading .eyebrow{color:#9aa4b6!important}
-.music-side-item{color:#9ca5b5!important}
-.music-side-item:hover,.music-side-section button:hover,.music-track-actions button:hover{
-  background:rgba(255,255,255,.07)!important;color:#ffffff!important;
-}
-.music-side-item.active,.music-filter-tabs button.active{
-  background:rgba(255,255,255,.1)!important;color:#ffffff!important;border:1px solid rgba(255,255,255,.18)!important;
-}
-.music-track:hover,.music-track.selected{background:rgba(255,255,255,.06)!important}
-.music-track-play:hover,.music-track-name:hover strong{color:#ffffff!important}
-.music-mini-art,.music-empty-art,.curated-empty-mark,.wrapped-coming-soon,
-.curated-count,.community-step,.community-file-icon{
-  background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.14)!important;color:#f4f6fa!important;
-}
-.music-control-buttons button.enabled{color:#ffffff!important}
-.music-seek-row input,.music-volume input{accent-color:#ffffff!important}
-.music-player-bar{z-index:35!important;background:rgba(8,10,16,.97)!important;border-top-color:rgba(255,255,255,.09)!important;backdrop-filter:blur(22px)}
-.music-message{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.15)!important;color:#f4f6fa!important}
-.curated-playlist-card,.curated-playlist-card.curated-genre,.curated-playlist-card.curated-album,.curated-playlist-card.curated-artist{
-  background:linear-gradient(145deg,#111621,#0b0e15)!important;border:1px solid rgba(255,255,255,.085)!important;
-}
-.curated-playlist-card:hover,.curated-playlist-card:focus-visible{
-  border-color:rgba(255,255,255,.22)!important;background:#171d2b!important;
-}
-.curated-art,.curated-genre .curated-art,.curated-album .curated-art,.curated-artist .curated-art{
-  background:radial-gradient(circle at 72% 24%,rgba(255,255,255,.08) 0,transparent 32%),linear-gradient(135deg,#171d2b,#080a10 76%)!important;
-}
-.curated-art-disc,.curated-genre .curated-art-disc{
-  background:radial-gradient(circle,#ffffff 0 6%,#9ca5b5 8% 14%,#0b0e15 16% 100%)!important;
-  border-color:rgba(255,255,255,.22)!important;
-}
-.community-upload-form{
-  background:linear-gradient(155deg,#111621 0%,#0b0e15 70%)!important;border-color:rgba(255,255,255,.14)!important;
-}
-.community-file-picker{border-color:rgba(255,255,255,.18)!important;background:rgba(255,255,255,.05)!important}
-.community-file-picker:hover,.community-file-picker.has-file{border-color:rgba(255,255,255,.32)!important}
-.community-file-action{border-color:rgba(255,255,255,.2)!important;color:#ffffff!important}
 
 /* Products Hub (/products) */
 .products-hero{
