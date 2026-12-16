@@ -72,6 +72,12 @@ function AppRoutes(){
       <Route path="/discord" element={<DiscordPage/>}/>
       <Route path="/products" element={<ProductsPage/>}/>
       <Route path="/get-support" element={<GetSupportPage/>}/>
+      <Route path="/about" element={<AboutPage/>}/>
+      <Route path="/updates" element={<UpdatesPage/>}/>
+      <Route path="/contact" element={<ContactPage/>}/>
+      <Route path="/legal/terms" element={<LegalPage type="terms"/>}/>
+      <Route path="/legal/privacy" element={<LegalPage type="privacy"/>}/>
+      <Route path="/legal/copyright" element={<LegalPage type="copyright"/>}/>
       <Route path="/wrapped" element={<WrappedPage/>}/>
       <Route path="/messages" element={user?<MessagesPage userId={user.id}/>:<Navigate to="/login"/>}/>
       <Route path="/watch-together" element={user?<WatchTogetherPage/>:<Navigate to="/login"/>}/>
@@ -794,7 +800,16 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
       <h3>Your library</h3><Link to="/list">My List</Link>{user&&<Link to="/group-buy">Group buys</Link>}<Link to="/wrapped">Wrapped</Link>
     </nav>
     <nav className="footer-column" aria-label="Platform">
-      <h3>Platform</h3><Link to="/products">Products & downloads</Link><Link to="/discord">Discord community</Link><Link to="/get-support">Get support</Link>
+      <h3>Platform</h3><Link to="/products">Products & downloads</Link><Link to="/discord">Discord community</Link>
+    </nav>
+    <nav className="footer-column" aria-label="Lumen">
+      <h3>Lumen</h3><Link to="/about">About Lumen</Link><Link to="/updates">Updates & changelog</Link>
+    </nav>
+    <nav className="footer-column" aria-label="Support">
+      <h3>Support</h3><Link to="/contact">Contact</Link><Link to="/get-support">Help & support</Link>
+    </nav>
+    <nav className="footer-column" aria-label="Legal">
+      <h3>Legal</h3><Link to="/legal/terms">Terms of Service</Link><Link to="/legal/privacy">Privacy Policy</Link><Link to="/legal/copyright">Copyright</Link>
     </nav>
     <nav className="footer-column" aria-label="Account">
       <h3>Account</h3>{user?<Link to="/account/overview">Account settings</Link>:<Link to="/login">Sign in</Link>}{user?<Link to="/account/security">Security</Link>:<Link to="/register">Create account</Link>}{user?.role==="admin"&&<Link to="/admin">Administration</Link>}
@@ -802,6 +817,48 @@ function Footer({user}:{user:User|null}){return <footer className="footer">
   </div>
   <div className="footer-bottom"><span>© {new Date().getFullYear()} Lumen</span><span>Made for the love of watching and listening.</span></div>
 </footer>}
+
+function AboutPage(){return <main className="company-page about-page"><span className="eyebrow">LUMEN</span><h1>About Lumen</h1></main>}
+
+function UpdatesPage(){const entries=[
+  {date:"December 16, 2026",version:"Platform update",items:["Added dedicated landing pages for Books, Comics, Audiobooks, and Podcasts.","Moved Audiobooks into Listen and added Comics to Read.","Refined account switching so multiple signed-in accounts can be kept available."]},
+  {date:"December 15, 2026",version:"Music experience",items:["Introduced the redesigned music library and listening interface.","Improved the upload flow with track details for community music sharing.","Added a queue drawer and expanded now-playing experience."]},
+  {date:"December 15, 2026",version:"Navigation & account",items:["Refreshed the navigation and account settings layout.","Improved responsive navigation and account access across screen sizes."]},
+  {date:"December 14, 2026",version:"Lumen foundations",items:["Expanded the platform structure for a connected entertainment and community experience.","Continued work on the desktop and mobile experience."]}
+];return <main className="company-page updates-page"><header className="company-page-heading"><span className="eyebrow">WHAT'S NEW</span><h1>Lumen updates</h1><p>Product changes, improvements, and new things taking shape across Lumen.</p></header><section className="changelog-list" aria-label="Lumen changelog">{entries.map((entry,index)=><article className="changelog-entry" key={entry.date+entry.version}><div className="changelog-meta"><time>{entry.date}</time><span>{entry.version}</span></div><div className="changelog-content"><h2>{entry.version}</h2><ul>{entry.items.map(item=><li key={item}>{item}</li>)}</ul></div></article>)}</section><p className="changelog-note">This changelog highlights selected product updates. Smaller fixes and ongoing work may not be listed.</p></main>}
+
+function ContactPage(){return <main className="company-page contact-page"><header className="company-page-heading"><span className="eyebrow">GET IN TOUCH</span><h1>Contact Lumen</h1><p>Need help or want to get in touch with the Lumen team? Start with one of the channels below.</p></header><section className="contact-options"><article><span className="contact-option-label">SUPPORT</span><h2>Help with Lumen</h2><p>For account questions, technical issues, or help using the platform, visit the support page.</p><Link className="company-action" to="/get-support">Visit support <ArrowUpRight size={15}/></Link></article><article><span className="contact-option-label">COMMUNITY</span><h2>Join the conversation</h2><p>Connect with the community and follow announcements through the Lumen Discord.</p><a className="company-action" href="https://discord.gg/waA4KNWAfa" target="_blank" rel="noreferrer">Open Discord <ArrowUpRight size={15}/></a></article></section></main>}
+
+const legalDocuments={
+  terms:{label:"TERMS OF SERVICE",title:"Terms of Service",updated:"December 16, 2026",intro:"These terms describe the basic rules for accessing and using Lumen. By using the service, you agree to follow them.",sections:[
+    ["Using Lumen","You must use Lumen lawfully and in a way that does not interfere with the service or other users. You are responsible for activity carried out through your account and for keeping your sign-in credentials secure."],
+    ["Accounts","Provide accurate information when creating an account. Do not impersonate another person, share access in a way that compromises account security, or use the service to evade restrictions. We may restrict access when reasonably necessary to protect Lumen, its users, or the service."],
+    ["Your content and uploads","You retain the rights you hold in content you submit. When you upload, publish, or otherwise make content available through Lumen, you grant Lumen the limited, non-exclusive permission needed to host, store, reproduce, process, and deliver that content so the requested features can operate. Only submit content you own or are authorized to share. You are responsible for obtaining all necessary rights and permissions."],
+    ["Prohibited conduct","Do not upload or distribute content that infringes intellectual-property or privacy rights, is unlawful, contains malware, or is abusive or harmful. Do not attempt to bypass access controls, disrupt the platform, scrape it in a harmful manner, or access another user's account or data without permission."],
+    ["Third-party services and availability","Some features may rely on third-party services, links, or infrastructure. Those services may have separate terms and privacy practices. Features may change, become unavailable, or be discontinued; we do not promise uninterrupted or error-free operation."],
+    ["Termination and changes","You may stop using Lumen at any time. We may suspend or limit access where needed to enforce these terms, address security or legal issues, or protect users. We may update these terms as the service evolves; the updated date above indicates the latest revision."],
+    ["Disclaimers and liability","Lumen is provided on an as-available basis to the extent permitted by law. Nothing in these terms excludes rights or remedies that cannot legally be excluded. To the maximum extent permitted by applicable law, Lumen is not liable for indirect, incidental, special, consequential, or punitive losses arising from use of the service."],
+    ["Contact","For questions about these terms, use the Contact page or the support channels listed on Lumen."]]},
+  privacy:{label:"YOUR PRIVACY",title:"Privacy Policy",updated:"December 16, 2026",intro:"This policy explains, at a high level, how information is used to operate Lumen. It should be read alongside the service's account and feature settings.",sections:[
+    ["Information you provide","Lumen may process information you submit, such as account and sign-in details, profile information, messages or other content you choose to share, library activity, and metadata associated with music or other uploads."],
+    ["Information generated when you use Lumen","The service necessarily processes technical information involved in requests and sessions, such as session identifiers, device or browser information made available by your browser, timestamps, and diagnostic or security events. The exact information may vary by feature and infrastructure."],
+    ["How information is used","Information is used to create and secure accounts, provide requested features, store and deliver user content, maintain libraries and preferences, support community functions, troubleshoot issues, prevent abuse, and maintain the reliability and security of Lumen."],
+    ["Service providers","Lumen relies on third-party infrastructure and service providers to operate parts of the platform. Those providers may process information on Lumen's behalf under their own service arrangements. The specific providers and processing locations should be confirmed and disclosed by the service operator before this policy is treated as final."],
+    ["Sharing","Lumen does not make your private account information public merely because you have an account. Content you choose to publish publicly, including public music uploads or profile information you make visible, may be accessible to other users. Information may also be disclosed where required by law or necessary to protect the service and its users."],
+    ["Retention and security","Information is retained for as long as reasonably necessary to provide the service, meet operational needs, resolve disputes, and comply with legal obligations. Reasonable safeguards are used, but no online service can guarantee absolute security."],
+    ["Your choices and requests","You can manage certain profile and account information through account settings where those controls are available. To ask a privacy question or request access, correction, or deletion, contact Lumen through the Contact page. Some information may need to be retained for legitimate operational or legal reasons."],
+    ["Children","Lumen is not intended for children who are too young to consent to online services under the laws that apply to them. If you believe a child has provided personal information improperly, contact Lumen."],
+    ["Policy changes","This policy may be updated as Lumen's features, providers, and legal obligations change. The date above identifies this version."],
+    ["Important publication note","Before this policy is relied on as a final legal disclosure, the Lumen operator should confirm the legal business identity and address, actual hosting and analytics providers, data-retention periods, applicable user rights, and a monitored privacy contact."]]},
+  copyright:{label:"CONTENT & RIGHTS",title:"Copyright Policy",updated:"December 16, 2026",intro:"Lumen respects intellectual-property rights and expects users to share only content they own or are authorized to distribute.",sections:[
+    ["Only share content you have rights to use","Do not upload, publish, stream, or distribute movies, shows, music, artwork, books, or other material unless you own the necessary rights or have permission or another lawful basis to do so. Personal use does not automatically authorize public distribution."],
+    ["Report a copyright concern","If you believe content available through Lumen infringes your copyright, contact Lumen through the Contact page. Include the work you own, the specific Lumen URL or content identifier, where the original work can be reviewed, your contact details, and a statement that you have a good-faith belief the use is not authorized."],
+    ["Counter-notices and disputes","If your content was removed or restricted following a copyright complaint and you believe this was a mistake, contact Lumen through the same channel with the affected content details and an explanation. Do not submit knowingly false or misleading claims."],
+    ["Review and action","Lumen may review reports, restrict access to reported material, request additional information, and take action against repeat or serious infringement. A report does not guarantee removal, and Lumen may need additional information before acting."],
+    ["Formal legal notices","A formal notice under a specific copyright law may require additional information and delivery to a designated agent. Lumen has not identified a registered copyright agent or formal notice address in this document. The operator must add and verify those details before representing this page as a complete statutory notice process."],
+    ["Contact","Use the Lumen Contact page to submit a copyright concern. Include enough detail for the team to identify the material."]]}
+};
+function LegalPage({type}:{type:keyof typeof legalDocuments}){const doc=legalDocuments[type];return <main className="company-page legal-page"><header className="company-page-heading"><span className="eyebrow">{doc.label}</span><h1>{doc.title}</h1><p>Last updated {doc.updated}</p></header><article className="legal-document"><p className="legal-intro">{doc.intro}</p>{doc.sections.map(([heading,body])=><section key={heading}><h2>{heading}</h2><p>{body}</p></section>)}</article><aside className="legal-review-note"><strong>Publication status</strong><p>These are initial site documents, not legal advice or a substitute for review by a qualified attorney. Confirm Lumen's operating entity, contact details, service providers, and applicable legal requirements before treating them as final legal terms or privacy disclosures.</p></aside></main>}
 
 function GetSupportPage(){
   return <main className="get-support-page">
