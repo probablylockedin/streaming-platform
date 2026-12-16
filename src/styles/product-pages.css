@@ -246,3 +246,7 @@
 .reading-info-facts span{color:#7f8a9b;font-size:8px;font-weight:750;letter-spacing:.15em}
 .reading-info-facts strong{overflow-wrap:anywhere;color:#dce2eb;font-size:10px;font-weight:600;line-height:1.5}
 @media(max-width:700px){.reading-info-facts{grid-template-columns:1fr;gap:7px}.reading-info-facts>div{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}.reading-info-facts strong{text-align:right}}
+
+
+/* Book details use the page canvas rather than a boxed hero card. */
+.reading-info-book-hero{background:transparent;border:0;border-radius:0;padding:0}
