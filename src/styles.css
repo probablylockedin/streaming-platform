@@ -148,7 +148,7 @@
 .native-reader-format{color:#8995a8;font-size:9px;font-weight:800;letter-spacing:.17em}
 .native-reader-toolbar-meta strong{overflow:hidden;color:#e9edf4;font-size:13px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
 .native-reader-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px}
-.native-reader-tools button,.native-reader-message button{min-height:34px;padding:7px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;background:rgba(255,255,255,.045);color:#cbd3df;font:600 11px inherit;cursor:pointer}
+.native-reader-tools button,.native-reader-message button{min-height:34px;padding:7px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;background:rgba(255,255,255,.045);color:#cbd3df;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
 .native-reader-tools button:hover,.native-reader-message button:hover{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.09);color:#fff}
 .native-reader-stage{display:grid;min-height:62vh;place-items:center;margin-top:13px;padding:22px 12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:radial-gradient(ellipse at 50% 28%,rgba(255,255,255,.045),transparent 58%),#080b11;overflow:hidden}
 .native-reader-pages{display:flex;width:100%;align-items:center;justify-content:center;gap:0}
@@ -164,7 +164,7 @@
 .native-reader-spinner{width:25px;height:25px;margin-bottom:17px;border:2px solid rgba(255,255,255,.16);border-top-color:#d4dce8;border-radius:50%;animation:lumen-reader-spin .8s linear infinite}
 @keyframes lumen-reader-spin{to{transform:rotate(360deg)}}
 .native-reader-navigation{display:grid;grid-template-columns:1fr minmax(130px,240px) 1fr;align-items:center;gap:15px;margin-top:13px;padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(14,18,26,.94)}
-.native-reader-navigation>button{display:inline-flex;min-height:38px;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.035);color:#dce2eb;font:600 12px inherit;cursor:pointer}
+.native-reader-navigation>button{display:inline-flex;min-height:38px;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.035);color:#dce2eb;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .native-reader-navigation>button:last-child{justify-self:end}
 .native-reader-navigation>button:disabled{opacity:.32;cursor:not-allowed}
 .native-reader-progress{display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -179,7 +179,7 @@
  .native-reader-stage{min-height:55vh;margin-top:9px;padding:10px 4px}
  .native-reader-pages.is-single .native-reader-page-canvas{width:100%!important;max-height:none}
  .native-reader-pages.is-spread .native-reader-page-canvas{width:50%!important}
- .native-reader-navigation{grid-template-columns:1fr auto 1fr;gap:6px;padding:8px}
+ .native-reader-spread-toggle{display:none}\n .native-reader-navigation{grid-template-columns:1fr auto 1fr;gap:6px;padding:8px}
  .native-reader-navigation>button{gap:3px;padding:7px;font-size:11px}
  .native-reader-progress{min-width:76px}
 }
