@@ -63,10 +63,12 @@ function AppRoutes(){
       <Route path="/movies" element={<Catalog kind="movie" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/anime" element={<Catalog kind="anime" titles={titles} onToggle={toggleList}/>}/>
-      <Route path="/manga" element={<Catalog kind="manga" titles={titles} onToggle={toggleList}/>}/>
+      <Route path="/manga" element={<MangaLibraryPage/>}/>
        <Route path="/books" element={<BooksLibraryPage/>}/>
        <Route path="/read/:slug" element={<WizardReader/>}/>
-        <Route path="/comics" element={<MediaLibraryLanding type="comics"/>}/>
+       <Route path="/comic/:slug" element={<VisualReader collection="comics"/>}/>
+       <Route path="/manga/read/:slug" element={<VisualReader collection="manga"/>}/>
+        <Route path="/comics" element={<ComicsLibraryPage/>}/>
        <Route path="/audiobooks" element={<MediaLibraryLanding type="audiobooks"/>}/>
        <Route path="/podcasts" element={<MediaLibraryLanding type="podcasts"/>}/>
       <Route path="/music" element={<MusicPage user={user}/>}/>
@@ -788,6 +790,66 @@ function BooksLibraryPage(){
  const [query,setQuery]=useState("");
  const filtered=LUMEN_BOOKS.filter(book=>(book.title+" "+book.author+" "+book.genre).toLowerCase().includes(query.trim().toLowerCase()));
  return <main className="catalog-page catalog-books"><div className="catalog-heading"><div><span className="eyebrow">THE LUMEN LIBRARY</span><h1>Books</h1><p>Stories worth getting lost in. Find a classic and settle in.</p></div></div><div className="catalog-tools"><label className="catalog-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search books or authors" aria-label="Search books or authors"/></label><span>{filtered.length} {filtered.length===1?"book":"books"}</span></div>{filtered.length?<section className="books-catalog-grid" aria-label="Book catalog">{filtered.map((book,index)=><article className="book-catalog-card" key={book.slug}><Link to={"/read/"+book.slug} className="book-catalog-cover"><img src={"https://www.gutenberg.org/cache/epub/"+book.id+"/pg"+book.id+".cover.medium.jpg"} alt={book.title+" cover"} loading={index>3?"lazy":"eager"}/><span className="book-catalog-open">Open book <ArrowRight size={15}/></span></Link><div className="book-catalog-copy"><span className="eyebrow">{book.tag}</span><h2><Link to={"/read/"+book.slug}>{book.title}</Link></h2><p>{book.author}</p><div className="book-catalog-meta"><span>{book.genre}</span><span>Free edition</span></div><Link className="book-catalog-action" to={"/read/"+book.slug}>Start reading <ArrowRight size={15}/></Link></div></article>)}</section>:<EmptyState title="No books found" detail="Try another title, author, or genre."/>}</main>;
+}
+
+
+type VisualPageItem={title:string;image:string};
+type VisualEdition={slug:string;title:string;creator:string;year:string;genre:string;description:string;tag:string;cover:string;pages?:VisualPageItem[];pdf?:string;source:string;sourceLabel:string};
+const commonsFile=(name:string)=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(name);
+const COMIC_EDITIONS:VisualEdition[]=[
+ {slug:"little-nemo",title:"Little Nemo in Slumberland",creator:"Winsor McCay",year:"1906",genre:"Fantasy · Dream adventure",description:"Enter Winsor McCay’s dreamlike Sunday pages, where Nemo’s journeys bend the rules of space, scale, and imagination.",tag:"SUNDAY CLASSIC",cover:commonsFile("Little Nemo in Slumberland (1906-01-07).jpg"),source:"https://commons.wikimedia.org/wiki/Category:Little_Nemo_in_Slumberland,_1906",sourceLabel:"Wikimedia Commons · Public domain in the United States",pages:[
+  {title:"January 7, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-07).jpg")},
+  {title:"January 14, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-14).jpg")},
+  {title:"January 21, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-21).jpg")},
+  {title:"February 4, 1906",image:commonsFile("Little Nemo in Slumberland (1906-02-04.jpg")}
+ ]},
+ {slug:"dream-of-the-rarebit-fiend",title:"Dream of the Rarebit Fiend",creator:"Winsor McCay (as Silas)",year:"1904–1905",genre:"Surreal · Fantasy",description:"A landmark dream-comic series in which ordinary people find themselves trapped in wonderfully strange nightmares.",tag:"EARLY COMIC STRIP",cover:commonsFile("Dream of the Rarebit Fiend 1904-09-10.png"),source:"https://commons.wikimedia.org/wiki/Category:Dream_of_the_Rarebit_Fiend,_1904",sourceLabel:"Wikimedia Commons · Public domain in the United States",pages:[
+  {title:"September 10, 1904",image:commonsFile("Dream of the Rarebit Fiend 1904-09-10.png")},
+  {title:"December 10, 1904",image:commonsFile("Dream-of-the-Rarebit-Fiend-12-10-1904.jpg")},
+  {title:"January 7, 1905",image:commonsFile("Dream of the Rarebit Fiend 1905-01-07.jpg")},
+  {title:"January 28, 1905",image:commonsFile("Dream of the Rarebit Fiend 1905-01-28.png")}
+ ]},
+ {slug:"buster-brown",title:"Buster Brown",creator:"Richard F. Outcault",year:"1903",genre:"Comedy · Newspaper comics",description:"A mischievous early newspaper-comics favorite, presented here as a complete digitized year of Sunday strips.",tag:"COLLECTED EDITION",cover:commonsFile("Buster Brown.png"),source:"https://commons.wikimedia.org/wiki/File:Buster_Brown_(Newspaper_Strip)_-_Year_1903.pdf",sourceLabel:"Wikimedia Commons · Public domain scan",pdf:"https://commons.wikimedia.org/wiki/Special:Redirect/file/Buster_Brown_(Newspaper_Strip)_-_Year_1903.pdf"}
+];
+const MANGA_EDITIONS:VisualEdition[]=[
+ {slug:"hokusai-manga-selections",title:"Hokusai Manga · Sketchbook selections",creator:"Katsushika Hokusai",year:"1814–",genre:"Historical · Sketch collection",description:"A landmark collection of drawings by Hokusai: expressive figures, animals, landscapes, movement, and everyday life. An essential early work in manga history.",tag:"FOUNDATIONAL MANGA",cover:commonsFile("Hokusai Manga 01.jpg"),source:"https://commons.wikimedia.org/wiki/File:Hokusai_manga_-_hokusaimangathes09kats.pdf",sourceLabel:"Wikimedia Commons · Public Domain Mark",pdf:"https://commons.wikimedia.org/wiki/Special:Redirect/file/Hokusai_manga_-_hokusaimangathes09kats.pdf"},
+ {slug:"hokusai-manga-volume-two",title:"Hokusai Manga · Volume II",creator:"Katsushika Hokusai",year:"1815",genre:"Historical · Sketch collection",description:"More of Hokusai’s celebrated sketchbooks, with a wide-ranging visual record of people, creatures, gestures, and scenes.",tag:"HISTORICAL COLLECTION",cover:commonsFile("Hokusai Manga 01.jpg"),source:"https://commons.wikimedia.org/wiki/File:Hokusai_manga_-_hokusaimanga02kats.pdf",sourceLabel:"Wikimedia Commons · Public Domain Mark",pdf:"https://commons.wikimedia.org/wiki/Special:Redirect/file/Hokusai_manga_-_hokusaimanga02kats.pdf"},
+ {slug:"tagosaku-and-mokube",title:"Tagosaku and Mokube’s Tokyo Sightseeing",creator:"Kitazawa Rakuten",year:"1902",genre:"Comedy · Early manga",description:"One of the earliest modern Japanese serialized comic stories, following two country visitors encountering the unfamiliar sights of Tokyo.",tag:"EARLY JAPANESE MANGA",cover:commonsFile("Tagosaku to Mokube no Tokyo Kenbutsu.jpg"),source:"https://commons.wikimedia.org/wiki/File:Tagosaku_to_Mokube_no_Tokyo_Kenbutsu.jpg",sourceLabel:"Wikimedia Commons · Public domain in Japan",pages:[
+  {title:"Original 1902 page",image:commonsFile("Tagosaku to Mokube no Tokyo Kenbutsu.jpg")}
+ ]}
+];
+function VisualLibraryPage({collection}:{collection:"comics"|"manga"}){
+ const manga=collection==="manga",items=manga?MANGA_EDITIONS:COMIC_EDITIONS;
+ const [query,setQuery]=useState("");
+ const filtered=items.filter(item=>(item.title+" "+item.creator+" "+item.genre).toLowerCase().includes(query.trim().toLowerCase()));
+ return <main className={"visual-library-page "+(manga?"visual-library-manga":"visual-library-comics")}>
+  <header className="visual-library-heading"><div><span className="eyebrow">{manga?"THE MANGA SHELF":"THE COMIC SHELF"}</span><h1>{manga?"Manga":"Comics"}</h1><p>{manga?"Explore manga’s visual history, from foundational sketchbooks to early serialized stories.":"Discover illustrated storytelling through classic comic strips and collected editions."}</p></div><div className="visual-library-count"><strong>{items.length.toString().padStart(2,"0")}</strong><span>FREE CLASSIC EDITIONS</span></div></header>
+  <div className="visual-library-toolbar"><label className="catalog-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={manga?"Search manga and creators":"Search comics and creators"} aria-label={manga?"Search manga":"Search comics"}/></label><span>{filtered.length} {filtered.length===1?"edition":"editions"}</span></div>
+  {filtered.length?<section className="visual-edition-grid">{filtered.map(item=><article className="visual-edition-card" key={item.slug}><Link to={(manga?"/manga/read/":"/comic/")+item.slug} className="visual-edition-cover"><img src={item.cover} alt={item.title+" cover"} loading="lazy"/><span className="visual-cover-open">Open reader <ArrowRight size={15}/></span></Link><div className="visual-edition-copy"><span className="eyebrow">{item.tag}</span><h2><Link to={(manga?"/manga/read/":"/comic/")+item.slug}>{item.title}</Link></h2><p className="visual-edition-creator">{item.creator} <span>·</span> {item.year}</p><p className="visual-edition-description">{item.description}</p><div className="visual-edition-meta"><span>{item.genre}</span><span>Public domain</span></div><Link className="visual-edition-action" to={(manga?"/manga/read/":"/comic/")+item.slug}>Start reading <ArrowRight size={15}/></Link></div></article>)}</section>:<EmptyState title="No editions found" detail="Try another title, creator, or subject."/>}
+  <p className="visual-library-note">These archival editions are included for development and reader testing. Rights status can vary by country; check the linked source record before redistribution.</p>
+ </main>;
+}
+function ComicsLibraryPage(){return <VisualLibraryPage collection="comics"/>}
+function MangaLibraryPage(){return <VisualLibraryPage collection="manga"/>}
+function VisualReader({collection}:{collection:"comics"|"manga"}){
+ const {slug}=useParams(),navigate=useNavigate();
+ const editions=collection==="manga"?MANGA_EDITIONS:COMIC_EDITIONS;
+ const edition=editions.find(item=>item.slug===slug);
+ const [page,setPage]=useState(0),[fit,setFit]=useState<"fit"|"width">("fit");
+ const touchStart=useRef<number|null>(null);
+ useEffect(()=>{setPage(0);setFit("fit")},[slug]);
+ useEffect(()=>{const onKey=(event:KeyboardEvent)=>{if(event.target instanceof HTMLElement&&["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;if(event.key==="ArrowRight")setPage(value=>Math.min(value+1,(edition?.pages?.length||1)-1));if(event.key==="ArrowLeft")setPage(value=>Math.max(0,value-1))};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[edition?.slug,edition?.pages?.length]);
+ if(!edition)return <main className="visual-reader-missing"><EmptyState title="Edition not found" detail="This edition is not in the Lumen library."/><Link to={collection==="manga"?"/manga":"/comics"}>Back to {collection}</Link></main>;
+ const pageCount=edition.pages?.length||0;
+ const back=()=>navigate(collection==="manga"?"/manga":"/comics");
+ return <main className="visual-reader-page">
+  <header className="visual-reader-header"><button type="button" className="visual-reader-back" onClick={back}><ArrowLeft size={17}/><span>{collection==="manga"?"Manga":"Comics"}</span></button><div className="visual-reader-title"><strong>{edition.title}</strong><span>{edition.creator} · {edition.year}</span></div><div className="visual-reader-actions">{pageCount>0&&<><button type="button" onClick={()=>setFit(value=>value==="fit"?"width":"fit")}>{fit==="fit"?"Fit page":"Fit width"}</button><span className="visual-reader-pagecount">{page+1} / {pageCount}</span></>}</div></header>
+  <section className="visual-reader-stage" onTouchStart={event=>{touchStart.current=event.touches[0]?.clientX??null}} onTouchEnd={event=>{if(touchStart.current===null)return;const delta=event.changedTouches[0].clientX-touchStart.current;if(Math.abs(delta)>55)setPage(value=>Math.max(0,Math.min(pageCount-1,value+(delta<0?1:-1))));touchStart.current=null}}>
+   {edition.pdf?<iframe className="visual-reader-pdf" title={edition.title+" reader"} src={edition.pdf+"#toolbar=1&navpanes=0&view=FitH"} />:edition.pages?.length?<div className={"visual-reader-image-wrap fit-"+fit}><img key={edition.pages[page].image} src={edition.pages[page].image} alt={edition.title+" — "+edition.pages[page].title} onError={event=>{event.currentTarget.alt="This archival page could not be loaded. Open the source edition below.";}}/></div>:<div className="visual-reader-empty">No pages are available for this edition.</div>}
+  </section>
+  {pageCount>0&&<nav className="visual-reader-pagination" aria-label="Reader pages"><button type="button" disabled={page===0} onClick={()=>setPage(value=>Math.max(0,value-1))}><ChevronLeft size={17}/>Previous</button><div><span>{edition.pages?.[page]?.title}</span><strong>PAGE {String(page+1).padStart(2,"0")} <i>/</i> {String(pageCount).padStart(2,"0")}</strong></div><button type="button" disabled={page===pageCount-1} onClick={()=>setPage(value=>Math.min(pageCount-1,value+1))}>Next<ChevronRight size={17}/></button></nav>}
+  <footer className="visual-reader-credit"><span>{edition.sourceLabel}</span><a href={edition.source} target="_blank" rel="noreferrer">View original source <ArrowUpRight size={13}/></a></footer>
+ </main>;
 }
 
 function MediaLibraryLanding({type}:{type:MediaLandingType}){
