@@ -373,10 +373,20 @@ const playableTitlePredicate=`((titles.kind='movie' AND titles.source_provider!=
     WHERE ps.series_id=titles.id AND pe.status='published' AND pe.source_provider!=''
       AND pe.rights_verified=1 AND pe.playback_verified=1
   )))`;
-app.get("/api/reader/pepper-carrot-book-one.pdf",async(req,res)=>{
+const READER_PDF_SOURCES:Record<string,string>={
+  "pepper-and-carrot-book-one":"https://www.peppercarrot.com/extras/print/2020-08-13b_B01_inside_72pages_8.5x11_final.pdf",
+  "ubunchu-chapter-1":"https://pigux.com/storage/Ubunchu_RtL_Edition_rev03.pdf",
+  "ubunchu-chapter-3":"https://pigux.com/storage/ubunchu03_english_rtl_ver3.pdf",
+  "ubunchu-chapter-9":"https://sirtetris.com/assets/dl/ubunchu_09.pdf",
+  "ubunchu-chapter-10":"https://sirtetris.com/assets/dl/ubunchu_10.pdf",
+  "ubunchu-chapter-11":"https://sirtetris.com/assets/dl/ubunchu_11.pdf"
+};
+app.get("/api/reader/:edition.pdf",async(req,res)=>{
+  const source=READER_PDF_SOURCES[req.params.edition];
+  if(!source)return res.status(404).json({ok:false,error:"This edition is not available."});
   try{
     const range=req.headers.range;
-    const upstream=await fetch("https://www.peppercarrot.com/extras/print/2020-08-13b_B01_inside_72pages_8.5x11_final.pdf",{headers:range?{Range:range}:{},signal:AbortSignal.timeout(90000)});
+    const upstream=await fetch(source,{headers:range?{Range:range}:{},signal:AbortSignal.timeout(90000)});
     if(!upstream.ok&&upstream.status!==206)return res.status(502).json({ok:false,error:"The source edition is temporarily unavailable."});
     res.setHeader("Content-Type","application/pdf");
     res.setHeader("Accept-Ranges","bytes");
