@@ -1312,7 +1312,7 @@ app.get("/api/reading-library/:slug/cover",async(req,res)=>{
 app.get("/api/library/uploads",requireUser,(req:AuthRequest,res)=>{
   const type=String(req.query.type||"");
   if(!["book","manga","comic"].includes(type))return res.status(400).json({ok:false,error:"Choose books, manga, or comics."});
-  const rows=db.prepare(libraryUploadSelect+" WHERE media_type=? AND (visibility='public' OR uploaded_by=?) ORDER BY created_at DESC").all(type,req.user!.id);
+  const rows=db.prepare(libraryUploadSelect+" WHERE media_type=? AND uploaded_by=? ORDER BY created_at DESC").all(type,req.user!.id);
   res.json({ok:true,items:rows.map((item:any)=>({...item,visibility:item.visibility||"private",coverUrl:item.coverPath?(item.visibility==="public"?"/api/reading-library/":"/api/books/custom/")+encodeURIComponent(item.slug)+"/cover":""}))});
 });
 app.get("/api/library/uploads/:slug",requireUser,(req:AuthRequest,res)=>{
