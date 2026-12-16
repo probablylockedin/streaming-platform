@@ -165,7 +165,7 @@
 @keyframes lumen-reader-spin{to{transform:rotate(360deg)}}
 .native-reader-navigation{display:grid;grid-template-columns:1fr minmax(130px,240px) 1fr;align-items:center;gap:15px;margin-top:13px;padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(14,18,26,.94)}
 .native-reader-navigation>button{display:inline-flex;min-height:38px;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.035);color:#dce2eb;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.native-reader-navigation>button:last-child{justify-self:end}
+.native-reader-navigation>button:first-child{justify-self:start}.native-reader-navigation>button:last-child{justify-self:end}
 .native-reader-navigation>button:disabled{opacity:.32;cursor:not-allowed}
 .native-reader-progress{display:flex;flex-direction:column;align-items:center;gap:8px}
 .native-reader-progress strong{color:#dfe5ee;font-size:11px;font-variant-numeric:tabular-nums}
