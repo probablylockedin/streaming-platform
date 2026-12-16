@@ -1248,6 +1248,7 @@ app.post("/api/admin/books",requireAdmin,rateLimit(10,60*1000),express.raw({type
   const author=decodeURIComponent(String(req.headers["x-book-author"]??"")).trim().slice(0,120);
   const genre=decodeURIComponent(String(req.headers["x-book-genre"]??"")).trim().slice(0,60);
   const description=decodeURIComponent(String(req.headers["x-book-description"]??"")).trim().slice(0,1200);
+  if(req.headers["x-book-rights-confirmed"]!=="true")return res.status(400).json({ok:false,error:"Confirm you have the right to store this copy in your private library."});
   if(!title||!author||file.length<8||!file.subarray(0,1024).includes(Buffer.from("%PDF-")))
     return res.status(400).json({ok:false,error:"Choose a valid PDF and provide the book title and author."});
   if(file.length>60*1024*1024)return res.status(413).json({ok:false,error:"PDFs must be 60 MB or smaller."});
