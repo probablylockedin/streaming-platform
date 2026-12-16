@@ -31,3 +31,19 @@
 .notification-share-copy>p{margin:5px 0;color:#aebbd0;font-size:12px}
 .notification-share-copy>span{display:block;margin-top:6px;color:#d0d9e6;font-size:12px;font-weight:600;overflow-wrap:anywhere}
 .notification-share-actions{margin-left:auto}
+
+/* Refined share-request notification */
+.notification-share-list{padding:5px 8px 8px;max-height:420px}
+.notification-share-request{position:relative;align-items:center;gap:13px;margin:5px 0;padding:14px 12px;border:1px solid rgba(174,187,208,.12);border-radius:13px;background:linear-gradient(135deg,rgba(174,187,208,.075),rgba(174,187,208,.025));transition:border-color .18s,background .18s}
+.notification-share-request:hover{border-color:rgba(174,187,208,.25);background:linear-gradient(135deg,rgba(174,187,208,.11),rgba(174,187,208,.045))}
+.notification-share-avatar{width:46px;height:46px;flex-basis:46px;border-radius:12px}
+.notification-share-copy{display:grid;gap:5px}
+.notification-share-copy>strong{font-size:12.5px;line-height:1.5;font-weight:600;color:#e8edf5}
+.notification-share-username{display:inline!important;color:#d8e2f1;font-weight:750}
+.notification-share-copy>p{margin:0;color:#aebbd0;font-size:12px;line-height:1.45}
+.notification-share-copy>.notification-share-item{margin-top:2px;padding-left:9px;border-left:2px solid rgba(174,187,208,.42);color:#dce5f2;font-size:12px;font-weight:650;line-height:1.45}
+.notification-share-actions{gap:6px}
+.notification-share-actions button{width:32px;height:32px;border-radius:10px;transition:background .18s,border-color .18s,transform .18s}
+.notification-share-actions button:first-child:hover{border-color:rgba(210,170,170,.4);background:rgba(160,95,95,.13)}
+.notification-share-actions button:last-child:hover{border-color:rgba(174,187,208,.5);background:rgba(174,187,208,.19)}
+@media(max-width:600px){.notification-share-list{max-height:min(58vh,420px)}.notification-share-request{gap:10px;padding:12px 10px}.notification-share-avatar{width:42px;height:42px;flex-basis:42px}.notification-share-copy>strong{font-size:12px}}
