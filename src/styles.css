@@ -127,3 +127,15 @@
  .blog-article-page{padding:28px 18px 76px}
  .blog-article-page .blog-back-link{margin-bottom:26px}
 }
+
+
+/* Full-screen handoff for long-form PDF editions */
+.visual-reader-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+.visual-reader-open-pdf{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:rgba(255,255,255,.055);color:#e9edf5;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background .18s ease,border-color .18s ease}
+.visual-reader-open-pdf:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.25);color:#fff}
+.visual-reader-pdf{display:block;width:100%;max-width:100%;min-width:0}
+@media(max-width:700px){
+ .visual-reader-header{grid-template-columns:minmax(0,1fr) auto}
+ .visual-reader-open-pdf{padding:9px 11px;font-size:12px}
+ .visual-reader-pdf{width:100%;height:calc(100svh - 180px);min-height:620px}
+}
