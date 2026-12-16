@@ -15,7 +15,13 @@ type Episode={id:number;episodeNumber:number;title:string;description:string;run
 type Playback={playbackUrl:string;playbackType:"file"|"hls";sourceProvider:string;sourceUrl:string;licenseName:string;licenseUrl:string;attribution:string};
 
 type SessionStatus="checking"|"ready"|"unavailable";
-type LumenTheme="graphite"|"blue"|"orange"|"violet"|"green"|"rose";
+function LumenStarMark({className="brand-mark-image"}:{className?:string}){
+  return <svg className={className} viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <path d="M20 3.5C21.15 14.35 25.65 18.85 36.5 20C25.65 21.15 21.15 25.65 20 36.5C18.85 25.65 14.35 21.15 3.5 20C14.35 18.85 18.85 14.35 20 3.5Z" fill="#f8fafc"/>
+    <path d="M20 3.5C21.15 14.35 25.65 18.85 36.5 20L20 20Z" fill="#ffffff" opacity="0.9"/>
+    <path d="M20 20L3.5 20C14.35 21.15 18.85 25.65 20 36.5Z" fill="#94a3b8" opacity="0.22"/>
+  </svg>;
+}
 function useLoadUser(){
   const [user,setUser]=useState<User|null>(null);
   const [sessionStatus,setSessionStatus]=useState<SessionStatus>("checking");
@@ -39,8 +45,7 @@ export default function App(){return <BrowserRouter><AppRoutes/></BrowserRouter>
 function AppRoutes(){
   const {user,setUser,sessionStatus,retrySession}=useLoadUser();
   const [titles,setTitles]=useState<Title[]>([]),[toast,setToast]=useState(""),[authOpen,setAuthOpen]=useState(false),[authMode,setAuthMode]=useState<"login"|"register">("login"),[mobile,setMobile]=useState(false),[messagesOpen,setMessagesOpen]=useState(false),[switchAccountsOpen,setSwitchAccountsOpen]=useState(false);
-  const [theme,setTheme]=useState<LumenTheme>(()=>{try{const saved=localStorage.getItem("lumen-theme") as LumenTheme|null;return saved&&["graphite","blue","orange","violet","green","rose"].includes(saved)?saved:"graphite"}catch{return "graphite"}});
-  useEffect(()=>{document.documentElement.dataset.theme=theme;try{localStorage.setItem("lumen-theme",theme)}catch{}},[theme]);
+  useEffect(()=>{delete document.documentElement.dataset.theme;delete document.documentElement.dataset.ambience;try{localStorage.removeItem("lumen-theme");localStorage.removeItem("lumen-ambience")}catch{}},[]);
   const loadTitles=async()=>{const data=await api<{titles:Title[]}>("/api/titles?limit=100");setTitles(data.titles)};
   useEffect(()=>{void loadTitles().catch(error=>setToast(error instanceof Error?error.message:"Unable to load the catalog"))},[user]);
   useEffect(()=>{if(toast){const t=setTimeout(()=>setToast(""),3500);return()=>clearTimeout(t)}},[toast]);
@@ -53,7 +58,7 @@ function AppRoutes(){
   const signOut=async(redirectTo="/")=>{await api("/api/auth/logout",{method:"POST"}).catch(()=>{});setUser(null);setToast("Signed out");window.location.href=redirectTo};
   return <div className="app-shell">
     <Header user={user} onAuth={()=>setAuthOpen(true)} onSwitchAccounts={()=>setSwitchAccountsOpen(true)} onSignOut={signOut} onOpenMessages={()=>setMessagesOpen(true)} mobile={mobile} setMobile={setMobile}/>
-    {sessionStatus==="checking" ? <main className="session-check-screen" aria-live="polite"><div className="session-check-mark">L</div><p>Restoring your Lumen session…</p></main> : sessionStatus==="unavailable" ? <main className="session-check-screen" aria-live="polite"><div className="session-check-mark">L</div><h1>We couldn't check your session</h1><p>Your page hasn't been redirected or signed out. Check your connection and try again.</p><button className="primary-button" type="button" onClick={()=>void retrySession()}>Try again</button></main> : <Routes>
+    {sessionStatus==="checking" ? <main className="session-check-screen" aria-live="polite"><div className="session-check-mark"><LumenStarMark/></div><p>Restoring your Lumen session…</p></main> : sessionStatus==="unavailable" ? <main className="session-check-screen" aria-live="polite"><div className="session-check-mark"><LumenStarMark/></div><h1>We couldn't check your session</h1><p>Your page hasn't been redirected or signed out. Check your connection and try again.</p><button className="primary-button" type="button" onClick={()=>void retrySession()}>Try again</button></main> : <Routes>
       <Route path="/" element={<Home titles={titles} user={user} onToggle={toggleList}/>}/>
       <Route path="/movies" element={<Catalog kind="movie" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
@@ -70,7 +75,7 @@ function AppRoutes(){
       <Route path="/group-buy" element={user?<GroupBuyPage/>:<Navigate to="/login"/>}/>
       <Route path="/list" element={user?<Catalog kind="watchlist" titles={titles.filter(t=>t.inWatchlist)} onToggle={toggleList}/>:<Navigate to="/login"/>}/>
       <Route path="/profile/:id" element={user?<ProfileView currentUser={user} onToast={setToast}/>:<Navigate to="/login"/>}/>
-      <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut} theme={theme} setTheme={setTheme}/>:<Navigate to="/login"/>}/>
+      <Route path="/account/*" element={user?<Account user={user} setUser={setUser} onToast={setToast} onSignOut={signOut}/>:<Navigate to="/login"/>}/>
       <Route path="/login" element={<AuthPage mode="login" setUser={setUser} onToast={setToast}/>}/>
       <Route path="/register" element={<AuthPage mode="register" setUser={setUser} onToast={setToast}/>}/>
       <Route path="/title/:slug/episode/:episodeId" element={<EpisodeDetail onToggle={toggleList}/>}/>
@@ -94,7 +99,7 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
   useEffect(()=>{if(!openNavMenu)return;const onPointerDown=(event:PointerEvent)=>{if(!navRef.current?.contains(event.target as Node))setOpenNavMenu(null)};const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setOpenNavMenu(null)};document.addEventListener("pointerdown",onPointerDown);document.addEventListener("keydown",onKeyDown);return()=>{document.removeEventListener("pointerdown",onPointerDown);document.removeEventListener("keydown",onKeyDown)}},[openNavMenu]);
   const submit=(e:React.FormEvent)=>{e.preventDefault();navigate(search.trim()?"/?q="+encodeURIComponent(search.trim()):"/");setMobile(false)};
   return <header className="topbar">
-    <Link className="brand" to="/" aria-label="Lumen home"><svg className="brand-mark-image" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="var(--accent)"/><path d="M13 10.5v19h14" fill="none" stroke="var(--accent-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 10.5v19" fill="none" stroke="var(--accent-ink)" strokeWidth="2.2" strokeLinecap="round" opacity=".45"/></svg><span className="brand-word">lumen</span></Link>
+    <Link className="brand" to="/" aria-label="Lumen home"><LumenStarMark/><span className="brand-word">lumen</span></Link>
     <nav ref={navRef} id="primary-navigation" className={"main-nav "+(mobile?"mobile-open":"")} aria-label="Main navigation" onMouseLeave={()=>setOpenNavMenu(null)}>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/" end onClick={()=>setMobile(false)}>Home</NavLink>
       <div className={"nav-group "+(openNavMenu==="watch"?"open":"")} onMouseEnter={()=>{if(openNavMenu!==null&&openNavMenu!=="watch")setOpenNavMenu("watch")}}>
@@ -180,7 +185,7 @@ function Home({titles,user,onToggle}:{titles:Title[];user:User|null;onToggle:(t:
   </>
 }function Hero({title,onToggle,onPrevious,onNext,index}:{title:Title;onToggle:(t:Title)=>Promise<boolean>;onPrevious:()=>void;onNext:()=>void;index:number}){
   const navigate=useNavigate();
-  return <section className="hero" style={{backgroundImage:`linear-gradient(90deg,#090b10 1%,rgba(9,11,16,.91) 27%,rgba(9,11,16,.35) 61%,rgba(9,11,16,.08) 100%),linear-gradient(0deg,#090b10 0%,transparent 42%),url("${title.backdropUrl}")`}}>
+  return <section className="hero" style={{backgroundImage:`linear-gradient(90deg,#05070b 0%,rgba(5,7,11,.88) 28%,rgba(5,7,11,.32) 60%,rgba(5,7,11,.06) 100%),linear-gradient(0deg,#05070b 0%,rgba(5,7,11,.45) 18%,transparent 48%),url("${title.backdropUrl}")`}}>
     <div className="hero-content"><div className="hero-kicker"><span className="lumen-dot"/>FEATURED TITLE<span className="kicker-line"/></div><h1>{title.name}</h1><p className="hero-description">{title.description}</p><div className="title-meta"><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div><div className="hero-actions">{title.kind==="movie"&&title.hasPlayback?<button className="primary-button" onClick={()=>navigate(`/play/${title.slug}?type=movie&id=${title.id}`)}><Play size={16} fill="currentColor"/>Watch now</button>:<button className="primary-button" onClick={()=>navigate(`/title/${title.slug}`)}><Info size={16}/>Explore series</button>}<button className="glass-button" onClick={()=>navigate(`/title/${title.slug}`)}><Info size={16}/>More info</button><button className="circle-button" onClick={()=>onToggle(title)} aria-label={title.inWatchlist?"Remove from My List":"Add to My List"}>{title.inWatchlist?<Check size={19}/>:<Plus size={19}/>}</button></div></div>
     {index!==-1&&<div className="carousel-controls"><button onClick={onPrevious} aria-label="Previous featured title"><ChevronLeft size={18}/></button><span>{String(index+1).padStart(2,"0")}</span><button onClick={onNext} aria-label="Next featured title"><ChevronRight size={18}/></button></div>}
   </section>
@@ -236,7 +241,7 @@ function TitleDetail({onToggle}:{user:User|null;onToggle:(t:Title)=>Promise<bool
   useEffect(()=>{if(title)api<{titles:Title[]}>(`/api/titles?genre=${encodeURIComponent(title.genre)}&limit=8`).then(d=>setRelated(d.titles.filter(item=>item.id!==title.id))).catch(()=>setRelated([]))},[title]);
   if(loading)return <main className="detail-page"><SkeletonHero/></main>;
   if(!title)return <NotFound/>
-  return <main className="detail-page"><section className="detail-hero" style={{backgroundImage:`linear-gradient(90deg,#090b10 3%,rgba(9,11,16,.84) 43%,rgba(9,11,16,.15)),linear-gradient(0deg,#090b10 0%,transparent 50%),url("${title.backdropUrl}")`}}><div className="detail-copy"><span className="eyebrow">{title.kind==="movie"?"FEATURE FILM":"LUMEN SERIES"}</span><h1>{title.name}</h1><div className="title-meta"><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div><p>{title.description}</p>{title.castCrew&&<p className="cast-crew"><strong>Cast &amp; crew</strong> {title.castCrew}</p>}<div className="hero-actions">{title.kind==="movie"&&title.hasPlayback?<button className="primary-button" onClick={()=>navigate(`/play/${title.slug}?type=movie&id=${title.id}`)}><Play size={16} fill="currentColor"/>Play</button>:title.trailerUrl?<a className="glass-button" href={title.trailerUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={16}/>Trailer</a>:null}<button className="glass-button" onClick={async()=>{if(await onToggle(title))setTitle(current=>current?{...current,inWatchlist:!current.inWatchlist}:current)}}>{title.inWatchlist?<Check size={17}/>:<Plus size={17}/>}My List</button></div>{title.attribution&&<p className="media-credit">Playback source: {title.sourceProvider==="direct"?"Direct media stream":title.sourceProvider} · {title.attribution}{title.licenseUrl&&<> · <a href={title.licenseUrl} target="_blank" rel="noreferrer">{title.licenseName||"License"}</a></>}</p>}</div></section>
+  return <main className="detail-page"><section className="detail-hero" style={{backgroundImage:`linear-gradient(90deg,#05070b 2%,rgba(5,7,11,.84) 42%,rgba(5,7,11,.14)),linear-gradient(0deg,#05070b 0%,transparent 52%),url("${title.backdropUrl}")`}}><div className="detail-copy"><span className="eyebrow">{title.kind==="movie"?"FEATURE FILM":"LUMEN SERIES"}</span><h1>{title.name}</h1><div className="title-meta"><span>{title.year}</span><span className="rating-badge">{title.rating}</span><span>{title.duration}</span><span className="genre-pill">{title.genre}</span></div><p>{title.description}</p>{title.castCrew&&<p className="cast-crew"><strong>Cast &amp; crew</strong> {title.castCrew}</p>}<div className="hero-actions">{title.kind==="movie"&&title.hasPlayback?<button className="primary-button" onClick={()=>navigate(`/play/${title.slug}?type=movie&id=${title.id}`)}><Play size={16} fill="currentColor"/>Play</button>:title.trailerUrl?<a className="glass-button" href={title.trailerUrl} target="_blank" rel="noreferrer"><ArrowUpRight size={16}/>Trailer</a>:null}<button className="glass-button" onClick={async()=>{if(await onToggle(title))setTitle(current=>current?{...current,inWatchlist:!current.inWatchlist}:current)}}>{title.inWatchlist?<Check size={17}/>:<Plus size={17}/>}My List</button></div>{title.attribution&&<p className="media-credit">Playback source: {title.sourceProvider==="direct"?"Direct media stream":title.sourceProvider} · {title.attribution}{title.licenseUrl&&<> · <a href={title.licenseUrl} target="_blank" rel="noreferrer">{title.licenseName||"License"}</a></>}</p>}</div></section>
     {title.kind==="series"&&<section className="episode-section"><div className="row-header"><div><h2>Episodes</h2><p>Choose a season and start watching</p></div><select className="season-select" value={selectedSeason} onChange={e=>setSelectedSeason(Number(e.target.value))} aria-label="Choose season">{title.seasons.map(s=><option value={s.id} key={s.id}>{s.title||`Season ${s.seasonNumber}`}</option>)}</select></div>{episodes.length?<div className="episode-list">{episodes.map(ep=><Link className={`episode-card ${ep.hasPlayback?"":"unavailable"}`} key={ep.id} to={`/title/${title.slug}/episode/${ep.id}`} aria-disabled={!ep.hasPlayback} onClick={event=>{if(!ep.hasPlayback)event.preventDefault()}}><div className="episode-thumb" style={{backgroundImage:`linear-gradient(0deg,#11141a,transparent),url("${ep.thumbnailUrl||title.backdropUrl}")`}}><span>{ep.hasPlayback?<Play size={14} fill="currentColor"/>:<Info size={14}/>}</span></div><div><span>{ep.episodeNumber}</span><strong>{ep.title}</strong><p>{ep.description}</p>{ep.attribution&&<small>Source: {ep.attribution} · {ep.licenseName}</small>}</div><small>{ep.runtime}</small></Link>)}</div>:<EmptyState title="No episodes published" detail="Episodes will appear when they’re published in Studio"/>}</section>}
     {related.length>0&&<section className="related-section"><div className="row-header"><div><h2>More like this</h2><p>More licensed titles in {title.genre}</p></div></div><div className="poster-row">{related.map(item=><PosterCard key={item.id} title={item} onToggle={onToggle}/>)}</div></section>}
   </main>
@@ -259,7 +264,7 @@ function EpisodeDetail({onToggle}:{onToggle:(t:Title)=>Promise<boolean>}){
   if(loading)return <main className="detail-page"><SkeletonHero/></main>;
   if(!title||!episode)return <NotFound/>;
   return <main className="detail-page episode-detail-page"><Link className="player-back" to={`/title/${title.slug}`}><ArrowLeft size={17}/>Back to {title.name}</Link>
-    <section className="detail-hero episode-detail-hero" style={{backgroundImage:`linear-gradient(90deg,#090b10 2%,rgba(9,11,16,.84) 45%,rgba(9,11,16,.15)),linear-gradient(0deg,#090b10 0%,transparent 50%),url("${episode.thumbnailUrl||title.backdropUrl}")`}}>
+    <section className="detail-hero episode-detail-hero" style={{backgroundImage:`linear-gradient(90deg,#05070b 2%,rgba(5,7,11,.84) 44%,rgba(5,7,11,.14)),linear-gradient(0deg,#05070b 0%,transparent 52%),url("${episode.thumbnailUrl||title.backdropUrl}")`}}>
       <div className="detail-copy"><span className="eyebrow">SEASON EPISODE</span><h1>{episode.title}</h1><div className="title-meta"><span>{title.name}</span><span>Episode {episode.episodeNumber}</span><span>{episode.runtime}</span></div><p>{episode.description}</p>
         <div className="hero-actions">{episode.hasPlayback&&<button className="primary-button" onClick={()=>navigate(`/play/${title.slug}?episode=${episode.id}`)}><Play size={16} fill="currentColor"/>Play episode</button>}<button className="glass-button" onClick={async()=>{if(await onToggle(title))setTitle(current=>current?{...current,inWatchlist:!current.inWatchlist}:current)}}>{title.inWatchlist?<Check size={17}/>:<Plus size={17}/>}My List</button></div>
         {episode.attribution&&<p className="media-credit">Source attribution: {episode.attribution} · <a href={episode.sourceUrl} target="_blank" rel="noreferrer">Source item</a>{episode.licenseUrl&&<> · <a href={episode.licenseUrl} target="_blank" rel="noreferrer">{episode.licenseName||"License"}</a></>}</p>}
@@ -321,7 +326,7 @@ function AuthModal({mode,setMode,close,setUser,onToast}:{mode:"login"|"register"
   return <div className="modal-backdrop auth-backdrop" onMouseDown={e=>e.target===e.currentTarget&&close()}>
     <div className="auth-modal" role="dialog" aria-modal="true">
       <button className="modal-close" onClick={close} aria-label="Close"><X size={19}/></button>
-      <div className="auth-logo"><span className="brand-mark"><span/></span></div>
+      <div className="auth-logo"><LumenStarMark className="brand-mark-image auth-star-mark"/></div>
       <span className="eyebrow">{mode==="login"?"WELCOME BACK":"MAKE YOURSELF AT HOME"}</span>
       <h2>{mode==="login"?"Lumen missed you":"A better kind of watchlist"}</h2>
       <form onSubmit={submit}>
@@ -418,10 +423,10 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
       </section>
     </div>
   </main>
-}function Account({user,setUser,onToast,onSignOut,theme,setTheme}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void;theme:LumenTheme;setTheme:(v:LumenTheme)=>void}){
+}function Account({user,setUser,onToast,onSignOut}:{user:User;setUser:(u:User)=>void;onToast:(v:string)=>void;onSignOut:()=>void}){
   const location=useLocation();
   const accountPath=location.pathname.replace(/\/+$/, "")||"/account";
-  const sections=["overview","profile","customization","security","connections","billing","membership"] as const;
+  const sections=["overview","profile","security","connections","billing","membership"] as const;
   const section=accountPath.startsWith("/account/")?accountPath.slice("/account/".length):"";
   if(!sections.includes(section as typeof sections[number]))return <Navigate to="/account/overview" replace/>;
   return <main className="account-page">
@@ -431,7 +436,6 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
         <span className="account-sidebar-label">SETTINGS</span>
         <NavLink end to="/account/overview" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Overview</NavLink>
         <NavLink end to="/account/profile" className={({isActive})=>isActive?"account-tab active":"account-tab"}><UserRound size={16}/>Profile</NavLink>
-        <NavLink end to="/account/customization" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Settings size={16}/>Customization</NavLink>
         <NavLink end to="/account/security" className={({isActive})=>isActive?"account-tab active":"account-tab"}><Shield size={16}/>Security</NavLink>
         <NavLink end to="/account/connections" className={({isActive})=>isActive?"account-tab active":"account-tab"}><ArrowUpRight size={16}/>Linked accounts</NavLink>
         <NavLink end to="/account/billing" className={({isActive})=>isActive?"account-tab active":"account-tab"}><CreditCard size={16}/>Billing</NavLink>
@@ -440,7 +444,6 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
       <section className="account-content">
         {section==="overview"&&<AccountOverview user={user}/>}
         {section==="profile"&&<AccountProfile user={user} setUser={setUser} onToast={onToast}/>}
-        {section==="customization"&&<AccountCustomization theme={theme} setTheme={setTheme}/>}
         {section==="security"&&<AccountSecurity onToast={onToast} onSignOut={onSignOut}/>}
         {section==="connections"&&<AccountConnections/>}
         {section==="billing"&&<AccountBilling/>}
@@ -448,30 +451,6 @@ function ProfileView({currentUser,onToast}:{currentUser:User;onToast:(v:string)=
       </section>
     </div>
   </main>
-}
-function AccountCustomization({theme,setTheme}:{theme:LumenTheme;setTheme:(v:LumenTheme)=>void}){
-  const choices:{id:LumenTheme;name:string;description:string;color:string;soft:string}[]=[
-    {id:"graphite",name:"Graphite",description:"Quiet silver and charcoal.",color:"#c3c9d2",soft:"rgba(195,201,210,.18)"},
-    {id:"blue",name:"Ocean blue",description:"Cool blue accents on graphite.",color:"#79aaff",soft:"rgba(121,170,255,.18)"},
-    {id:"orange",name:"Ember orange",description:"Warm orange accents, used sparingly.",color:"#f0a35b",soft:"rgba(240,163,91,.18)"},
-    {id:"violet",name:"Violet",description:"Soft violet accents and highlights.",color:"#ad94ff",soft:"rgba(173,148,255,.18)"},
-    {id:"green",name:"Evergreen",description:"Calm green accents and highlights.",color:"#75c9a4",soft:"rgba(117,201,164,.18)"},
-    {id:"rose",name:"Rose",description:"Muted rose accents and highlights.",color:"#ee91ae",soft:"rgba(238,145,174,.18)"}
-  ];
-  return <div className="account-panel-stack customization-panel">
-    <div className="account-panel-heading"><span className="eyebrow">MAKE LUMEN YOURS</span><h2>Customization</h2><p>Choose the color theme used throughout your Lumen experience.</p></div>
-    <section className="settings-card theme-settings-card">
-      <div className="settings-card-heading"><span className="settings-icon"><Settings size={17}/></span><div><h2>Color theme</h2><p>Your selection updates the interface immediately.</p></div></div>
-      <div className="theme-choice-grid" role="radiogroup" aria-label="Choose a Lumen color theme">
-        {choices.map(choice=><button key={choice.id} type="button" role="radio" aria-checked={theme===choice.id} className={"theme-choice"+(theme===choice.id?" selected":"")} onClick={()=>setTheme(choice.id)}>
-          <span className="theme-choice-preview" style={{"--theme-swatch":choice.color,"--theme-swatch-soft":choice.soft} as React.CSSProperties}><span/><i/><b/></span>
-          <span className="theme-choice-copy"><strong>{choice.name}</strong><small>{choice.description}</small></span>
-          <span className="theme-choice-check">{theme===choice.id?<Check size={15}/>:null}</span>
-        </button>)}
-      </div>
-      <p className="theme-settings-note">Your theme is saved automatically on this device. You can change it at any time.</p>
-    </section>
-  </div>
 }
 
 function AccountOverview({user}:{user:User}){
@@ -700,7 +679,7 @@ function ProductsPage(){return <main className="products-hub">
 function Footer({user}:{user:User|null}){return <footer className="footer">
   <div className="footer-main">
     <div className="footer-identity">
-      <Link className="footer-brand" to="/"><svg className="brand-mark-image" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="var(--accent)"/><path d="M13 10.5v19h14" fill="none" stroke="var(--accent-ink)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 10.5v19" fill="none" stroke="var(--accent-ink)" strokeWidth="2.2" strokeLinecap="round" opacity=".45"/></svg><span>lumen</span></Link>
+      <Link className="footer-brand" to="/"><LumenStarMark/><span>lumen</span></Link>
       <p>Your entertainment, your music, and your community—together in one place.</p>
     </div>
     <nav className="footer-column" aria-label="Your library">

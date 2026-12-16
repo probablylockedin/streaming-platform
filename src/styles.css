@@ -20,23 +20,24 @@
 @import "./styles/social-pages.css";
 @import "./styles/theme-system.css";
 
-.session-check-screen{min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:48px 24px;text-align:center;color:var(--text,#f2f0eb)}
-.session-check-screen p{max-width:440px;margin:0;color:var(--muted,#a9a49a);line-height:1.6}
+.session-check-screen{min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:48px 24px;text-align:center;color:var(--text,#f4f6fa)}
+.session-check-screen p{max-width:440px;margin:0;color:var(--muted,#8f98a8);line-height:1.6}
 .session-check-screen h1{margin:8px 0 0;font-size:clamp(24px,4vw,34px);letter-spacing:-.04em}
-.session-check-mark{display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(216,194,154,.35);border-radius:14px;background:rgba(216,194,154,.12);color:#e0c99f;font-weight:750;font-size:22px}
+.session-check-mark{display:grid;place-items:center;width:52px;height:52px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.06);color:#ffffff;backdrop-filter:blur(16px)}
+.session-check-mark .brand-mark-image{width:28px;height:28px}
 
 .account-switch-modal{width:min(100%,460px);padding:32px!important}
 .account-switch-modal h2{margin:9px 0 7px;font-size:27px;letter-spacing:-.04em}
 .account-switch-intro{margin:0 0 20px;color:var(--muted);font-size:13px;line-height:1.55}
 .account-switch-list{display:grid;gap:8px;margin:0 0 18px}
 .account-switch-item{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2);color:var(--text);text-align:left;cursor:pointer;transition:border-color .18s,background .18s}
-.account-switch-item:hover:not(:disabled){border-color:var(--accent);background:var(--surface-3)}
+.account-switch-item:hover:not(:disabled){border-color:rgba(255,255,255,.28);background:var(--surface-3)}
 .account-switch-item:disabled{cursor:default;opacity:1}
-.account-switch-item.current{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 9%,var(--surface-2))}
-.account-switch-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:750}
+.account-switch-item.current{border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.07)}
+.account-switch-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:#ffffff;color:#05070b;font-weight:750}
 .account-switch-details{display:grid;gap:3px;min-width:0;flex:1}
 .account-switch-details strong{font-size:13px;font-weight:650}
 .account-switch-details small{overflow:hidden;color:var(--muted);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
-.account-switch-status{color:var(--accent);font-size:11px;font-weight:700}
+.account-switch-status{color:#ffffff;font-size:11px;font-weight:700}
 .account-add-button{display:flex;width:100%;justify-content:center;gap:8px}
 @media(max-width:520px){.account-switch-modal{padding:26px 20px!important}}

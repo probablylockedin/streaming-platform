@@ -4,7 +4,7 @@ button { color: inherit; cursor: pointer; }
 
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
 
-.app-shell { min-height: 100vh; overflow: hidden; }
+.app-shell { min-height: 100vh; overflow-x: clip; overflow-y: visible; }
 
 .icon-button { padding:5px; background:transparent; border:0; display:grid; place-items:center; }
 
@@ -127,72 +127,72 @@ tr:last-child td { border-bottom:0; }
 .load-more { display:flex;margin:24px auto 35px }
 
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
-  outline:2px solid #d5bd98;outline-offset:3px;
+  outline:2px solid rgba(255,255,255,.65);outline-offset:3px;
 }
 
-.app-shell { min-height:100vh;background:radial-gradient(ellipse at 50% -20%,rgba(83,73,60,.13),transparent 44%),var(--bg); }
+.app-shell { min-height:100vh;overflow-x:clip;overflow-y:visible;background:var(--bg); }
 
-.lumen-dot { width:5px;height:5px;background:#c6a878;box-shadow:0 0 12px rgba(198,168,120,.65); }
+.lumen-dot { width:5px;height:5px;background:var(--accent,#ffffff);box-shadow:0 0 10px rgba(255,255,255,.35); }
 
-.kicker-line { background:rgba(198,168,120,.55); }
+.kicker-line { background:rgba(255,255,255,.24); }
 
-.title-meta { gap:13px;color:#dad7d1;font-size:11px; }
+.title-meta { display:flex;flex-wrap:wrap;align-items:center;gap:0;color:rgba(236,240,248,.78);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums; }
 
-.rating-badge { border-color:rgba(255,255,255,.4);border-radius:3px;padding:3px 7px;font-size:10px; }
+.title-meta > span + span::before { content:"·";margin:0 9px;color:rgba(255,255,255,.34);font-weight:700; }
 
-.genre-pill { border-color:rgba(255,255,255,.22);color:#e0ddd7;padding:5px 10px;font-size:10px; }
+.rating-badge,.genre-pill { border:0;border-radius:0;padding:0;font-size:inherit;color:inherit;background:transparent; }
 
 .primary-button,.glass-button,.outline-button {
-  min-height:46px;border-radius:5px;padding:0 20px;font-size:12px;font-weight:650;
-  transition:transform .2s ease,background .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease;
+  min-height:44px;border-radius:999px;padding:0 22px;font-size:13px;font-weight:650;letter-spacing:0;
+  transition:transform .18s ease,background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
 }
 
-.primary-button { background:#e9e4db;color:#171614; }
+.primary-button { background:#ffffff;color:#05070b;box-shadow:0 4px 18px rgba(0,0,0,.22); }
 
-.primary-button:hover { background:#fffaf0;color:#171614;transform:translateY(-2px);box-shadow:0 8px 26px rgba(255,250,240,.12); }
+.primary-button:hover { background:#eef2f7;color:#05070b;transform:translateY(-1px);box-shadow:0 8px 26px rgba(255,255,255,.14); }
 
-.glass-button { border:1px solid rgba(255,255,255,.2);background:rgba(15,16,19,.58);color:#f5f3ee;backdrop-filter:blur(14px); }
+.glass-button { border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:#f4f6fa;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px); }
 
-.glass-button:hover { border-color:rgba(255,255,255,.48);background:rgba(255,255,255,.12); }
+.glass-button:hover { border-color:rgba(255,255,255,.34);background:rgba(255,255,255,.18);color:#ffffff; }
 
-.circle-button { width:46px;height:46px;border-color:rgba(255,255,255,.45);color:#f5f3ee;background:rgba(10,11,14,.34); }
+.circle-button { width:44px;height:44px;border:1px solid rgba(255,255,255,.18);color:#f4f6fa;background:rgba(255,255,255,.09);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:border-color .18s ease,background .18s ease,color .18s ease; }
 
-.circle-button:hover { border-color:#e4cba3;color:#e4cba3; }
+.circle-button:hover { border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.18);color:#ffffff; }
 
-.note-line { background:#c6a878; }
+.note-line { background:rgba(255,255,255,.32); }
 
-.eyebrow { color:#d3bb96;font-size:9px;letter-spacing:2px; }
+.eyebrow { color:#9aa4b6;font-size:10px;letter-spacing:.18em;font-weight:700; }
 
-.cast-crew { color:#e0ddd6!important;font-size:12px!important; }
+.cast-crew { color:#d2d8e3!important;font-size:12.5px!important; }
 
-.cast-crew strong { color:#d8c09b; }
+.cast-crew strong { color:#ffffff; }
 
 .native-player { object-fit:contain; }
 
-.outline-button { min-height:39px;border-color:rgba(255,255,255,.19);background:rgba(255,255,255,.035);color:#e9e6df; }
+.outline-button { min-height:38px;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#e5eaf2;border-radius:999px;padding:0 16px;font-size:12px; }
 
-.outline-button:hover { border-color:#c6a878;color:#e0c8a1; }
+.outline-button:hover { border-color:rgba(255,255,255,.34);background:rgba(255,255,255,.09);color:#ffffff; }
 
-.text-button { color:#c0bdb7;font-size:11px; }
+.text-button { color:#9ca5b5;font-size:12px; }
 
-.text-button:hover { color:#e0c8a1; }
+.text-button:hover { color:#ffffff; }
 
-.danger-card { border-color:rgba(211,135,125,.22); }
+.danger-card { border-color:rgba(225,115,110,.22); }
 
-.danger-button { min-height:41px;border-radius:5px;font-size:11px; }
+.danger-button { min-height:40px;border-radius:999px;font-size:12px;padding:0 16px; }
 
-.signout-button { color:#dedbd5;font-size:11px; }
+.signout-button { color:#cfd5e0;font-size:12px; }
 
 table { min-width:760px; }
 
-th { padding:13px 16px;color:#999791;font-size:9px;letter-spacing:1.1px; }
+th { padding:13px 16px;color:#828c9e;font-size:10px;letter-spacing:.08em; }
 
-td { padding:12px 16px;border-bottom-color:rgba(255,255,255,.07);color:#cfccc6;font-size:11px; }
+td { padding:12px 16px;border-bottom-color:rgba(255,255,255,.06);color:#cfd5e0;font-size:12px; }
 
-.published { color:#b5c3a2;font-size:10px; }
+.published { color:#9ad3b0;font-size:11px; }
 
-.draft-status { border-color:rgba(198,168,120,.3);color:#dbc39d;font-size:9px; }
+.draft-status { border-color:rgba(255,255,255,.14);color:#b8c1d0;font-size:10px; }
 
-.row-menu button { width:32px;height:32px;color:#aaa7a1; }
+.row-menu button { width:32px;height:32px;color:#9aa4b6; }
 
-.row-menu button:hover { color:#e0c8a1; }
+.row-menu button:hover { color:#ffffff; }

@@ -39,27 +39,27 @@
 
 .auth-page {
   padding:132px 20px 70px;
-  background:radial-gradient(ellipse at 50% 28%,rgba(126,103,71,.16),transparent 34%),#08090d;
+  background:radial-gradient(ellipse at 50% 22%,rgba(255,255,255,.04),transparent 42%),#05070b;
 }
 
 .auth-modal,.title-modal,.title-form-modal {
-  border-color:rgba(255,255,255,.13);border-radius:10px;background:#141519;
-  box-shadow:0 32px 100px rgba(0,0,0,.52);
+  border-color:rgba(255,255,255,.12);border-radius:16px;background:rgba(11,14,21,.95);
+  box-shadow:0 32px 100px rgba(0,0,0,.65);
 }
 
 .auth-modal { padding:42px 42px 32px; }
 
-.auth-modal h2 { color:#f4f1eb;font-size:29px;letter-spacing:-.045em; }
+.auth-modal h2 { color:#ffffff;font-size:29px;letter-spacing:-.04em; }
 
-.auth-modal label,.profile-edit label { color:#d0cdc7;font-size:11px; }
+.auth-modal label,.profile-edit label { color:#cfd5e0;font-size:11px; }
 
 .auth-modal input,.profile-edit input {
-  height:46px;border-color:rgba(255,255,255,.15);border-radius:5px;background:#0d0e12;
+  height:46px;border-color:rgba(255,255,255,.12);border-radius:10px;background:#080a10;
   font-size:12px;transition:border-color .2s;
 }
 
-.auth-modal input:focus,.profile-edit input:focus { border-color:#c6a878; }
+.auth-modal input:focus,.profile-edit input:focus { border-color:rgba(255,255,255,.32); }
 
-.auth-switch { color:#aaa7a1;font-size:11px; }
+.auth-switch { color:#9ca5b5;font-size:11px; }
 
-.auth-switch button { color:#dfc59c;font-size:11px; }
+.auth-switch button { color:#e2e8f0;font-size:11px; }

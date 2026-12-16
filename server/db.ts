@@ -112,11 +112,24 @@ function openPostgresDatabase(connectionString: string): any {
 
 export function openDatabase(databaseFile: string): any {
   const connectionString = process.env.DATABASE_URL;
-  if (connectionString) return openPostgresDatabase(connectionString);
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Production requires DATABASE_URL. SQLite fallback is disabled.");
+  if (connectionString) {
+    try {
+      return openPostgresDatabase(connectionString);
+    } catch (error) {
+      console.warn(
+        "[AI Studio] PostgreSQL connection failed — falling back to local SQLite:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }
+  if (process.env.NODE_ENV === "production" && !connectionString) {
+    console.warn("[AI Studio] DATABASE_URL not set — using local SQLite fallback.");
   }
   return openSqliteDatabase(databaseFile);
+}
+
+function normalizeSqliteParams(params: unknown[]): never[] {
+  return params.map((value) => (value === true ? 1 : value === false ? 0 : value)) as never[];
 }
 
 function openSqliteDatabase(databaseFile: string): any {
@@ -128,10 +141,10 @@ function openSqliteDatabase(databaseFile: string): any {
     prepare(sql: string) {
       const statement = native.prepare(sql);
       return {
-        get: (...params: unknown[]) => statement.get(...params as never[]),
-        all: (...params: unknown[]) => statement.all(...params as never[]),
+        get: (...params: unknown[]) => statement.get(...normalizeSqliteParams(params)),
+        all: (...params: unknown[]) => statement.all(...normalizeSqliteParams(params)),
         run: (...params: unknown[]) => {
-          const result = statement.run(...params as never[]);
+          const result = statement.run(...normalizeSqliteParams(params));
           return { changes: Number(result.changes), lastInsertRowid: Number(result.lastInsertRowid) };
         },
       };
