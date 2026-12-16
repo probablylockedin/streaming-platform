@@ -1290,8 +1290,8 @@ app.post("/api/admin/library-uploads",requireAdmin,rateLimit(10,60*1000),express
   if(file.length>500*1024*1024)return res.status(413).json({ok:false,error:"PDF files must be 500 MB or smaller."});
   const slug=(type+"-"+title).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"private-edition";
   if(db.prepare("SELECT slug FROM lumen_books WHERE slug=?").get(slug))return res.status(409).json({ok:false,error:"An edition with this title already exists in your private library."});
-  try{await ensureBookStorageBucket();const objectPath=type+"/"+slug+"/"+crypto.randomUUID()+".pdf";await uploadBookObject(objectPath,file,"application/pdf");
-    db.prepare("INSERT INTO lumen_books(slug,title,author,genre,description,file_path,uploaded_by,visibility,media_type) VALUES(?,?,?,?,?,?,?,'private',?)").run(slug,title,author,genre,description,objectPath,req.user!.id,type);
+  try{await ensureBookStorageBucket();const objectPath=type+"/"+slug+"/"+crypto.randomUUID()+".pdf";const storedPath=await uploadBookObject(objectPath,file,"application/pdf");
+    db.prepare("INSERT INTO lumen_books(slug,title,author,genre,description,file_path,uploaded_by,visibility,media_type) VALUES(?,?,?,?,?,?,?,'private',?)").run(slug,title,author,genre,description,storedPath,req.user!.id,type);
     res.status(201).json({ok:true,item:{slug,title,author,genre,description,mediaType:type}});
   }catch(error){console.error("[library] Private upload failed:",error);res.status(502).json({ok:false,error:error instanceof Error?error.message:"Unable to save this edition."})}
 });
@@ -1329,8 +1329,8 @@ app.post("/api/admin/books/:slug/cover",requireAdmin,express.raw({type:["image/j
   try{
     await ensureBookStorageBucket();
     const objectPath="books/"+req.params.slug+"/cover."+ext;
-    await uploadBookObject(objectPath,file,mime);
-    db.prepare("UPDATE lumen_books SET cover_path=? WHERE slug=?").run(objectPath,String(req.params.slug));
+    const storedPath=await uploadBookObject(objectPath,file,mime);
+    db.prepare("UPDATE lumen_books SET cover_path=? WHERE slug=?").run(storedPath,String(req.params.slug));
     res.json({ok:true,coverUrl:"/api/books/custom/"+encodeURIComponent(String(req.params.slug))+"/cover"});
   }catch(error){console.error("[books] Cover upload failed:",error);res.status(502).json({ok:false,error:"Unable to save the cover image."})}
 });
