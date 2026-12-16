@@ -129,12 +129,12 @@ export default function GamesPage() {
   const restart = () => { setSceneId("crossroads"); setHealth(82); setResolve(1); setJournal([]); };
   return <main className="catalog-page games-page">
     <header className="catalog-heading games-heading">
-      <div><span className="eyebrow">THE LUMEN ARCADE</span><h1>Games</h1><p>Worlds to explore, stories to shape, and adventures to begin.</p></div>
+      <div><span className="eyebrow">THE LUMEN ARCADE</span><h1>Play</h1><p>Worlds to explore, stories to shape, and adventures to begin.</p></div>
       <span className="games-count">01 EXPERIENCE</span>
     </header>
     {!activeGame ? <>
       <div className="catalog-tools games-tools">
-        <label className="catalog-search"><Search size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search games" aria-label="Search games"/></label>
+        <label className="catalog-search"><Search size={16}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search play" aria-label="Search play"/></label>
         <span>1 game available</span>
       </div>
       {visible ? <article className="game-feature-card">
@@ -152,9 +152,9 @@ export default function GamesPage() {
           <div className="game-feature-facts"><span><BookOpen size={15}/> Narrative adventure</span><span><Target size={15}/> Exploration</span><span><Shield size={15}/> Light combat</span></div>
           <button className="primary-button game-start-button" onClick={() => setActiveGame(true)}>Start adventure <ArrowRight size={16}/></button>
         </div>
-      </article> : <div className="games-no-results"><h2>No games found</h2><p>Try another search.</p></div>}
+      </article> : <div className="games-no-results"><h2>No experiences found</h2><p>Try another search.</p></div>}
     </> : <section className="game-player-shell">
-      <div className="game-player-top"><button className="game-back-button" onClick={() => setActiveGame(false)}><ArrowLeft size={15}/> All games</button><button className="game-reset-button" onClick={restart}><Repeat size={14}/> Restart story</button></div>
+      <div className="game-player-top"><button className="game-back-button" onClick={() => setActiveGame(false)}><ArrowLeft size={15}/> All play</button><button className="game-reset-button" onClick={restart}><Repeat size={14}/> Restart story</button></div>
       <div className="game-player-layout">
         <aside className="game-status-panel">
           <div className="game-status-brand"><span className="game-status-sigil">A</span><div><strong>ASHEN VALE</strong><small>ADVENTURER RECORD</small></div></div>
