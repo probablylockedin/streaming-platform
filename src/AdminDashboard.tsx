@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Film, Plus, Shield, Target, UserRound, Search } from "lucide-react";
+import { ArrowUpRight, BookOpen, FileText, Film, Plus, Shield, Target, UserRound, Search, Upload, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type AdminMember = { id:number; name:string; displayName?:string; email:string; role:"member"|"admin"; disabled:number; createdAt:string };
@@ -35,6 +35,48 @@ function AdminGroupBuys({onToast}:{onToast:(message:string)=>void}){
       <div className="admin-group-buy-list"><h3>Campaign overview</h3>{items.length===0?<p className="admin-group-buy-empty">No campaigns have been created yet.</p>:items.map(item=><article className="admin-group-buy-item" key={item.id}><div><strong>{item.title}</strong><span>{item.contentTarget||"General library funding"}</span></div><span className={item.status==="open"?"admin-status active":"admin-status disabled"}>{item.status}</span><small>{new Intl.NumberFormat("en-US",{style:"currency",currency:item.currency}).format(item.goalCents/100)} goal · {new Intl.NumberFormat("en-US",{style:"currency",currency:item.currency}).format(item.raisedCents/100)} raised</small></article>)}</div>
     </div>
   </section>;
+}
+
+type AdminBook={slug:string;title:string;author:string;genre:string;visibility:string;createdAt:string};
+function AdminBookUploads({onToast}:{onToast:(message:string)=>void}){
+ const [books,setBooks]=useState<AdminBook[]>([]);
+ const [title,setTitle]=useState("Hunting Adeline"),[author,setAuthor]=useState("H. D. Carlton"),[genre,setGenre]=useState("Dark Romance"),[description,setDescription]=useState("Book 2 of the Cat & Mouse Duet.");
+ const [pdf,setPdf]=useState<File|null>(null),[cover,setCover]=useState<File|null>(null),[rightsConfirmed,setRightsConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const load=()=>request<{books:AdminBook[]}>("/api/admin/books").then(data=>setBooks(data.books)).catch(reason=>setError(reason instanceof Error?reason.message:"Unable to load your books."));
+ useEffect(()=>{void load()},[]);
+ const upload=async(event:React.FormEvent)=>{
+  event.preventDefault();setError("");
+  if(!pdf){setError("Choose the book PDF first.");return}
+  if(!rightsConfirmed){setError("Confirm that you own this copy or have permission to store it privately.");return}
+  setBusy(true);
+  try{
+   const response=await fetch("/api/admin/books",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/pdf","X-Book-Title":encodeURIComponent(title),"X-Book-Author":encodeURIComponent(author),"X-Book-Genre":encodeURIComponent(genre),"X-Book-Description":encodeURIComponent(description),"X-Book-Rights-Confirmed":"true"},body:pdf});
+   const data=await response.json().catch(()=>({error:"Unable to upload this book."}));
+   if(!response.ok)throw new Error(data.error||"Unable to upload this book.");
+   if(cover){
+    const coverResponse=await fetch("/api/admin/books/"+encodeURIComponent(data.book.slug)+"/cover",{method:"POST",credentials:"same-origin",headers:{"Content-Type":cover.type},body:cover});
+    if(!coverResponse.ok){const coverError=await coverResponse.json().catch(()=>({error:"The book was added, but its cover could not be saved."}));throw new Error(coverError.error||"The book was added, but its cover could not be saved.")}
+   }
+   setPdf(null);setCover(null);setRightsConfirmed(false);const pdfInput=document.getElementById("admin-book-pdf") as HTMLInputElement|null;if(pdfInput)pdfInput.value="";const coverInput=document.getElementById("admin-book-cover") as HTMLInputElement|null;if(coverInput)coverInput.value="";
+   await load();onToast(title+" added to your personal Books library.");
+  }catch(reason){setError(reason instanceof Error?reason.message:"Unable to upload this book.")}finally{setBusy(false)}
+ };
+ return <section className="admin-book-library">
+  <div className="admin-book-heading"><div><span className="eyebrow"><BookOpen size={13}/> PERSONAL LIBRARY</span><h2>Book uploads</h2><p>Add PDF books to your private Lumen library. Uploaded books are only visible to the account that added them.</p></div><span className="admin-count">{books.length} {books.length===1?"book":"books"}</span></div>
+  <div className="admin-book-layout">
+   <form className="admin-book-form" onSubmit={upload}>
+    <div className="admin-book-form-title"><Upload size={17}/><strong>Add a book</strong></div>
+    <div className="admin-book-fields"><label>Book title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={140} required/></label><label>Author<input value={author} onChange={e=>setAuthor(e.target.value)} maxLength={120} required/></label><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} maxLength={60} placeholder="Fantasy, romance, mystery…"/></label><label>Description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={1200} rows={3} placeholder="A short description of the book."/></label></div>
+    <label className="admin-book-file"><FileText size={17}/><span><strong>{pdf?pdf.name:"Choose a PDF book"}</strong><small>{pdf?(pdf.size/1024/1024).toFixed(1)+" MB · PDF selected":"PDF format · up to 60 MB"}</small></span><input id="admin-book-pdf" type="file" accept="application/pdf,.pdf" onChange={e=>setPdf(e.target.files?.[0]??null)} required/></label>
+    <label className="admin-book-file admin-book-cover-file"><span><strong>{cover?cover.name:"Add a cover image (optional)"}</strong><small>JPG, PNG, or WebP · up to 8 MB</small></span><input id="admin-book-cover" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setCover(e.target.files?.[0]??null)}/></label>
+    <label className="admin-book-rights"><input type="checkbox" checked={rightsConfirmed} onChange={e=>setRightsConfirmed(e.target.checked)}/><span>I own this copy or have permission to store it in my private Lumen library.</span></label>
+    {error&&<p className="admin-book-error" role="alert">{error}</p>}
+    <button className="primary-button admin-book-submit" type="submit" disabled={busy||!pdf}>{busy?"Uploading book…":"Add to Books"}<Upload size={15}/></button>
+    <p className="admin-book-private-note"><Shield size={13}/> Private by default. Files are stored in Lumen’s private file storage, not in the public site repository.</p>
+   </form>
+   <div className="admin-book-list"><h3>Your uploaded books</h3>{books.length?books.map(book=><article className="admin-book-item" key={book.slug}><span className="admin-book-item-icon"><BookOpen size={17}/></span><div><strong>{book.title}</strong><small>{book.author} · {book.genre||"Book"}</small></div><span className="admin-book-private">PRIVATE</span></article>):<div className="admin-book-empty">Your personal uploads will appear here.</div>}</div>
+  </div>
+ </section>;
 }
 
 export default function AdminDashboard({currentUserId,onToast}:{currentUserId:number;onToast:(message:string)=>void}){
@@ -87,6 +129,7 @@ export default function AdminDashboard({currentUserId,onToast}:{currentUserId:nu
       </tbody></table></div>}
       <div className="admin-panel-footer"><span>Account access changes take effect immediately.</span><button type="button" onClick={()=>{setSearch("");setError("");}}><ArrowUpRight size={13}/> Reset search</button></div>
     </section>
+    <AdminBookUploads onToast={onToast}/>
     <AdminGroupBuys onToast={onToast}/>
     <section className="admin-shortcuts">
       <Link to="/studio"><span className="admin-shortcut-icon"><Film size={18}/></span><span><strong>Content Studio</strong><small>Manage titles, episodes, imports, and the library.</small></span><ArrowUpRight size={16}/></Link>
