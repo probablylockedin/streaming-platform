@@ -873,7 +873,7 @@ function NativePdfReader({title,pdfUrl,direction}:{title:string;pdfUrl:string;di
   await docPage.render({canvasContext:context,viewport:docPage.getViewport({scale:scale*ratio})}).promise;
  };
  void render(firstCanvas.current,page).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"Unable to render page")});
- if(spread&&page<pageCount)void render(secondCanvas.current,page+1).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"Unable to render page")});
+ if(spread&&page>1&&page<pageCount)void render(secondCanvas.current,page+1).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"Unable to render page")});
  return()=>{cancelled=true};
  },[pdf,page,pageCount,spread,zoom]);
  useEffect(()=>{if(window.innerWidth<760)setSpread(false)},[]);
@@ -886,9 +886,9 @@ function NativePdfReader({title,pdfUrl,direction}:{title:string;pdfUrl:string;di
   <div className="native-reader-stage" ref={stage}>
    {loading&&<div className="native-reader-message"><span className="native-reader-spinner"/><strong>Preparing your book</strong><p>Loading pages into the Lumen reader…</p></div>}
    {error&&<div className="native-reader-message native-reader-error"><strong>We couldn’t open this edition</strong><p>{error}</p><button type="button" onClick={()=>window.location.reload()}>Try again</button></div>}
-   {!loading&&!error&&<div className={"native-reader-pages "+(spread?"is-spread":"is-single")+" "+(readingDirection==="rtl"?"is-rtl":"is-ltr")} onTouchStart={event=>{(event.currentTarget as HTMLDivElement).dataset.touchX=String(event.touches[0]?.clientX??0)}} onTouchEnd={event=>{const start=Number((event.currentTarget as HTMLDivElement).dataset.touchX||0),delta=event.changedTouches[0].clientX-start;if(Math.abs(delta)>50){const forward=readingDirection==="rtl"?delta<0:delta>0;forward?next():previous()}}}>
+   {!loading&&!error&&<div className={"native-reader-pages "+(spread&&page>1?"is-spread":"is-single")+" "+(readingDirection==="rtl"?"is-rtl":"is-ltr")} onTouchStart={event=>{(event.currentTarget as HTMLDivElement).dataset.touchX=String(event.touches[0]?.clientX??0)}} onTouchEnd={event=>{const start=Number((event.currentTarget as HTMLDivElement).dataset.touchX||0),delta=event.changedTouches[0].clientX-start;if(Math.abs(delta)>50){const forward=delta<0;forward?next():previous()}}}>
     <canvas ref={firstCanvas} className="native-reader-page-canvas" aria-label={"Page "+page}/>
-    {spread&&page<pageCount&&<canvas ref={secondCanvas} className="native-reader-page-canvas" aria-label={"Page "+(page+1)}/>}
+    {spread&&page>1&&page<pageCount&&<canvas ref={secondCanvas} className="native-reader-page-canvas" aria-label={"Page "+(page+1)}/>}
    </div>}
   </div>
   <div className="native-reader-navigation"><button type="button" onClick={previous} disabled={page<=1}><ChevronLeft size={17}/><span>Previous</span></button><div className="native-reader-progress"><strong>{page}{spread&&page>1&&page<pageCount?"–"+(page+1):""} <i>/</i> {pageCount||"—"}</strong><div><span style={{width:(pageCount?Math.min(100,page/pageCount*100):0)+"%"}}/></div></div><button type="button" onClick={next} disabled={!pageCount||page>=pageCount}><span>Next</span><ChevronRight size={17}/></button></div>
