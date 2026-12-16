@@ -1287,7 +1287,7 @@ app.get("/api/books/custom/:slug/cover",requireUser,async(req:AuthRequest,res)=>
   if(!book?.coverpath)return res.status(404).end();
   try{await streamPrivateBookObject(book.coverpath,req,res,book.coverpath.endsWith(".png")?"image/png":book.coverpath.endsWith(".webp")?"image/webp":"image/jpeg")}catch(error){console.error("[books] Cover stream failed:",error);if(!res.headersSent)res.status(502).end()}
 });
-const libraryUploadSelect=`SELECT slug,title,author,genre,description,cover_path AS "coverPath",media_type AS "mediaType",created_at AS "createdAt" FROM lumen_books`;
+const libraryUploadSelect=`SELECT slug,title,author,genre,description,cover_path AS "coverPath",visibility,media_type AS "mediaType",created_at AS "createdAt" FROM lumen_books`;
 app.get("/api/reading-library", (req,res)=>{
   const type=String(req.query.type||"");
   if(!["book","manga","comic"].includes(type))return res.status(400).json({ok:false,error:"Choose books, manga, or comics."});
@@ -1365,6 +1365,16 @@ app.get("/api/admin/library-submissions",requireAdmin,(_req,res)=>{
   const rows=db.prepare(`SELECT s.id,s.book_slug AS slug,s.note,s.status,s.created_at AS "createdAt",b.title,b.author,b.genre,b.description,b.media_type AS "mediaType",b.cover_path AS "coverPath",u.name AS "userName",u.email,p.display_name AS "displayName"
     FROM lumen_reading_submissions s JOIN lumen_books b ON b.slug=s.book_slug JOIN users u ON u.id=s.submitted_by LEFT JOIN profiles p ON p.user_id=u.id ORDER BY CASE WHEN s.status='pending' THEN 0 ELSE 1 END,s.created_at DESC`).all();
   res.json({ok:true,items:rows.map((item:any)=>({...item,coverUrl:item.coverPath?"/api/books/custom/"+encodeURIComponent(item.slug)+"/cover":""}))});
+});
+app.get("/api/admin/library-submissions/:id/file",requireAdmin,async(req,res)=>{
+  const submission=db.prepare("SELECT b.file_path AS filepath FROM lumen_reading_submissions s JOIN lumen_books b ON b.slug=s.book_slug WHERE s.id=?").get(Number(req.params.id)) as {filepath:string}|undefined;
+  if(!submission)return res.status(404).json({ok:false,error:"Submission not found."});
+  try{await streamPrivateBookObject(submission.filepath,req,res,"application/pdf")}catch(error){console.error("[library] Admin review stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this submitted edition."})}
+});
+app.get("/api/admin/library-submissions/:id/cover",requireAdmin,async(req,res)=>{
+  const submission=db.prepare("SELECT b.cover_path AS coverpath FROM lumen_reading_submissions s JOIN lumen_books b ON b.slug=s.book_slug WHERE s.id=?").get(Number(req.params.id)) as {coverpath:string}|undefined;
+  if(!submission?.coverpath)return res.status(404).end();
+  try{await streamPrivateBookObject(submission.coverpath,req,res,submission.coverpath.endsWith(".png")?"image/png":submission.coverpath.endsWith(".webp")?"image/webp":"image/jpeg")}catch(error){if(!res.headersSent)res.status(502).end()}
 });
 app.patch("/api/admin/library-submissions/:id",requireAdmin,rateLimit(30,60*1000),(req:AuthRequest,res)=>{
   const id=Number(req.params.id),decision=String(req.body?.decision||""),reviewNote=String(req.body?.reviewNote||"").trim().slice(0,1200);
