@@ -78,7 +78,8 @@ function AppRoutes(){
        <Route path="/audiobooks" element={<MediaLibraryLanding type="audiobooks"/>}/>
        <Route path="/podcasts" element={<MediaLibraryLanding type="podcasts"/>}/>
       <Route path="/music" element={<MusicPage user={user}/>}/>
-      <Route path="/games" element={<GamesPage/>}/>
+      <Route path="/play" element={<GamesPage/>}/>
+      <Route path="/games" element={<Navigate to="/play" replace/>}/>
       <Route path="/discord" element={<DiscordPage/>}/>
       <Route path="/products" element={<ProductsPage/>}/>
       <Route path="/get-support" element={<GetSupportPage/>}/>
