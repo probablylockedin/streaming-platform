@@ -263,11 +263,21 @@ db.prepare(process.env.DATABASE_URL ? `
 if (process.env.DATABASE_URL) {
   db.prepare("ALTER TABLE lumen_profiles ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''").run();
   db.prepare("ALTER TABLE lumen_profiles ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'Available'").run();
+  db.prepare("ALTER TABLE lumen_profiles ADD COLUMN IF NOT EXISTS username TEXT").run();
 } else {
   const profileCols=db.prepare("PRAGMA table_info(profiles)").all() as {name:string}[];
   if(!profileCols.some(c=>c.name==="bio"))db.prepare("ALTER TABLE profiles ADD COLUMN bio TEXT NOT NULL DEFAULT ''").run();
   if(!profileCols.some(c=>c.name==="status"))db.prepare("ALTER TABLE profiles ADD COLUMN status TEXT NOT NULL DEFAULT 'Available'").run();
-}if (process.env.DATABASE_URL) { db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'direct'").run(); db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT ''").run(); } else { const cols=db.prepare("PRAGMA table_info(lumen_conversations)").all() as {name:string}[]; if(!cols.some(c=>c.name==='kind'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'direct'").run(); if(!cols.some(c=>c.name==='title'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN title TEXT NOT NULL DEFAULT ''").run(); }
+  if(!profileCols.some(c=>c.name==="username"))db.prepare("ALTER TABLE profiles ADD COLUMN username TEXT").run();
+}
+const legacyProfiles=db.prepare('SELECT user_id AS "userId",display_name AS "displayName" FROM profiles WHERE username IS NULL OR username=\'\'').all() as {userId:number;displayName:string}[];
+for(const profile of legacyProfiles){
+  const base=(profile.displayName||"member").toLowerCase().normalize("NFKD").replace(/[^a-z0-9_]/g,"").slice(0,14)||"member";
+  let candidate=base;
+  if(db.prepare("SELECT user_id FROM profiles WHERE LOWER(username)=LOWER(?)").get(candidate))candidate=(base.slice(0,Math.max(3,19-String(profile.userId).length))+"_"+profile.userId).slice(0,20);
+  db.prepare("UPDATE profiles SET username=? WHERE user_id=?").run(candidate,profile.userId);
+}
+db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_unique_idx ON profiles(LOWER(username))").run();if (process.env.DATABASE_URL) { db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'direct'").run(); db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT ''").run(); } else { const cols=db.prepare("PRAGMA table_info(lumen_conversations)").all() as {name:string}[]; if(!cols.some(c=>c.name==='kind'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'direct'").run(); if(!cols.some(c=>c.name==='title'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN title TEXT NOT NULL DEFAULT ''").run(); }
 if (process.env.DATABASE_URL) db.prepare("ALTER TABLE lumen_watch_parties ALTER COLUMN title_id DROP NOT NULL").run();
 if (process.env.DATABASE_URL) {
   for (const table of ["lumen_friend_requests","lumen_conversations","lumen_conversation_members","lumen_messages","lumen_watch_parties","lumen_watch_party_members"]) {
@@ -390,7 +400,7 @@ class PersistentSessionStore extends session.Store {
   touch(sid: string, data: session.SessionData, callback?: (error?:unknown)=>void) { this.set(sid,data,callback); }
 }
 
-type User = {id:number;name:string;email:string;role:"member"|"admin";displayName:string;avatar:string;disabled:number};
+type User = {id:number;name:string;email:string;role:"member"|"admin";displayName:string;username:string;avatar:string;disabled:number};
 type AuthRequest = Request & {user?:User};
 
 const app = express();
@@ -406,7 +416,7 @@ app.use(session({
 
 if (production) app.set("trust proxy",1);
 
-const findUser = db.prepare(`SELECT u.id,u.name,u.email,u.role,p.display_name AS "displayName",p.avatar,u.disabled
+const findUser = db.prepare(`SELECT u.id,u.name,u.email,u.role,p.display_name AS "displayName",p.username,p.avatar,u.disabled
   FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=?`);
 const currentUser = (req:Request):User|undefined =>
   req.session.userId ? findUser.get(req.session.userId) as User|undefined : undefined;
@@ -515,15 +525,17 @@ app.get("/api/me",(req,res)=>res.json({ok:true,user:currentUser(req)??null}));
 
 app.post("/api/auth/register",rateLimit(5,15*60*1000),(req,res)=>{
   const name=text(req.body,"name",50,2),email=text(req.body,"email",254,3)?.toLowerCase();
+  const username=text(req.body,"username",20,3)?.toLowerCase();
   const password=typeof req.body.password==="string"?req.body.password:"";
   if(!name) return res.status(400).json({ok:false,error:"Name must be between 2 and 50 characters.",code:"VALIDATION"});
+  if(!username||!/^[a-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ok:false,error:"Username must be 3–20 characters and use only letters, numbers, and underscores.",code:"VALIDATION"});
   if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ok:false,error:"Enter a valid email address.",code:"VALIDATION"});
   if(password.length<8||password.length>72||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))
     return res.status(400).json({ok:false,error:"Password must be 8–72 characters and include a letter and number.",code:"VALIDATION"});
   try {
     const create=db.transaction(()=>{
       const result=db.prepare("INSERT INTO users(name,email,password_hash) VALUES(?,?,?)").run(name,email,bcrypt.hashSync(password,12));
-      db.prepare("INSERT INTO profiles(user_id,display_name,avatar) VALUES(?,?,?)").run(result.lastInsertRowid,name,"spark");
+      db.prepare("INSERT INTO profiles(user_id,display_name,avatar,username) VALUES(?,?,?,?)").run(result.lastInsertRowid,name,"spark",username);
       return Number(result.lastInsertRowid);
     });
     const userId=create();
@@ -538,7 +550,10 @@ app.post("/api/auth/register",rateLimit(5,15*60*1000),(req,res)=>{
       });
     });
   } catch(error) {
-    if(error instanceof Error&&error.message.includes("UNIQUE")) return res.status(409).json({ok:false,error:"An account with that email already exists.",code:"CONFLICT"});
+    if(error instanceof Error&&error.message.includes("UNIQUE")) {
+      const usernameTaken=Boolean(db.prepare("SELECT user_id FROM profiles WHERE LOWER(username)=LOWER(?)").get(username));
+      return res.status(409).json({ok:false,error:usernameTaken?"That username is already taken. Please choose another.":"An account with that email already exists.",code:usernameTaken?"USERNAME_TAKEN":"CONFLICT"});
+    }
     throw error;
   }
 });
@@ -729,9 +744,12 @@ app.get("/api/profiles/:id",requireUser,(req:AuthRequest,res)=>{
   ];
   res.json({ok:true,profile:{id:profile.id,displayName:profile.displayName,avatar:profile.avatar,bio:profile.bio,status:profile.status,joinedAt:profile.joinedAt},level:1,xp:0,nextLevelXp:1000,badges});
 });app.patch("/api/account/profile",requireUser,(req:AuthRequest,res)=>{
-  const displayName=text(req.body,"displayName",40,2),avatar=text(req.body,"avatar",30,1),bio=text(req.body,"bio",240,0)??"",status=text(req.body,"status",40,1)??"Available";
+  const displayName=text(req.body,"displayName",40,2),username=text(req.body,"username",20,3)?.toLowerCase(),avatar=text(req.body,"avatar",30,1),bio=text(req.body,"bio",240,0)??"",status=text(req.body,"status",40,1)??"Available";
   if(!displayName) return res.status(400).json({ok:false,error:"Display name must be between 2 and 40 characters.",code:"VALIDATION"});
-  db.transaction(()=>{db.prepare("UPDATE profiles SET display_name=?,avatar=?,bio=?,status=? WHERE user_id=?").run(displayName,avatar??"spark",bio,status,req.user!.id);db.prepare("UPDATE users SET name=?,avatar=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(displayName,avatar??"spark",req.user!.id);})();
+  if(!username||!/^[a-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ok:false,error:"Username must be 3–20 characters and use only letters, numbers, and underscores.",code:"VALIDATION"});
+  const taken=db.prepare("SELECT user_id FROM profiles WHERE LOWER(username)=LOWER(?) AND user_id<>?").get(username,req.user!.id);
+  if(taken)return res.status(409).json({ok:false,error:"That username is already taken. Please choose another.",code:"USERNAME_TAKEN"});
+  db.transaction(()=>{db.prepare("UPDATE profiles SET display_name=?,username=?,avatar=?,bio=?,status=? WHERE user_id=?").run(displayName,username,avatar??"spark",bio,status,req.user!.id);db.prepare("UPDATE users SET name=?,avatar=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").run(displayName,avatar??"spark",req.user!.id);})();
   res.json({ok:true,user:currentUser(req)});
 });
 app.patch("/api/account/password",requireUser,(req:AuthRequest,res)=>{
@@ -881,7 +899,7 @@ app.delete("/api/progress/:titleId",requireUser,(req:AuthRequest,res)=>{
 
 // Member discovery, connection requests and persistent direct conversations.
 app.get("/api/social/users",requireUser,(req:AuthRequest,res)=>{const q=typeof req.query.q==="string"?req.query.q.trim().slice(0,60):"";if(q.length<2)return res.json({ok:true,users:[]});const users=db.prepare('SELECT u.id,p.display_name AS "displayName",p.avatar FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id<>? AND u.disabled=0 AND (LOWER(p.display_name) LIKE LOWER(?) OR LOWER(u.email) LIKE LOWER(?)) ORDER BY p.display_name LIMIT 20').all(req.user!.id,`%${q}%`,`%${q}%`);res.json({ok:true,users});});
-app.get("/api/social/requests",requireUser,(req:AuthRequest,res)=>{const incoming=db.prepare('SELECT r.id,u.id AS "userId",p.display_name AS "displayName" FROM lumen_friend_requests r JOIN users u ON u.id=r.requester_id LEFT JOIN profiles p ON p.user_id=u.id WHERE r.recipient_id=? AND r.status=? ORDER BY r.created_at DESC').all(req.user!.id,'pending');const outgoing=db.prepare('SELECT r.id,u.id AS "userId",p.display_name AS "displayName" FROM lumen_friend_requests r JOIN users u ON u.id=r.recipient_id LEFT JOIN profiles p ON p.user_id=u.id WHERE r.requester_id=? AND r.status=? ORDER BY r.created_at DESC').all(req.user!.id,'pending');const friends=db.prepare('SELECT u.id,p.display_name AS "displayName",c.id AS "conversationId" FROM lumen_friend_requests r JOIN users u ON u.id=CASE WHEN r.requester_id=? THEN r.recipient_id ELSE r.requester_id END LEFT JOIN profiles p ON p.user_id=u.id JOIN lumen_conversation_members cm ON cm.user_id=u.id JOIN lumen_conversation_members mine ON mine.conversation_id=cm.conversation_id AND mine.user_id=? JOIN lumen_conversations c ON c.id=cm.conversation_id WHERE r.status=\'accepted\' AND (r.requester_id=? OR r.recipient_id=?) AND u.id<>? GROUP BY u.id,p.display_name,c.id ORDER BY p.display_name').all(req.user!.id,req.user!.id,req.user!.id,req.user!.id,req.user!.id);res.json({ok:true,incoming,outgoing,friends});});
+app.get("/api/social/requests",requireUser,(req:AuthRequest,res)=>{const incoming=db.prepare('SELECT r.id,u.id AS "userId",p.display_name AS "displayName" FROM lumen_friend_requests r JOIN users u ON u.id=r.requester_id LEFT JOIN profiles p ON p.user_id=u.id WHERE r.recipient_id=? AND r.status=? ORDER BY r.created_at DESC').all(req.user!.id,'pending');const outgoing=db.prepare('SELECT r.id,u.id AS "userId",p.display_name AS "displayName" FROM lumen_friend_requests r JOIN users u ON u.id=r.recipient_id LEFT JOIN profiles p ON p.user_id=u.id WHERE r.requester_id=? AND r.status=? ORDER BY r.created_at DESC').all(req.user!.id,'pending');const friends=db.prepare('SELECT u.id,p.display_name AS "displayName",p.username,c.id AS "conversationId" FROM lumen_friend_requests r JOIN users u ON u.id=CASE WHEN r.requester_id=? THEN r.recipient_id ELSE r.requester_id END LEFT JOIN profiles p ON p.user_id=u.id JOIN lumen_conversation_members cm ON cm.user_id=u.id JOIN lumen_conversation_members mine ON mine.conversation_id=cm.conversation_id AND mine.user_id=? JOIN lumen_conversations c ON c.id=cm.conversation_id WHERE r.status=\'accepted\' AND (r.requester_id=? OR r.recipient_id=?) AND u.id<>? GROUP BY u.id,p.display_name,p.username,c.id ORDER BY p.username').all(req.user!.id,req.user!.id,req.user!.id,req.user!.id,req.user!.id);res.json({ok:true,incoming,outgoing,friends});});
 app.post("/api/social/requests",requireUser,(req:AuthRequest,res)=>{const recipientId=Number(req.body.userId);if(!Number.isInteger(recipientId)||recipientId===req.user!.id)return res.status(400).json({ok:false,error:"Choose another Lumen member."});if(!db.prepare('SELECT id FROM users WHERE id=? AND disabled=0').get(recipientId))return res.status(404).json({ok:false,error:"Member not found."});const prior=db.prepare('SELECT id,status FROM lumen_friend_requests WHERE (requester_id=? AND recipient_id=?) OR (requester_id=? AND recipient_id=?)').get(req.user!.id,recipientId,recipientId,req.user!.id) as {id:number;status:string}|undefined;if(prior?.status==='accepted')return res.status(409).json({ok:false,error:"You are already connected."});if(prior?.status==='pending')return res.status(409).json({ok:false,error:"A connection request is already pending."});if(prior)db.prepare('DELETE FROM lumen_friend_requests WHERE id=?').run(prior.id);const created=db.prepare('INSERT INTO lumen_friend_requests(requester_id,recipient_id) VALUES(?,?) RETURNING id').get(req.user!.id,recipientId) as {id:number};res.status(201).json({ok:true,id:created.id});});
 app.post("/api/social/requests/:id/respond",requireUser,(req:AuthRequest,res)=>{const request=db.prepare('SELECT id,requester_id AS "requesterId" FROM lumen_friend_requests WHERE id=? AND recipient_id=? AND status=\'pending\'').get(Number(req.params.id),req.user!.id) as {id:number;requesterId:number}|undefined;if(!request)return res.status(404).json({ok:false,error:"Connection request not found."});const accept=req.body.accept===true;db.prepare('UPDATE lumen_friend_requests SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(accept?'accepted':'declined',request.id);if(accept){const c=db.prepare('INSERT INTO lumen_conversations DEFAULT VALUES RETURNING id').get() as {id:number};db.prepare('INSERT INTO lumen_conversation_members(conversation_id,user_id) VALUES(?,?),(?,?)').run(c.id,req.user!.id,c.id,request.requesterId);}res.json({ok:true,accepted:accept});});
 app.get("/api/messages/conversations",requireUser,(req:AuthRequest,res)=>{const conversations=db.prepare(`SELECT c.id,c.kind,c.title,c.updated_at AS "updatedAt",CASE WHEN c.kind='group' THEN c.title ELSE (SELECT p.display_name FROM lumen_conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) END AS "displayName",(SELECT body FROM lumen_messages m WHERE m.conversation_id=c.id ORDER BY m.id DESC LIMIT 1) AS "lastMessage",(SELECT COUNT(*) FROM lumen_conversation_members cm WHERE cm.conversation_id=c.id) AS "memberCount" FROM lumen_conversations c JOIN lumen_conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=? ORDER BY c.updated_at DESC`).all(req.user!.id,req.user!.id);res.json({ok:true,conversations});});
@@ -1354,7 +1372,7 @@ app.get("/api/books/:slug/share/recipients",requireUser,rateLimit(60,60*1000),(r
  if(!book)return res.status(404).json({ok:false,error:"This book cannot be shared."});
  if(Number(book.uploaded_by)!==Number(req.user!.id))return res.status(403).json({ok:false,error:"Only the owner can share this private edition."});
  if(q.length<2)return res.json({ok:true,users:[]});
- const users=db.prepare(`SELECT u.id,COALESCE(NULLIF(TRIM(p.display_name),''),NULLIF(TRIM(u.name),'')) AS "displayName",COALESCE(p.avatar,'spark') AS avatar FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id<>? AND u.disabled=0 AND LOWER(COALESCE(NULLIF(TRIM(p.display_name),''),NULLIF(TRIM(u.name),''))) LIKE LOWER(?) ORDER BY displayName LIMIT 12`).all(req.user!.id,`%${q}%`);
+ const users=db.prepare(`SELECT u.id,COALESCE(NULLIF(TRIM(p.display_name),''),NULLIF(TRIM(u.name),'')) AS "displayName",p.username,COALESCE(p.avatar,'spark') AS avatar FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id<>? AND u.disabled=0 AND LOWER(p.username) LIKE LOWER(?) ORDER BY p.username LIMIT 12`).all(req.user!.id,`%${q}%`);
  res.json({ok:true,users});
 });
 app.post("/api/books/:slug/share",requireUser,rateLimit(20,60*1000),(req:AuthRequest,res)=>{
