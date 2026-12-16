@@ -1,4 +1,4 @@
-import type React from "react";
+import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Film, Upload } from "lucide-react";
@@ -10,7 +10,7 @@ function StudioLibraryUploads({onToast}:{onToast:(message:string)=>void}){
  const [items,setItems]=useState<any[]>([]),[submissions,setSubmissions]=useState<any[]>([]),[applying,setApplying]=useState<string|null>(null);
  const load=async()=>{try{const [library,review]=await Promise.all([fetch("/api/library/uploads?type="+type,{credentials:"same-origin"}),fetch("/api/library/submissions",{credentials:"same-origin"})]);if(!library.ok||!review.ok)throw new Error("Unable to load your reading library.");const [ld,rd]=await Promise.all([library.json(),review.json()]);setItems(ld.items||[]);setSubmissions(rd.items||[])}catch(e){setError(e instanceof Error?e.message:"Unable to load your reading library.")}};
  useEffect(()=>{void load()},[type]);
- const submit=async(e:React.FormEvent)=>{e.preventDefault();if(!file||!rights)return;setBusy(true);setError("");
+ const submit=async(e:FormEvent)=>{e.preventDefault();if(!file||!rights)return;setBusy(true);setError("");
  try{const response=await fetch("/api/library/uploads",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/pdf","X-Library-Type":type,"X-Library-Title":encodeURIComponent(title),"X-Library-Author":encodeURIComponent(author),"X-Library-Genre":encodeURIComponent(genre),"X-Library-Description":encodeURIComponent(description),"X-Library-Rights-Confirmed":"true"},body:file});
  const data=await response.json().catch(()=>({error:"Unable to upload this edition."}));if(!response.ok)throw new Error(data.error||"Unable to upload this edition.");
  if(cover){const cr=await fetch("/api/library/uploads/"+encodeURIComponent(data.item.slug)+"/cover",{method:"POST",credentials:"same-origin",headers:{"Content-Type":cover.type},body:cover});if(!cr.ok)throw new Error("The edition was uploaded, but its cover could not be saved.");}
