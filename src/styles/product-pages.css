@@ -211,3 +211,20 @@
  .visual-reader-pdf{width:100%;height:calc(100dvh - 190px);min-height:680px}
  .blog-article-page{padding-top:94px}
 }
+
+/* Reading edition detail pages: a calm, information-first handoff before the reader. */
+.reading-info-page{width:min(1280px,calc(100% - 56px));min-height:62vh;margin:0 auto;padding:126px 0 86px;color:#f4f6fa}
+.reading-info-back{display:inline-flex;align-items:center;gap:8px;margin:0 0 24px;color:#aab3c2;font-size:12px;text-decoration:none}
+.reading-info-back:hover{color:#fff}
+.reading-info-hero{display:grid;grid-template-columns:minmax(220px,330px) minmax(0,1fr);align-items:center;gap:clamp(30px,6vw,76px);padding:clamp(24px,4vw,52px);border:1px solid rgba(255,255,255,.09);border-radius:16px;background:radial-gradient(ellipse at 18% 50%,rgba(255,255,255,.055),transparent 50%),linear-gradient(145deg,#121722,#090c13)}
+.reading-info-cover{width:100%;max-width:300px;aspect-ratio:2/3;overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:#10141d;box-shadow:0 24px 60px rgba(0,0,0,.42)}
+.reading-info-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.reading-info-copy{min-width:0;max-width:720px}
+.reading-info-copy>.eyebrow{color:#a2adbd;font-size:10px;font-weight:700;letter-spacing:.17em}
+.reading-info-copy h1{margin:13px 0 8px;color:#f5f7fa;font-size:clamp(34px,5.5vw,62px);line-height:1.02;letter-spacing:-.055em}
+.reading-info-byline{margin:0;color:#a6afbd;font-size:14px}
+.reading-info-tags{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
+.reading-info-tags span{padding:7px 10px;border:1px solid rgba(255,255,255,.11);border-radius:999px;color:#c2cad6;font-size:10px}
+.reading-info-description{max-width:650px;margin:0 0 28px;color:#a0aaba;font-size:14px;line-height:1.85}
+.reading-info-copy .primary-button{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 18px;text-decoration:none}
+@media(max-width:700px){.reading-info-page{width:calc(100% - 32px);padding:96px 0 58px}.reading-info-hero{grid-template-columns:minmax(0,1fr);gap:26px;padding:20px}.reading-info-cover{width:min(66%,230px);margin:0 auto}.reading-info-copy h1{font-size:38px}.reading-info-description{font-size:13px}.reading-info-copy .primary-button{width:100%;justify-content:center}}
