@@ -57,3 +57,36 @@
 .community-page>.primary-button{display:inline-flex;align-items:center;gap:9px;margin-top:27px;text-decoration:none}
 @media(max-width:850px){.products-hero{grid-template-columns:1fr .7fr;padding:38px 5%}.products-detail-grid{grid-template-columns:1fr 1fr}.product-detail-card:last-child{grid-column:1/-1}.products-featured{gap:30px;padding:28px}.products-intro-row{align-items:flex-start;flex-direction:column;gap:12px}}
 @media(max-width:600px){.products-hub{width:calc(100% - 30px);padding:100px 0 54px}.products-hero{grid-template-columns:1fr;min-height:0;padding:32px 25px 15px}.products-hero h1{font-size:43px}.products-hero-copy>p{font-size:12px}.products-hero-art{min-height:210px}.orbit-one{width:240px;height:145px}.orbit-two{width:180px;height:225px}.products-app-mark{width:105px;height:105px;border-radius:24px}.products-app-mark svg{width:38px}.orbit-label-top{right:0}.orbit-label-bottom{left:0}.products-intro-row{padding:47px 2px 20px}.products-featured{grid-template-columns:1fr;gap:24px;padding:16px}.products-featured-visual{min-height:315px}.products-featured-copy{padding:8px 5px 12px}.products-detail-grid{grid-template-columns:1fr}.product-detail-card:last-child{grid-column:auto}.product-detail-card{min-height:260px}.product-detail-card>p{min-height:0}.products-grid-section{padding-top:52px}.products-release-banner{align-items:flex-start;flex-direction:column;padding:24px;margin-top:32px}.products-release-banner h2{font-size:21px}.product-page{width:calc(100% - 32px);padding-top:100px;padding-bottom:60px}.community-page{min-height:55vh;padding-top:100px}.community-page>h1{font-size:clamp(39px,12vw,56px)}}
+
+
+/* Books, audiobooks and podcasts destination pages */
+.media-landing{width:min(1160px,calc(100% - 48px));margin:0 auto;padding:132px 0 76px;color:#f4f6fa}
+.media-landing-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);align-items:center;gap:50px;min-height:440px;padding:54px 0 58px;border-bottom:1px solid rgba(255,255,255,.09)}
+.media-landing-copy{position:relative;z-index:1;max-width:620px}
+.media-landing-copy h1{max-width:620px;margin:17px 0 16px;font-size:clamp(42px,6vw,68px);line-height:1.02;letter-spacing:-.055em;font-weight:760}
+.media-landing-copy>p{max-width:560px;margin:0;color:#a4adbd;font-size:15px;line-height:1.8}
+.media-landing-status{display:inline-flex;align-items:center;gap:9px;margin-top:28px;padding:9px 13px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.045);color:#e4e8ef;font-size:11px;font-weight:650;letter-spacing:.015em}
+.media-landing-status-dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1;box-shadow:0 0 12px rgba(226,232,240,.35)}
+.media-landing-copy .media-landing-detail{margin-top:15px;color:#778294;font-size:12px;line-height:1.65}
+.media-landing-art{position:relative;display:grid;place-items:center;min-height:330px;overflow:hidden;border:1px solid rgba(255,255,255,.09);border-radius:22px;background:radial-gradient(ellipse at 50% 48%,rgba(255,255,255,.09),transparent 48%),linear-gradient(145deg,#121722,#090c13 72%);isolation:isolate}
+.media-landing-art:before,.media-landing-art:after{position:absolute;content:"";border:1px solid rgba(255,255,255,.09);border-radius:50%;width:250px;height:250px}
+.media-landing-art:after{width:330px;height:330px;border-color:rgba(255,255,255,.045)}
+.media-art-orbit{position:absolute;border:1px solid rgba(255,255,255,.12);border-radius:50%;transform:rotate(-28deg)}
+.media-art-orbit-one{width:390px;height:130px}
+.media-art-orbit-two{width:350px;height:190px;transform:rotate(48deg);border-color:rgba(255,255,255,.07)}
+.media-art-core{position:relative;z-index:1;display:grid;place-items:center;width:132px;height:132px;border:1px solid rgba(255,255,255,.2);border-radius:36px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.035));box-shadow:0 24px 80px rgba(0,0,0,.42);color:#f4f6fa}
+.media-art-caption{position:absolute;bottom:23px;color:#697486;font-size:9px;font-weight:700;letter-spacing:.22em}
+.media-landing-features{padding:62px 0 68px}
+.media-landing-section-heading{max-width:620px;margin-bottom:27px}
+.media-landing-section-heading h2,.media-landing-footer h2{margin:12px 0 9px;color:#f4f6fa;font-size:clamp(25px,3.6vw,36px);letter-spacing:-.045em}
+.media-landing-section-heading p,.media-landing-footer p{margin:0;color:#8f98a8;font-size:13px;line-height:1.7}
+.media-landing-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.media-landing-feature{min-height:178px;padding:22px 21px;border:1px solid rgba(255,255,255,.085);border-radius:15px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018))}
+.media-feature-index{color:#737e90;font-size:10px;font-weight:700;letter-spacing:.13em}
+.media-landing-feature h3{margin:27px 0 8px;color:#f0f3f8;font-size:15px;letter-spacing:-.02em}
+.media-landing-feature p{margin:0;color:#8993a4;font-size:12px;line-height:1.7}
+.media-landing-footer{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:27px 28px;border:1px solid rgba(255,255,255,.09);border-radius:17px;background:linear-gradient(110deg,rgba(255,255,255,.055),rgba(255,255,255,.018))}
+.media-landing-footer h2{font-size:24px}
+.media-landing-footer .primary-button{flex:none;display:inline-flex;align-items:center;gap:9px}
+@media(max-width:760px){.media-landing{width:calc(100% - 36px);padding:104px 0 52px}.media-landing-hero{grid-template-columns:1fr;gap:30px;padding:36px 0 38px}.media-landing-copy h1{font-size:clamp(38px,10vw,54px)}.media-landing-copy>p{font-size:13px}.media-landing-art{min-height:245px}.media-landing-feature-grid{grid-template-columns:1fr;gap:9px}.media-landing-feature{min-height:0;padding:18px}.media-landing-feature h3{margin:15px 0 6px}.media-landing-features{padding:42px 0}.media-landing-footer{align-items:flex-start;flex-direction:column;padding:22px}.media-landing-footer .primary-button{width:100%;justify-content:center}}
+@media(min-width:761px) and (max-width:980px){.media-landing-hero{gap:28px}.media-landing-art{min-height:290px}}
