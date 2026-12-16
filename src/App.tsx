@@ -855,7 +855,7 @@ function NativePdfReader({title,pdfUrl,direction}:{title:string;pdfUrl:string;di
  useEffect(()=>{let cancelled=false;const load=async()=>{
   try{
    const existing=(window as any).pdfjsLib;
-   if(existing){existing.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const doc=await existing.getDocument({url:pdfUrl,disableRange:true,disableStream:true}).promise;if(!cancelled){setPdf(doc);setPageCount(doc.numPages);setLoading(false)}return}
+   if(existing){existing.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const doc=await existing.getDocument({url:pdfUrl}).promise;if(!cancelled){setPdf(doc);setPageCount(doc.numPages);setLoading(false)}return}
    const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";script.async=true;
    script.onload=async()=>{try{const lib=(window as any).pdfjsLib;if(!lib)throw new Error("The page rendering engine did not load.");lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const doc=await lib.getDocument({url:pdfUrl,disableRange:true,disableStream:true}).promise;if(!cancelled){setPdf(doc);setPageCount(doc.numPages);setLoading(false)}}catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Unable to open this edition.");setLoading(false)}}};
    script.onerror=()=>{if(!cancelled){setError("The reader engine could not be reached. Check your connection and try again.");setLoading(false)}};document.head.appendChild(script);
