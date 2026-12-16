@@ -1254,12 +1254,12 @@ app.get("/api/books/custom/:slug",requireUser,(req:AuthRequest,res)=>{
   res.json({ok:true,book:{...book,coverUrl:book.coverPath?"/api/books/custom/"+encodeURIComponent(book.slug)+"/cover":""}});
 });
 app.get("/api/books/custom/:slug/file",requireUser,async(req:AuthRequest,res)=>{
-  const book=db.prepare("SELECT file_path AS filePath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {filePath:string}|undefined;
+  const book=db.prepare("SELECT file_path AS "filePath" FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {filePath:string}|undefined;
   if(!book)return res.status(404).json({ok:false,error:"Book not found."});
   try{await streamPrivateBookObject(book.filePath,req,res,"application/pdf")}catch(error){console.error("[books] Private PDF stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this book right now."})}
 });
 app.get("/api/books/custom/:slug/cover",requireUser,async(req:AuthRequest,res)=>{
-  const book=db.prepare("SELECT cover_path AS coverPath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {coverPath:string}|undefined;
+  const book=db.prepare("SELECT cover_path AS "coverPath" FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {coverPath:string}|undefined;
   if(!book?.coverPath)return res.status(404).end();
   try{await streamPrivateBookObject(book.coverPath,req,res,book.coverPath.endsWith(".png")?"image/png":book.coverPath.endsWith(".webp")?"image/webp":"image/jpeg")}catch(error){console.error("[books] Cover stream failed:",error);if(!res.headersSent)res.status(502).end()}
 });
@@ -1276,7 +1276,7 @@ app.get("/api/library/uploads/:slug",requireUser,(req:AuthRequest,res)=>{
   res.json({ok:true,item:{...item,coverUrl:item.coverPath?"/api/books/custom/"+encodeURIComponent(item.slug)+"/cover":""}});
 });
 app.get("/api/library/uploads/:slug/file",requireUser,async(req:AuthRequest,res)=>{
-  const item=db.prepare("SELECT file_path AS filePath FROM lumen_books WHERE slug=? AND uploaded_by=?").get(String(req.params.slug),req.user!.id) as {filePath:string}|undefined;
+  const item=db.prepare("SELECT file_path AS "filePath" FROM lumen_books WHERE slug=? AND uploaded_by=?").get(String(req.params.slug),req.user!.id) as {filePath:string}|undefined;
   if(!item)return res.status(404).json({ok:false,error:"This private edition was not found."});
   try{await streamPrivateBookObject(item.filePath,req,res,"application/pdf")}catch(error){console.error("[library] Private edition stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this edition right now."})}
 });
