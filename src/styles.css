@@ -81,3 +81,49 @@
 .blog-article-end{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:660px;margin:48px auto 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}
 .blog-article-end>span{color:#7f8a9b;font-size:9px;font-weight:700;letter-spacing:.16em}
 @media(max-width:680px){.blogs-page,.blog-article-page{padding:48px 18px 76px}.blogs-page .company-page-heading{margin-bottom:30px}.blog-featured-card{grid-template-columns:1fr}.blog-featured-art{min-height:230px}.blog-featured-copy{padding:26px 23px 30px}.blog-featured-copy h2{font-size:35px}.blog-article-page{padding-top:28px}.blog-back-link{margin-bottom:28px}.blog-article-header{margin-bottom:26px}.blog-article-deck{font-size:14px}.blog-article-art{min-height:220px;margin-bottom:34px}.blog-article-art .blog-art-mark{font-size:145px}.blog-article-body h2{font-size:24px}.blog-article-body p{font-size:13px;line-height:1.85}.blog-article-end{align-items:flex-start;flex-direction:column}}
+
+
+/* Reader and editorial page layout: the global nav participates in document flow on long-form pages. */
+.topbar.topbar-page-flow{
+ position:relative;top:auto;left:auto;height:82px;min-height:82px;
+ background:rgba(7,9,13,.98);backdrop-filter:blur(14px);
+}
+.visual-reader-page{min-height:calc(100vh - 82px);padding-top:0;overflow:visible}
+.visual-reader-header{position:relative;z-index:1;min-height:76px}
+.visual-reader-stage{
+ display:block;flex:0 0 auto;min-height:0;height:auto;overflow:visible;
+ padding:22px clamp(10px,2.5vw,36px) 30px;
+}
+.visual-reader-image-wrap{display:block;width:100%;height:auto;min-height:0}
+.visual-reader-image-wrap img{
+ display:block;width:min(100%,1800px);max-width:100%;height:auto;max-height:none;
+ margin:0 auto;object-fit:contain;
+}
+.visual-reader-image-wrap.fit-fit img{
+ width:auto;max-width:100%;height:auto;max-height:calc(100vh - 240px);
+}
+.visual-reader-image-wrap.fit-width img{width:min(100%,1800px);max-height:none}
+.visual-reader-pdf{
+ width:min(100%,1800px);height:calc(100vh - 190px);min-height:720px;margin:0 auto;
+}
+.blog-article-page{max-width:900px;padding:44px 32px 110px}
+.blog-article-page .blog-article{max-width:760px;margin:0 auto}
+.blog-article-page .blog-back-link{
+ position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;
+ margin:0 0 34px;padding:10px 13px;border:1px solid rgba(255,255,255,.12);
+ border-radius:7px;background:rgba(255,255,255,.035);color:#c6ceda;
+}
+.blog-article-page .blog-back-link:hover{background:rgba(255,255,255,.08);color:#fff}
+@media(max-width:700px){
+ .topbar.topbar-page-flow{height:70px;min-height:70px}
+ .visual-reader-page{min-height:calc(100dvh - 70px)}
+ .visual-reader-header{grid-template-columns:1fr auto;gap:8px;padding:12px}
+ .visual-reader-title{grid-column:1/-1;grid-row:1;text-align:left;align-items:flex-start}
+ .visual-reader-back{grid-column:1;grid-row:2}
+ .visual-reader-actions{grid-column:2;grid-row:2}
+ .visual-reader-stage{padding:12px 7px 22px}
+ .visual-reader-image-wrap img,.visual-reader-image-wrap.fit-width img{width:100%;max-width:100%;max-height:none}
+ .visual-reader-pdf{width:100%;height:calc(100dvh - 180px);min-height:640px}
+ .blog-article-page{padding:28px 18px 76px}
+ .blog-article-page .blog-back-link{margin-bottom:26px}
+}
