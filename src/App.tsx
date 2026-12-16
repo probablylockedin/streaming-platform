@@ -326,7 +326,7 @@ function AuthModal({mode,setMode,close,setUser,onToast}:{mode:"login"|"register"
   return <div className="modal-backdrop auth-backdrop" onMouseDown={e=>e.target===e.currentTarget&&close()}>
     <div className="auth-modal" role="dialog" aria-modal="true">
       <button className="modal-close" onClick={close} aria-label="Close"><X size={19}/></button>
-      <div className="auth-logo"><LumenStarMark className="brand-mark-image auth-star-mark"/></div>
+      <div className="auth-logo" aria-label="Lumen"><LumenStarMark className="brand-mark-image auth-star-mark"/><span>lumen</span></div>
       <span className="eyebrow">{mode==="login"?"WELCOME BACK":"MAKE YOURSELF AT HOME"}</span>
       <h2>{mode==="login"?"Lumen missed you":"A better kind of watchlist"}</h2>
       <form onSubmit={submit}>
@@ -345,6 +345,7 @@ function AuthPage({mode,setUser,onToast}:{mode:"login"|"register";setUser:(u:Use
   if(reset)return <main className="auth-page"><ResetPassword onDone={()=>setReset(false)} onToast={onToast}/></main>
   return <main className="auth-page">
     <div className="auth-modal auth-page-card">
+      <div className="auth-logo auth-page-logo" aria-label="Lumen"><LumenStarMark className="brand-mark-image auth-star-mark"/><span>lumen</span></div>
       <span className="eyebrow">{mode==="login"?"WELCOME BACK":"MAKE YOURSELF AT HOME"}</span>
       <h2>{mode==="login"?"Lumen missed you":"Create your profile"}</h2>
       <form onSubmit={submit}>
