@@ -21,3 +21,13 @@
 .notification-share-actions button:hover{background:rgba(174,187,208,.16)}
 .notification-share-actions button:disabled{opacity:.45;cursor:wait}
 @media(max-width:600px){.book-share-dialog{padding:25px 20px}.book-detail-actions>*{flex:1}.notification-share-request{align-items:flex-start}.notification-share-actions button{width:32px;height:32px}}
+
+/* Share notification identity */
+.notification-share-request{justify-content:flex-start}
+.notification-share-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(174,187,208,.22);border-radius:10px;background:#202b3b;color:#e2eaf5;font-size:17px;font-weight:700}
+.notification-share-avatar span{line-height:1}
+.notification-share-copy{flex:1;min-width:0}
+.notification-share-copy>strong{display:block;color:#e8edf5;font-size:12px;line-height:1.45}
+.notification-share-copy>p{margin:5px 0;color:#aebbd0;font-size:12px}
+.notification-share-copy>span{display:block;margin-top:6px;color:#d0d9e6;font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.notification-share-actions{margin-left:auto}
