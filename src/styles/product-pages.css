@@ -275,3 +275,5 @@
 .book-review-rating{margin-top:7px}.book-review-content p{margin:8px 0 0;color:var(--text,#d7dbe2);font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
 .book-reviews-empty,.book-reviews-private{padding:24px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:13px;color:var(--muted,#9aa2af);font-size:13px;text-align:center}
 @media(max-width:620px){.book-community-heading{align-items:flex-start}.book-rating-summary{min-width:92px}.book-rating-summary>strong{font-size:28px}.book-community-heading p{max-width:230px}.book-review-form{padding:16px}.book-review-form-top,.book-review-form-bottom{align-items:flex-start;flex-direction:column}.book-review-as{display:none}.book-review-form-bottom .primary-button{align-self:flex-end}.book-review-meta{flex-wrap:wrap;gap:6px 10px}}
+
+.book-star-filled{color:#d8b56c}.book-star-empty{color:rgba(216,181,108,.28)}.book-rating-picker .book-star-filled,.book-rating-picker .book-star-empty{font-size:24px;line-height:1}
