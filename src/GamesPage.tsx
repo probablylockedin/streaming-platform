@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Compass, Heart, RotateCcw, Shield, Sparkles, Swords } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Heart, RadioTower, Repeat, Shield, Target } from "lucide-react";
 
 type Choice = { label: string; next: string; hint?: string };
 type Scene = { title: string; chapter: string; text: string[]; choices: Choice[] };
@@ -148,19 +148,19 @@ export default function GamesPage() {
           <div className="game-feature-meta"><span>STORY RPG</span><span>CHOICE-DRIVEN</span><span>SOLO</span></div>
           <h2>The Ashen Vale</h2>
           <p>A forgotten valley. A missing bell. A promise buried beneath the stone. Explore a quiet dark-fantasy world where every choice changes the path ahead.</p>
-          <div className="game-feature-facts"><span><BookOpen size={15}/> Narrative adventure</span><span><Compass size={15}/> Exploration</span><span><Swords size={15}/> Light combat</span></div>
+          <div className="game-feature-facts"><span><BookOpen size={15}/> Narrative adventure</span><span><Target size={15}/> Exploration</span><span><Shield size={15}/> Light combat</span></div>
           <button className="primary-button game-start-button" onClick={() => setActiveGame(true)}>Start adventure <ArrowRight size={16}/></button>
         </div>
       </article> : <div className="games-no-results"><h2>No games found</h2><p>Try another search.</p></div>}
     </> : <section className="game-player-shell">
-      <div className="game-player-top"><button className="game-back-button" onClick={() => setActiveGame(false)}><ArrowLeft size={15}/> All games</button><button className="game-reset-button" onClick={restart}><RotateCcw size={14}/> Restart story</button></div>
+      <div className="game-player-top"><button className="game-back-button" onClick={() => setActiveGame(false)}><ArrowLeft size={15}/> All games</button><button className="game-reset-button" onClick={restart}><Repeat size={14}/> Restart story</button></div>
       <div className="game-player-layout">
         <aside className="game-status-panel">
           <div className="game-status-brand"><span className="game-status-sigil">A</span><div><strong>ASHEN VALE</strong><small>ADVENTURER RECORD</small></div></div>
           <div className="game-stat"><div><span><Heart size={13}/> Vitality</span><strong>{health}/100</strong></div><div className="game-stat-track"><i style={{width: health + "%"}}/></div></div>
           <div className="game-stat"><div><span><Shield size={13}/> Resolve</span><strong>Level {resolve}</strong></div><div className="game-stat-track"><i style={{width: Math.min(100, resolve * 24) + "%"}}/></div></div>
           <div className="game-journal"><span>FIELD JOURNAL</span>{journal.length ? journal.map(item => <p key={item}>{item === "journal" ? "Found the buried bell map" : item === "keeper" ? "Heard the keeper's warning" : "Discovered the sleeping gate"}</p>) : <p>Your discoveries will be recorded here.</p>}</div>
-          <div className="game-status-note"><Sparkles size={14}/> Your choices shape the journey.</div>
+          <div className="game-status-note"><RadioTower size={14}/> Your choices shape the journey.</div>
         </aside>
         <article className="game-story-panel">
           <div className="game-story-header"><span>{scene.chapter}</span><span>THE ASHEN VALE</span></div>
