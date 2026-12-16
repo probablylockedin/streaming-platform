@@ -794,7 +794,7 @@ function BooksLibraryPage(){
 
 
 type VisualPageItem={title:string;image:string};
-type VisualEdition={slug:string;title:string;creator:string;year:string;genre:string;description:string;tag:string;cover:string;pages?:VisualPageItem[];pdf?:string;source:string;sourceLabel:string};
+type VisualEdition={slug:string;title:string;creator:string;year:string;genre:string;description:string;tag:string;cover:string;pages?:VisualPageItem[];pdf?:string;readingDirection?:"rtl"|"ltr";source:string;sourceLabel:string};
 const commonsFile=(name:string)=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(name);
 const COMIC_EDITIONS:VisualEdition[]=[
  {slug:"little-nemo",title:"Little Nemo in Slumberland",creator:"Winsor McCay",year:"1906",genre:"Fantasy · Dream adventure",description:"Enter Winsor McCay’s dreamlike Sunday pages, where Nemo’s journeys bend the rules of space, scale, and imagination.",tag:"SUNDAY CLASSIC",cover:commonsFile("Little Nemo 1906-01-07.jpg"),source:"https://commons.wikimedia.org/wiki/Category:Little_Nemo_in_Slumberland,_1906",sourceLabel:"Wikimedia Commons · Public domain in the United States",pages:[
@@ -812,7 +812,7 @@ const COMIC_EDITIONS:VisualEdition[]=[
  {slug:"buster-brown",title:"Buster Brown",creator:"Richard F. Outcault",year:"1903",genre:"Comedy · Newspaper comics",description:"A mischievous early newspaper-comics favorite, presented here as a complete digitized year of Sunday strips.",tag:"COLLECTED EDITION",cover:commonsFile("Buster Brown.png"),source:"https://commons.wikimedia.org/wiki/File:Buster_Brown_(Newspaper_Strip)_-_Year_1903.pdf",sourceLabel:"Wikimedia Commons · Public domain scan",pdf:"https://commons.wikimedia.org/wiki/Special:Redirect/file/Buster_Brown_(Newspaper_Strip)_-_Year_1903.pdf"}
 ];
 const MANGA_EDITIONS:VisualEdition[]=[
- {slug:"pepper-and-carrot-book-one",title:"Pepper&Carrot · The Potion of Flight",creator:"David Revoy",year:"2014–2016",genre:"Fantasy · Adventure",description:"A full-colour, English-language fantasy manga-style webcomic about Pepper, a young witch, and her cat Carrot. A proper story with readable English dialogue, not untranslated archival scans.",tag:"ENGLISH · OPEN-LICENSED",cover:"https://www.peppercarrot.com/cache/en_B01_cover_hardcover_72pages_8.5x11_by-David-Revoy_560x250px_87q_368445.jpg",source:"https://www.peppercarrot.com/extras/print/2020-08-13b_B01_inside_72pages_8.5x11_final.pdf",sourceLabel:"David Revoy · Creative Commons Attribution 4.0",pdf:"https://www.peppercarrot.com/extras/print/2020-08-13b_B01_inside_72pages_8.5x11_final.pdf"}
+ {slug:"pepper-and-carrot-book-one",title:"Pepper&Carrot · The Potion of Flight",creator:"David Revoy",year:"2014–2016",genre:"Fantasy · Adventure",description:"A full-colour, English-language fantasy manga-style webcomic about Pepper, a young witch, and her cat Carrot. A proper story with readable English dialogue, not untranslated archival scans.",tag:"ENGLISH · OPEN-LICENSED",readingDirection:"ltr",cover:"https://www.peppercarrot.com/cache/en_B01_cover_hardcover_72pages_8.5x11_by-David-Revoy_560x250px_87q_368445.jpg",source:"https://www.peppercarrot.com/extras/print/2020-08-13b_B01_inside_72pages_8.5x11_final.pdf",sourceLabel:"David Revoy · Creative Commons Attribution 4.0",pdf:"https://www.peppercarrot.com/extras/print/2020-08-13b_B01_inside_72pages_8.5x11_final.pdf"}
 ];
 function VisualLibraryPage({collection}:{collection:"comics"|"manga"}){
  const manga=collection==="manga",items=manga?MANGA_EDITIONS:COMIC_EDITIONS;
@@ -841,11 +841,58 @@ function VisualReader({collection}:{collection:"comics"|"manga"}){
  return <main className="visual-reader-page">
   <header className="visual-reader-header"><button type="button" className="visual-reader-back" onClick={back}><ArrowLeft size={17}/><span>Back to {collection==="manga"?"Manga":"Comics"}</span></button><div className="visual-reader-title"><strong>{edition.title}</strong><span>{edition.creator} · {edition.year}</span></div><div className="visual-reader-actions">{pageCount>0&&<><button type="button" onClick={()=>setFit(value=>value==="fit"?"width":"fit")}>{fit==="fit"?"Fit page":"Fit width"}</button><span className="visual-reader-pagecount">{page+1} / {pageCount}</span></>}</div></header>
   <section className="visual-reader-stage" onTouchStart={event=>{touchStart.current=event.touches[0]?.clientX??null}} onTouchEnd={event=>{if(touchStart.current===null)return;const delta=event.changedTouches[0].clientX-touchStart.current;if(Math.abs(delta)>55)setPage(value=>Math.max(0,Math.min(pageCount-1,value+(delta<0?1:-1))));touchStart.current=null}}>
-   {edition.pdf?<iframe className="visual-reader-pdf" title={edition.title+" reader"} src={edition.pdf} />:edition.pages?.length?<div className={"visual-reader-image-wrap fit-"+fit}><img key={edition.pages[page].image} src={edition.pages[page].image} alt={edition.title+" — "+edition.pages[page].title} onError={event=>{event.currentTarget.alt="This archival page could not be loaded. Open the source edition below.";}}/></div>:<div className="visual-reader-empty">No pages are available for this edition.</div>}
+   {edition.pdf?<NativePdfReader title={edition.title} pdfUrl={edition.pdf.includes("peppercarrot.com")?"/api/reader/pepper-carrot-book-one.pdf":edition.pdf} direction={edition.readingDirection||(collection==="manga"?"rtl":"ltr")}/>:edition.pages?.length?<div className={"visual-reader-image-wrap fit-"+fit}><img key={edition.pages[page].image} src={edition.pages[page].image} alt={edition.title+" — "+edition.pages[page].title} onError={event=>{event.currentTarget.alt="This archival page could not be loaded. Open the source edition below.";}}/></div>:<div className="visual-reader-empty">No pages are available for this edition.</div>}
   </section>
   {pageCount>0&&<nav className="visual-reader-pagination" aria-label="Reader pages"><button type="button" disabled={page===0} onClick={()=>setPage(value=>Math.max(0,value-1))}><ChevronLeft size={17}/>Previous</button><div><span>{edition.pages?.[page]?.title}</span><strong>PAGE {String(page+1).padStart(2,"0")} <i>/</i> {String(pageCount).padStart(2,"0")}</strong></div><button type="button" disabled={page===pageCount-1} onClick={()=>setPage(value=>Math.min(pageCount-1,value+1))}>Next<ChevronRight size={17}/></button></nav>}
   <footer className="visual-reader-credit"><span>{edition.sourceLabel}</span><a href={edition.source} target="_blank" rel="noreferrer">View original source <ArrowUpRight size={13}/></a></footer>
  </main>;
+}
+
+function NativePdfReader({title,pdfUrl,direction}:{title:string;pdfUrl:string;direction:"rtl"|"ltr"}){
+ const [pdf,setPdf]=useState<any>(null),[page,setPage]=useState(1),[pageCount,setPageCount]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(""),[spread,setSpread]=useState(false),[zoom,setZoom]=useState<"fit"|"actual">("fit"),[readingDirection,setReadingDirection]=useState(direction);
+ const firstCanvas=useRef<HTMLCanvasElement|null>(null),secondCanvas=useRef<HTMLCanvasElement|null>(null),stage=useRef<HTMLDivElement|null>(null);
+ useEffect(()=>{setReadingDirection(direction)},[direction]);
+ useEffect(()=>{let cancelled=false;const load=async()=>{
+  try{
+   const existing=(window as any).pdfjsLib;
+   if(existing){existing.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const doc=await existing.getDocument({url:pdfUrl,disableRange:true,disableStream:true}).promise;if(!cancelled){setPdf(doc);setPageCount(doc.numPages);setLoading(false)}return}
+   const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";script.async=true;
+   script.onload=async()=>{try{const lib=(window as any).pdfjsLib;if(!lib)throw new Error("The page rendering engine did not load.");lib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";const doc=await lib.getDocument({url:pdfUrl,disableRange:true,disableStream:true}).promise;if(!cancelled){setPdf(doc);setPageCount(doc.numPages);setLoading(false)}}catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Unable to open this edition.");setLoading(false)}}};
+   script.onerror=()=>{if(!cancelled){setError("The reader engine could not be reached. Check your connection and try again.");setLoading(false)}};document.head.appendChild(script);
+  }catch(e){if(!cancelled){setError(e instanceof Error?e.message:"Unable to open this edition.");setLoading(false)}}
+ };void load();return()=>{cancelled=true}},[pdfUrl]);
+ useEffect(()=>{if(!pdf)return;let cancelled=false;const render=async(canvas:HTMLCanvasElement|null,pageNumber:number)=>{
+  if(!canvas||pageNumber>pageCount)return;
+  const docPage=await pdf.getPage(pageNumber);if(cancelled)return;
+  const base=docPage.getViewport({scale:1});const available=Math.max(280,(stage.current?.clientWidth||900)/(spread?2:1)-28);
+  const scale=zoom==="actual"?1.35:Math.min(2.15,available/base.width*1.45);
+  const viewport=docPage.getViewport({scale});const ratio=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);
+  canvas.style.width=viewport.width+"px";canvas.style.height=viewport.height+"px";
+  const context=canvas.getContext("2d");if(!context)return;
+  await docPage.render({canvasContext:context,viewport:docPage.getViewport({scale:scale*ratio})}).promise;
+ };
+ void render(firstCanvas.current,page).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"Unable to render page")});
+ if(spread&&page<pageCount)void render(secondCanvas.current,page+1).catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:"Unable to render page")});
+ return()=>{cancelled=true};
+ },[pdf,page,pageCount,spread,zoom]);
+ useEffect(()=>{if(window.innerWidth<760)setSpread(false)},[]);
+ const step=spread?((page===1)?1:2):1;
+ const previous=()=>setPage(value=>Math.max(1,value-(spread&&value>1?2:1)));
+ const next=()=>setPage(value=>Math.min(pageCount,value+(spread&&value===1?1:step)));
+ useEffect(()=>{const key=(event:KeyboardEvent)=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();const forward=readingDirection==="rtl"?event.key==="ArrowLeft":event.key==="ArrowRight";if(forward)next();else previous()}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[page,pageCount,spread,readingDirection]);
+ return <div className="native-reader">
+  <div className="native-reader-toolbar"><div className="native-reader-toolbar-meta"><span className="native-reader-format">LUMEN READER</span><strong>{title}</strong></div><div className="native-reader-tools"><button type="button" onClick={()=>setReadingDirection(value=>value==="rtl"?"ltr":"rtl")} title="Change page-turn direction">{readingDirection==="rtl"?"Right to left":"Left to right"}</button><button type="button" onClick={()=>setSpread(value=>!value)} className="native-reader-spread-toggle">{spread?"Single page":"Two-page"}</button><button type="button" onClick={()=>setZoom(value=>value==="fit"?"actual":"fit")}>{zoom==="fit"?"Actual size":"Fit width"}</button></div></div>
+  <div className="native-reader-stage" ref={stage}>
+   {loading&&<div className="native-reader-message"><span className="native-reader-spinner"/><strong>Preparing your book</strong><p>Loading pages into the Lumen reader…</p></div>}
+   {error&&<div className="native-reader-message native-reader-error"><strong>We couldn’t open this edition</strong><p>{error}</p><button type="button" onClick={()=>window.location.reload()}>Try again</button></div>}
+   {!loading&&!error&&<div className={"native-reader-pages "+(spread?"is-spread":"is-single")+" "+(readingDirection==="rtl"?"is-rtl":"is-ltr")} onTouchStart={event=>{(event.currentTarget as HTMLDivElement).dataset.touchX=String(event.touches[0]?.clientX??0)}} onTouchEnd={event=>{const start=Number((event.currentTarget as HTMLDivElement).dataset.touchX||0),delta=event.changedTouches[0].clientX-start;if(Math.abs(delta)>50){const forward=readingDirection==="rtl"?delta<0:delta>0;forward?next():previous()}}}>
+    <canvas ref={firstCanvas} className="native-reader-page-canvas" aria-label={"Page "+page}/>
+    {spread&&page<pageCount&&<canvas ref={secondCanvas} className="native-reader-page-canvas" aria-label={"Page "+(page+1)}/>}
+   </div>}
+  </div>
+  <div className="native-reader-navigation"><button type="button" onClick={previous} disabled={page<=1}><ChevronLeft size={17}/><span>Previous</span></button><div className="native-reader-progress"><strong>{page}{spread&&page>1&&page<pageCount?"–"+(page+1):""} <i>/</i> {pageCount||"—"}</strong><div><span style={{width:(pageCount?Math.min(100,page/pageCount*100):0)+"%"}}/></div></div><button type="button" onClick={next} disabled={!pageCount||page>=pageCount}><span>Next</span><ChevronRight size={17}/></button></div>
+ </div>;
 }
 
 function MediaLibraryLanding({type}:{type:MediaLandingType}){
