@@ -372,7 +372,7 @@ const playableTitlePredicate=`((titles.kind='movie' AND titles.source_provider!=
     WHERE ps.series_id=titles.id AND pe.status='published' AND pe.source_provider!=''
       AND pe.rights_verified=1 AND pe.playback_verified=1
   )))`;
-app.get("/api/reader/pepper-carrot-book-one.pdf",async(req,res)=>{
+app.get("/api/reader/pepper-carrot-book-one.pdf",async(_req,res)=>{
   try{
     const upstream=await fetch("https://www.peppercarrot.com/extras/print/2020-08-13b_B01_inside_72pages_8.5x11_final.pdf",{signal:AbortSignal.timeout(90000)});
     if(!upstream.ok) return res.status(502).json({ok:false,error:"The source edition is temporarily unavailable."});
