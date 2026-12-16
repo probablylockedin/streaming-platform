@@ -1273,7 +1273,7 @@ app.post("/api/admin/books/:slug/cover",requireAdmin,express.raw({type:["image/j
     await ensureBookStorageBucket();
     const objectPath="books/"+req.params.slug+"/cover."+ext;
     await uploadBookObject(objectPath,file,mime);
-    db.prepare("UPDATE lumen_books SET cover_path=? WHERE slug=?").run(objectPath,req.params.slug);
+    db.prepare("UPDATE lumen_books SET cover_path=? WHERE slug=?").run(objectPath,String(req.params.slug));
     res.json({ok:true,coverUrl:"/api/books/custom/"+encodeURIComponent(req.params.slug)+"/cover"});
   }catch(error){console.error("[books] Cover upload failed:",error);res.status(502).json({ok:false,error:"Unable to save the cover image."})}
 });
