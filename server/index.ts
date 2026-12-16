@@ -270,12 +270,13 @@ if (process.env.DATABASE_URL) {
   if(!profileCols.some(c=>c.name==="status"))db.prepare("ALTER TABLE profiles ADD COLUMN status TEXT NOT NULL DEFAULT 'Available'").run();
   if(!profileCols.some(c=>c.name==="username"))db.prepare("ALTER TABLE profiles ADD COLUMN username TEXT").run();
 }
-const legacyProfiles=db.prepare('SELECT user_id AS "userId",display_name AS "displayName" FROM profiles WHERE username IS NULL OR username=\'\'').all() as {userId:number;displayName:string}[];
+const profileTable=process.env.DATABASE_URL?"lumen_profiles":"profiles";
+const legacyProfiles=db.prepare(`SELECT user_id AS "userId",display_name AS "displayName" FROM ${profileTable} WHERE username IS NULL OR username=''`).all() as {userId:number;displayName:string}[];
 for(const profile of legacyProfiles){
   const base=(profile.displayName||"member").toLowerCase().normalize("NFKD").replace(/[^a-z0-9_]/g,"").slice(0,14)||"member";
   let candidate=base;
-  if(db.prepare("SELECT user_id FROM profiles WHERE LOWER(username)=LOWER(?)").get(candidate))candidate=(base.slice(0,Math.max(3,19-String(profile.userId).length))+"_"+profile.userId).slice(0,20);
-  db.prepare("UPDATE profiles SET username=? WHERE user_id=?").run(candidate,profile.userId);
+  if(db.prepare(`SELECT user_id FROM ${profileTable} WHERE LOWER(username)=LOWER(?)`).get(candidate))candidate=(base.slice(0,Math.max(3,19-String(profile.userId).length))+"_"+profile.userId).slice(0,20);
+  db.prepare(`UPDATE ${profileTable} SET username=? WHERE user_id=?`).run(candidate,profile.userId);
 }
 if (process.env.DATABASE_URL) db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_unique_idx ON lumen_profiles(LOWER(username))").run(); else db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_unique_idx ON profiles(LOWER(username))").run();if (process.env.DATABASE_URL) { db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'direct'").run(); db.prepare("ALTER TABLE lumen_conversations ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT ''").run(); } else { const cols=db.prepare("PRAGMA table_info(lumen_conversations)").all() as {name:string}[]; if(!cols.some(c=>c.name==='kind'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN kind TEXT NOT NULL DEFAULT 'direct'").run(); if(!cols.some(c=>c.name==='title'))db.prepare("ALTER TABLE lumen_conversations ADD COLUMN title TEXT NOT NULL DEFAULT ''").run(); }
 if (process.env.DATABASE_URL) db.prepare("ALTER TABLE lumen_watch_parties ALTER COLUMN title_id DROP NOT NULL").run();
