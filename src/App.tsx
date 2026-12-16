@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, Chev
 import AdminDashboard from "./AdminDashboard";
 import UploadsPage from "./UploadsPage";
 import MusicPage from "./MusicPage";
+import GamesPage from "./GamesPage";
 import { api } from "./api";
 import { MessagesPage, WatchTogetherPage, WatchPartyRoom } from "./SocialPages";
 
@@ -76,6 +77,7 @@ function AppRoutes(){
        <Route path="/audiobooks" element={<MediaLibraryLanding type="audiobooks"/>}/>
        <Route path="/podcasts" element={<MediaLibraryLanding type="podcasts"/>}/>
       <Route path="/music" element={<MusicPage user={user}/>}/>
+      <Route path="/games" element={<GamesPage/>}/>
       <Route path="/discord" element={<DiscordPage/>}/>
       <Route path="/products" element={<ProductsPage/>}/>
       <Route path="/get-support" element={<GetSupportPage/>}/>
@@ -154,6 +156,7 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
            <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/audiobooks" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Audiobooks</NavLink>
         </div>
       </div>
+      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/games" onClick={()=>setMobile(false)}>Games</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/list" onClick={()=>setMobile(false)}>My List</NavLink>
       {user&&<NavLink className={({isActive})=>isActive?"nav-link selected mobile-account-link":"nav-link mobile-account-link"} to="/account" onClick={()=>setMobile(false)}><Settings size={14}/>Account settings</NavLink>}
     </nav>
