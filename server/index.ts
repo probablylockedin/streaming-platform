@@ -1314,9 +1314,9 @@ app.post("/api/admin/books",requireAdmin,rateLimit(10,60*1000),express.raw({type
   try{
     await ensureBookStorageBucket();
     const objectPath="books/"+slug+"/"+crypto.randomUUID()+".pdf";
-    await uploadBookObject(objectPath,file,"application/pdf");
+    const storedPath=await uploadBookObject(objectPath,file,"application/pdf");
     db.prepare("INSERT INTO lumen_books(slug,title,author,genre,description,file_path,uploaded_by,visibility) VALUES(?,?,?,?,?,?,?,'private')")
-      .run(slug,title,author,genre,description,objectPath,req.user!.id);
+      .run(slug,title,author,genre,description,storedPath,req.user!.id);
     res.status(201).json({ok:true,book:{slug,title,author,genre,description,visibility:"private"}});
   }catch(error){console.error("[books] Admin upload failed:",error);res.status(502).json({ok:false,error:error instanceof Error?error.message:"Unable to save this book."})}
 });
