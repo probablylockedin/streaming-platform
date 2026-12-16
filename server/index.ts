@@ -1417,7 +1417,7 @@ app.get("/api/books/:slug/reviews",(req,res)=>{
     FROM lumen_book_reviews r JOIN users u ON u.id=r.user_id JOIN profiles p ON p.user_id=u.id
     WHERE r.book_slug=? AND u.disabled=0 ORDER BY r.created_at DESC,r.id DESC`).all(slug) as any[];
   const ratings=db.prepare("SELECT AVG(rating) AS average,COUNT(rating) AS count FROM lumen_book_reviews WHERE book_slug=? AND rating IS NOT NULL").get(slug) as {average:number|null;count:number};
-  res.json({ok:true,reviews:rows.map(row=>({...row,showRating:Boolean(row.showRating),rating:row.showRating?row.rating:null})),summary:{average:Number(ratings.average)||0,count:Number(ratings.count)||0}});
+  res.json({ok:true,reviews:rows.map(row=>({...row,showRating:Boolean(row.showRating),rating:row.showRating?row.rating:null,...(canManagePrivateBook(req,book)?{adminRating:row.rating}: {})})),summary:{average:Number(ratings.average)||0,count:Number(ratings.count)||0}});
 });
 app.post("/api/books/:slug/reviews",requireUser,rateLimit(12,60*1000),(req:AuthRequest,res)=>{
   const slug=String(req.params.slug||""),comment=typeof req.body?.comment==="string"?req.body.comment.trim().slice(0,1600):"",rawRating=req.body?.rating;
