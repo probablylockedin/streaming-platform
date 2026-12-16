@@ -372,6 +372,21 @@ const playableTitlePredicate=`((titles.kind='movie' AND titles.source_provider!=
     WHERE ps.series_id=titles.id AND pe.status='published' AND pe.source_provider!=''
       AND pe.rights_verified=1 AND pe.playback_verified=1
   )))`;
+app.get("/api/reader/pepper-carrot-book-one.pdf",async(req,res)=>{
+  try{
+    const upstream=await fetch("https://www.peppercarrot.com/extras/print/2020-08-13b_B01_inside_72pages_8.5x11_final.pdf",{signal:AbortSignal.timeout(90000)});
+    if(!upstream.ok) return res.status(502).json({ok:false,error:"The source edition is temporarily unavailable."});
+    const bytes=Buffer.from(await upstream.arrayBuffer());
+    res.setHeader("Content-Type","application/pdf");
+    res.setHeader("Content-Length",String(bytes.length));
+    res.setHeader("Cache-Control","public, max-age=86400");
+    res.setHeader("Accept-Ranges","none");
+    res.status(200).send(bytes);
+  }catch(error){
+    console.error("[reader] PDF source request failed:",error instanceof Error?error.message:"unknown error");
+    if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to retrieve this edition right now."});
+  }
+});
 app.get("/api/health",(_req,res)=>{
   const dbOk=db.prepare("PRAGMA quick_check").get() as {quick_check:string};
   res.json({ok:true,status:"healthy",database:dbOk.quick_check==="ok",databaseConnected:Boolean(process.env.DATABASE_URL),databasePathConfigured:Boolean(process.env.DATABASE_FILE)});
