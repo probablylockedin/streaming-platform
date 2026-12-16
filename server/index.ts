@@ -1182,43 +1182,66 @@ app.use((error:unknown,_req:Request,res:Response,_next:NextFunction)=>{
 
 const BOOK_STORAGE_BUCKET = "lumen-private-library";
 const SUPABASE_STORAGE_URL = "https://ulsmqbdcxltlxypjolqd.supabase.co";
+const BOOK_OBJECT_LIMIT=8*1024*1024;
 async function ensureBookStorageBucket(){
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!key)throw new Error("Private library storage is not configured. Add the Supabase service role key to the server environment.");
   const allowed=["application/pdf","image/jpeg","image/png","image/webp"];
   let response=await fetch(SUPABASE_STORAGE_URL+"/storage/v1/bucket",{
     method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
-    body:JSON.stringify({id:BOOK_STORAGE_BUCKET,name:BOOK_STORAGE_BUCKET,public:false,file_size_limit:524288000,allowed_mime_types:allowed})
+    body:JSON.stringify({id:BOOK_STORAGE_BUCKET,name:BOOK_STORAGE_BUCKET,public:false,file_size_limit:BOOK_OBJECT_LIMIT,allowed_mime_types:allowed})
   });
   if(response.status===409)response=await fetch(SUPABASE_STORAGE_URL+"/storage/v1/bucket/"+BOOK_STORAGE_BUCKET,{
     method:"PUT",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
-    body:JSON.stringify({public:false,file_size_limit:524288000,allowed_mime_types:allowed})
+    body:JSON.stringify({public:false,file_size_limit:BOOK_OBJECT_LIMIT,allowed_mime_types:allowed})
   });
   if(!response.ok){const detail=await response.text().catch(()=>"");throw new Error("Unable to prepare private library storage ("+response.status+"). "+detail.slice(0,240));}
 }
-async function uploadBookObject(objectPath:string,bytes:Buffer,mimeType:string){
+async function putBookPart(objectPath:string,bytes:Buffer,mimeType:string){
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY!;
   const response=await fetch(SUPABASE_STORAGE_URL+"/storage/v1/object/"+BOOK_STORAGE_BUCKET+"/"+objectPath.split("/").map(encodeURIComponent).join("/"),{
-    method:"POST",
-    headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":mimeType,"x-upsert":"true"},
-    body:bytes
+    method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":mimeType,"x-upsert":"true"},body:bytes
   });
   if(!response.ok)throw new Error("Book file upload failed ("+response.status+"): "+(await response.text().catch(()=>"")).slice(0,240));
+}
+async function uploadBookObject(objectPath:string,bytes:Buffer,mimeType:string):Promise<string>{
+  if(bytes.length<=BOOK_OBJECT_LIMIT){await putBookPart(objectPath,bytes,mimeType);return objectPath;}
+  const parts:string[]=[];
+  for(let offset=0,index=0;offset<bytes.length;offset+=BOOK_OBJECT_LIMIT,index++){
+    const partPath=objectPath+".part"+String(index).padStart(5,"0");
+    await putBookPart(partPath,bytes.subarray(offset,Math.min(bytes.length,offset+BOOK_OBJECT_LIMIT)),mimeType);
+    parts.push(partPath);
+  }
+  return "lumen-chunks:v1:"+Buffer.from(JSON.stringify({size:bytes.length,parts})).toString("base64url");
 }
 async function streamPrivateBookObject(objectPath:string,req:Request,res:Response,mimeType:string){
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!key)return res.status(503).json({ok:false,error:"Private book storage is not configured."});
-  const headers:Record<string,string>={apikey:key,Authorization:"Bearer "+key};
-  if(req.headers.range)headers.Range=req.headers.range;
-  const upstream=await fetch(SUPABASE_STORAGE_URL+"/storage/v1/object/authenticated/"+BOOK_STORAGE_BUCKET+"/"+objectPath.split("/").map(encodeURIComponent).join("/"),{headers,signal:AbortSignal.timeout(90000)});
+  const base=SUPABASE_STORAGE_URL+"/storage/v1/object/authenticated/"+BOOK_STORAGE_BUCKET+"/";
+  const fetchPart=async(path:string)=>{const upstream=await fetch(base+path.split("/").map(encodeURIComponent).join("/"),{headers:{apikey:key,Authorization:"Bearer "+key},signal:AbortSignal.timeout(90000)});if(!upstream.ok)throw new Error("Stored file part unavailable ("+upstream.status+").");return Buffer.from(await upstream.arrayBuffer())};
+  res.setHeader("Content-Type",mimeType);res.setHeader("Accept-Ranges","bytes");res.setHeader("Cache-Control","private, no-store");res.setHeader("Content-Disposition","inline");
+  if(objectPath.startsWith("lumen-chunks:v1:")){
+    const manifest=JSON.parse(Buffer.from(objectPath.slice("lumen-chunks:v1:".length),"base64url").toString("utf8")) as {size:number;parts:string[]};
+    const range=String(req.headers.range||"").match(/^bytes=(\d*)-(\d*)$/);
+    const start=range?(range[1]?Number(range[1]):Math.max(0,manifest.size-Number(range[2]))):0;
+    const end=range?(range[2]?Math.min(manifest.size-1,Number(range[2])):manifest.size-1):manifest.size-1;
+    if(start<0||end<start||start>=manifest.size){res.setHeader("Content-Range","bytes */"+manifest.size);return res.status(416).end();}
+    const first=Math.floor(start/BOOK_OBJECT_LIMIT),last=Math.floor(end/BOOK_OBJECT_LIMIT);
+    res.setHeader("Content-Length",String(end-start+1));
+    if(range)res.setHeader("Content-Range",`bytes ${start}-${end}/${manifest.size}`);
+    res.status(range?206:200);
+    for(let i=first;i<=last;i++){
+      const part=await fetchPart(manifest.parts[i]),partStart=i*BOOK_OBJECT_LIMIT;
+      const from=Math.max(0,start-partStart),to=Math.min(part.length,end-partStart+1);
+      if(!res.write(part.subarray(from,to)))await new Promise<void>(resolve=>res.once("drain",resolve));
+    }
+    return res.end();
+  }
+  const headers:Record<string,string>={apikey:key,Authorization:"Bearer "+key};if(req.headers.range)headers.Range=req.headers.range;
+  const upstream=await fetch(base+objectPath.split("/").map(encodeURIComponent).join("/"),{headers,signal:AbortSignal.timeout(90000)});
   if(!upstream.ok&&upstream.status!==206)return res.status(upstream.status===404?404:502).json({ok:false,error:"This book file is temporarily unavailable."});
-  res.setHeader("Content-Type",mimeType);
-  res.setHeader("Accept-Ranges","bytes");
-  res.setHeader("Cache-Control","private, no-store");
-  res.setHeader("Content-Disposition","inline");
-  for(const name of ["content-length","content-range"]) {const value=upstream.headers.get(name);if(value)res.setHeader(name,value)}
-  res.status(upstream.status);
-  if(upstream.body)Readable.fromWeb(upstream.body as any).pipe(res);else res.end();
+  for(const name of ["content-length","content-range"]){const value=upstream.headers.get(name);if(value)res.setHeader(name,value)}
+  res.status(upstream.status);if(upstream.body)Readable.fromWeb(upstream.body as any).pipe(res);else res.end();
 }
 const bookSelect=`SELECT slug,title,author,genre,description,cover_path AS "coverPath",visibility,media_type AS "mediaType",created_at AS "createdAt" FROM lumen_books`;
 app.get("/api/books/library",requireUser,(req:AuthRequest,res)=>{
