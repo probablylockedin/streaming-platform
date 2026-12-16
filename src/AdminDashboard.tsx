@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, BookOpen, File, Film, Plus, Shield, Target, UserRound, Search, Upload } from "lucide-react";
+import { ArrowUpRight, BookOpen, Film, Plus, Shield, Target, UserRound, Search, Upload } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type AdminMember = { id:number; name:string; displayName?:string; email:string; role:"member"|"admin"; disabled:number; createdAt:string };
@@ -67,7 +67,7 @@ function AdminBookUploads({onToast}:{onToast:(message:string)=>void}){
    <form className="admin-book-form" onSubmit={upload}>
     <div className="admin-book-form-title"><Upload size={17}/><strong>Add a book</strong></div>
     <div className="admin-book-fields"><label>Book title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={140} required/></label><label>Author<input value={author} onChange={e=>setAuthor(e.target.value)} maxLength={120} required/></label><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} maxLength={60} placeholder="Fantasy, romance, mystery…"/></label><label>Description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={1200} rows={3} placeholder="A short description of the book."/></label></div>
-    <label className="admin-book-file"><File size={17}/><span><strong>{pdf?pdf.name:"Choose a PDF book"}</strong><small>{pdf?(pdf.size/1024/1024).toFixed(1)+" MB · PDF selected":"PDF format · up to 60 MB"}</small></span><input id="admin-book-pdf" type="file" accept="application/pdf,.pdf" onChange={e=>setPdf(e.target.files?.[0]??null)} required/></label>
+    <label className="admin-book-file"><BookOpen size={17}/><span><strong>{pdf?pdf.name:"Choose a PDF book"}</strong><small>{pdf?(pdf.size/1024/1024).toFixed(1)+" MB · PDF selected":"PDF format · up to 60 MB"}</small></span><input id="admin-book-pdf" type="file" accept="application/pdf,.pdf" onChange={e=>setPdf(e.target.files?.[0]??null)} required/></label>
     <label className="admin-book-file admin-book-cover-file"><span><strong>{cover?cover.name:"Add a cover image (optional)"}</strong><small>JPG, PNG, or WebP · up to 8 MB</small></span><input id="admin-book-cover" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setCover(e.target.files?.[0]??null)}/></label>
     <label className="admin-book-rights"><input type="checkbox" checked={rightsConfirmed} onChange={e=>setRightsConfirmed(e.target.checked)}/><span>I own this copy or have permission to store it in my private Lumen library.</span></label>
     {error&&<p className="admin-book-error" role="alert">{error}</p>}
