@@ -801,7 +801,7 @@ const COMIC_EDITIONS:VisualEdition[]=[
   {title:"January 7, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-07).jpg")},
   {title:"January 14, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-14).jpg")},
   {title:"January 21, 1906",image:commonsFile("Little Nemo in Slumberland (1906-01-21).jpg")},
-  {title:"February 4, 1906",image:commonsFile("Little Nemo in Slumberland (1906-02-04.jpg")}
+  {title:"February 4, 1906",image:commonsFile("Little Nemo in Slumberland (1906-02-04).jpg")}
  ]},
  {slug:"dream-of-the-rarebit-fiend",title:"Dream of the Rarebit Fiend",creator:"Winsor McCay (as Silas)",year:"1904–1905",genre:"Surreal · Fantasy",description:"A landmark dream-comic series in which ordinary people find themselves trapped in wonderfully strange nightmares.",tag:"EARLY COMIC STRIP",cover:commonsFile("Dream of the Rarebit Fiend 1904-09-10.png"),source:"https://commons.wikimedia.org/wiki/Category:Dream_of_the_Rarebit_Fiend,_1904",sourceLabel:"Wikimedia Commons · Public domain in the United States",pages:[
   {title:"September 10, 1904",image:commonsFile("Dream of the Rarebit Fiend 1904-09-10.png")},
