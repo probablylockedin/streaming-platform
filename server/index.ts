@@ -1361,7 +1361,7 @@ app.post("/api/library/uploads/:slug/cover",requireUser,rateLimit(20,60*1000),ex
   if(!file.length||!["image/jpeg","image/png","image/webp"].includes(mime))return res.status(400).json({ok:false,error:"Choose a JPG, PNG, or WebP cover image."});
   try{await ensureBookStorageBucket();const ext=mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg",path="covers/"+slug+"/"+crypto.randomUUID()+"."+ext,stored=await uploadBookObject(path,file,mime);db.prepare("UPDATE lumen_books SET cover_path=? WHERE slug=? AND uploaded_by=?").run(stored,slug,req.user!.id);res.json({ok:true})}catch(error){console.error("[library] Cover upload failed:",error);res.status(502).json({ok:false,error:"Unable to save this cover."})}
 });
-app.get("/api/admin/library-submissions",requireAdmin,(req,res)=>{
+app.get("/api/admin/library-submissions",requireAdmin,(_req,res)=>{
   const rows=db.prepare(`SELECT s.id,s.book_slug AS slug,s.note,s.status,s.created_at AS "createdAt",b.title,b.author,b.genre,b.description,b.media_type AS "mediaType",b.cover_path AS "coverPath",u.name AS "userName",u.email,p.display_name AS "displayName"
     FROM lumen_reading_submissions s JOIN lumen_books b ON b.slug=s.book_slug JOIN users u ON u.id=s.submitted_by LEFT JOIN profiles p ON p.user_id=u.id ORDER BY CASE WHEN s.status='pending' THEN 0 ELSE 1 END,s.created_at DESC`).all();
   res.json({ok:true,items:rows.map((item:any)=>({...item,coverUrl:item.coverPath?"/api/books/custom/"+encodeURIComponent(item.slug)+"/cover":""}))});
