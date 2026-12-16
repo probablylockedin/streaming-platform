@@ -1246,22 +1246,22 @@ async function streamPrivateBookObject(objectPath:string,req:Request,res:Respons
 const bookSelect=`SELECT slug,title,author,genre,description,cover_path AS "coverPath",visibility,media_type AS "mediaType",created_at AS "createdAt" FROM lumen_books`;
 app.get("/api/books/library",requireUser,(req:AuthRequest,res)=>{
   const rows=db.prepare(bookSelect+" WHERE media_type='book' AND (visibility='public' OR uploaded_by=?) ORDER BY created_at DESC").all(req.user!.id);
-  res.json({ok:true,books:rows.map((book:any)=>({...book,coverUrl:book.coverPath?"/api/books/custom/"+encodeURIComponent(book.slug)+"/cover":""}))});
+  res.json({ok:true,books:rows.map((book:any)=>({...book,coverUrl:book.coverpath?"/api/books/custom/"+encodeURIComponent(book.slug)+"/cover":""}))});
 });
 app.get("/api/books/custom/:slug",requireUser,(req:AuthRequest,res)=>{
   const book=db.prepare(bookSelect+" WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as any;
   if(!book)return res.status(404).json({ok:false,error:"Book not found in your personal library."});
-  res.json({ok:true,book:{...book,coverUrl:book.coverPath?"/api/books/custom/"+encodeURIComponent(book.slug)+"/cover":""}});
+  res.json({ok:true,book:{...book,coverUrl:book.coverpath?"/api/books/custom/"+encodeURIComponent(book.slug)+"/cover":""}});
 });
 app.get("/api/books/custom/:slug/file",requireUser,async(req:AuthRequest,res)=>{
-  const book=db.prepare("SELECT file_path AS "filePath" FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {filePath:string}|undefined;
+  const book=db.prepare("SELECT file_path AS filepath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {filepath:string}|undefined;
   if(!book)return res.status(404).json({ok:false,error:"Book not found."});
-  try{await streamPrivateBookObject(book.filePath,req,res,"application/pdf")}catch(error){console.error("[books] Private PDF stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this book right now."})}
+  try{await streamPrivateBookObject(book.filepath,req,res,"application/pdf")}catch(error){console.error("[books] Private PDF stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this book right now."})}
 });
 app.get("/api/books/custom/:slug/cover",requireUser,async(req:AuthRequest,res)=>{
-  const book=db.prepare("SELECT cover_path AS "coverPath" FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {coverPath:string}|undefined;
+  const book=db.prepare("SELECT cover_path AS coverpath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=?)").get(req.params.slug,req.user!.id) as {coverpath:string}|undefined;
   if(!book?.coverPath)return res.status(404).end();
-  try{await streamPrivateBookObject(book.coverPath,req,res,book.coverPath.endsWith(".png")?"image/png":book.coverPath.endsWith(".webp")?"image/webp":"image/jpeg")}catch(error){console.error("[books] Cover stream failed:",error);if(!res.headersSent)res.status(502).end()}
+  try{await streamPrivateBookObject(book.coverpath,req,res,book.coverpath.endsWith(".png")?"image/png":book.coverpath.endsWith(".webp")?"image/webp":"image/jpeg")}catch(error){console.error("[books] Cover stream failed:",error);if(!res.headersSent)res.status(502).end()}
 });
 const libraryUploadSelect=`SELECT slug,title,author,genre,description,cover_path AS "coverPath",media_type AS "mediaType",created_at AS "createdAt" FROM lumen_books`;
 app.get("/api/library/uploads",requireUser,(req:AuthRequest,res)=>{
@@ -1276,9 +1276,9 @@ app.get("/api/library/uploads/:slug",requireUser,(req:AuthRequest,res)=>{
   res.json({ok:true,item:{...item,coverUrl:item.coverPath?"/api/books/custom/"+encodeURIComponent(item.slug)+"/cover":""}});
 });
 app.get("/api/library/uploads/:slug/file",requireUser,async(req:AuthRequest,res)=>{
-  const item=db.prepare("SELECT file_path AS "filePath" FROM lumen_books WHERE slug=? AND uploaded_by=?").get(String(req.params.slug),req.user!.id) as {filePath:string}|undefined;
+  const item=db.prepare("SELECT file_path AS filepath FROM lumen_books WHERE slug=? AND uploaded_by=?").get(String(req.params.slug),req.user!.id) as {filepath:string}|undefined;
   if(!item)return res.status(404).json({ok:false,error:"This private edition was not found."});
-  try{await streamPrivateBookObject(item.filePath,req,res,"application/pdf")}catch(error){console.error("[library] Private edition stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this edition right now."})}
+  try{await streamPrivateBookObject(item.filepath,req,res,"application/pdf")}catch(error){console.error("[library] Private edition stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this edition right now."})}
 });
 app.post("/api/admin/library-uploads",requireAdmin,rateLimit(10,60*1000),express.raw({type:"application/pdf",limit:"500mb"}),async(req:AuthRequest,res)=>{
   const file=Buffer.isBuffer(req.body)?req.body:Buffer.alloc(0),type=String(req.headers["x-library-type"]||"");
