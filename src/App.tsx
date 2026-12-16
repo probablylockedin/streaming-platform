@@ -157,7 +157,7 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
            <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/audiobooks" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Audiobooks</NavLink>
         </div>
       </div>
-      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/games" onClick={()=>setMobile(false)}>Games</NavLink>
+      <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/games" onClick={()=>setMobile(false)}>Play</NavLink>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/list" onClick={()=>setMobile(false)}>My List</NavLink>
       {user&&<NavLink className={({isActive})=>isActive?"nav-link selected mobile-account-link":"nav-link mobile-account-link"} to="/account" onClick={()=>setMobile(false)}><Settings size={14}/>Account settings</NavLink>}
     </nav>
