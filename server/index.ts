@@ -1377,20 +1377,25 @@ app.get("/api/books/:slug/share/recipients",requireUser,rateLimit(60,60*1000),(r
  res.json({ok:true,users});
 });
 app.post("/api/books/:slug/share",requireUser,rateLimit(20,60*1000),(req:AuthRequest,res)=>{
- const slug=String(req.params.slug||""),recipientId=Number(req.body?.recipientId);
- if(!Number.isSafeInteger(recipientId)||recipientId<1)return res.status(400).json({ok:false,error:"Choose a Lumen member to share with."});
- const book=db.prepare("SELECT slug,uploaded_by FROM lumen_books WHERE slug=?").get(slug) as {slug:string;uploaded_by:number}|undefined;
- if(!book)return res.status(404).json({ok:false,error:"This book cannot be shared."});
- if(Number(book.uploaded_by)!==Number(req.user!.id))return res.status(403).json({ok:false,error:"Only the owner can share this private edition."});
- const recipient=db.prepare("SELECT id,name FROM users WHERE id=? AND disabled=0").get(recipientId) as {id:number;name:string}|undefined;
- if(!recipient)return res.status(404).json({ok:false,error:"That Lumen account could not be found."});
- if(Number(recipient.id)===Number(req.user!.id))return res.status(400).json({ok:false,error:"You already have this book in your library."});
- const existing=db.prepare("SELECT id,status FROM lumen_book_shares WHERE book_slug=? AND owner_id=? AND recipient_id=?").get(slug,req.user!.id,recipient.id) as {id:number;status:string}|undefined;
- if(existing?.status==="accepted")return res.status(409).json({ok:false,error:"This member already has access to the book."});
- if(existing?.status==="pending")return res.status(409).json({ok:false,error:"A share request is already waiting for this member."});
- if(existing)db.prepare("UPDATE lumen_book_shares SET status='pending',created_at=CURRENT_TIMESTAMP,responded_at=NULL WHERE id=?").run(existing.id);
- else db.prepare("INSERT INTO lumen_book_shares(book_slug,owner_id,recipient_id,status) VALUES(?,?,?,'pending')").run(slug,req.user!.id,recipient.id);
- res.status(201).json({ok:true});
+ try{
+  const slug=String(req.params.slug||""),recipientId=Number(req.body?.recipientId);
+  if(!Number.isSafeInteger(recipientId)||recipientId<1)return res.status(400).json({ok:false,error:"Choose a Lumen member to share with."});
+  const book=db.prepare("SELECT slug,uploaded_by FROM lumen_books WHERE slug=?").get(slug) as {slug:string;uploaded_by:number}|undefined;
+  if(!book)return res.status(404).json({ok:false,error:"This book cannot be shared."});
+  if(Number(book.uploaded_by)!==Number(req.user!.id))return res.status(403).json({ok:false,error:"Only the owner can share this private edition."});
+  const recipient=db.prepare("SELECT id,name FROM users WHERE id=? AND disabled=0").get(recipientId) as {id:number;name:string}|undefined;
+  if(!recipient)return res.status(404).json({ok:false,error:"That Lumen account could not be found."});
+  if(Number(recipient.id)===Number(req.user!.id))return res.status(400).json({ok:false,error:"You already have this book in your library."});
+  const existing=db.prepare("SELECT id,status FROM lumen_book_shares WHERE book_slug=? AND owner_id=? AND recipient_id=?").get(slug,req.user!.id,recipient.id) as {id:number;status:string}|undefined;
+  if(existing?.status==="accepted")return res.status(409).json({ok:false,error:"This member already has access to the book."});
+  if(existing?.status==="pending")return res.status(409).json({ok:false,error:"A share request is already waiting for this member."});
+  if(existing)db.prepare("UPDATE lumen_book_shares SET status='pending',created_at=CURRENT_TIMESTAMP,responded_at=NULL WHERE id=?").run(existing.id);
+  else db.prepare("INSERT INTO lumen_book_shares(book_slug,owner_id,recipient_id,status) VALUES(?,?,?,'pending')").run(slug,req.user!.id,recipient.id);
+  return res.status(201).json({ok:true});
+ }catch(error){
+  console.error("[book-sharing] Failed to create share request:",error);
+  return res.status(500).json({ok:false,error:"Lumen could not save this book request. Please try again."});
+ }
 });
 app.get("/api/book-shares/inbox",requireUser,(req:AuthRequest,res)=>{
  const items=db.prepare("SELECT s.id,b.title,b.slug,p.username AS senderUsername,COALESCE(p.avatar,'spark') AS senderAvatar,s.created_at AS createdAt FROM lumen_book_shares s JOIN lumen_books b ON b.slug=s.book_slug JOIN users u ON u.id=s.owner_id LEFT JOIN profiles p ON p.user_id=u.id WHERE s.recipient_id=? AND s.status='pending' ORDER BY s.created_at DESC").all(req.user!.id);
