@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, BookOpen, Headphones, Podcast, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
 import MusicPage from "./MusicPage";
 import { api } from "./api";
@@ -64,6 +64,9 @@ function AppRoutes(){
       <Route path="/series" element={<Catalog kind="series" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/anime" element={<Catalog kind="anime" titles={titles} onToggle={toggleList}/>}/>
       <Route path="/manga" element={<Catalog kind="manga" titles={titles} onToggle={toggleList}/>}/>
+       <Route path="/books" element={<MediaLibraryLanding type="books"/>}/>
+       <Route path="/audiobooks" element={<MediaLibraryLanding type="audiobooks"/>}/>
+       <Route path="/podcasts" element={<MediaLibraryLanding type="podcasts"/>}/>
       <Route path="/music" element={<MusicPage user={user}/>}/>
       <Route path="/discord" element={<DiscordPage/>}/>
       <Route path="/products" element={<ProductsPage/>}/>
@@ -115,8 +118,8 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
         <button type="button" className={"nav-link nav-group-trigger "+(location.pathname==="/manga"?"selected":"")} aria-expanded={openNavMenu==="read"} onClick={()=>setOpenNavMenu(v=>v==="read"?null:"read")}>Read <ChevronDown size={13}/></button>
         <div className="nav-dropdown">
           <span className="nav-dropdown-heading">READ</span>
-          <span className="nav-dropdown-link nav-dropdown-soon" aria-disabled="true">Books <small>Coming soon</small></span>
-          <span className="nav-dropdown-link nav-dropdown-soon" aria-disabled="true">Audiobooks <small>Coming soon</small></span>
+          <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/books" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Books</NavLink>
+          <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/audiobooks" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Audiobooks</NavLink>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/manga" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Manga</NavLink>
         </div>
       </div>
@@ -125,7 +128,7 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
         <div className="nav-dropdown">
           <span className="nav-dropdown-heading">LISTEN</span>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/music" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Music</NavLink>
-          <span className="nav-dropdown-link nav-dropdown-soon" aria-disabled="true">Podcasts <small>Coming soon</small></span>
+          <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/podcasts" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Podcasts</NavLink>
         </div>
       </div>
       <NavLink className={({isActive})=>isActive?"nav-link selected":"nav-link"} to="/list" onClick={()=>setMobile(false)}>My List</NavLink>
@@ -746,6 +749,23 @@ function GroupBuyPage(){
 }
 function SkeletonHero(){return <div className="skeleton-hero"/>}
 function EmptyState({title,detail}:{title:string;detail:string}){return <div className="empty-state"><span className="empty-mark"><Bookmark size={21}/></span><h2>{title}</h2><p>{detail}</p></div>}
+type MediaLandingType="books"|"audiobooks"|"podcasts";
+const mediaLandingData={
+  books:{eyebrow:"THE READING ROOM",title:"Stories worth settling into.",description:"A home for the books you love, the authors you follow, and the next story waiting on your shelf.",detail:"Build a personal reading library and keep every chapter within reach.",features:[["A library that feels like yours","Collect books, organize shelves, and keep your reading life in one place."],["Pick up where you left off","Keep your place across the books you are reading."],["Discover your next story","Explore genres, authors, and recommendations curated around your interests."]],tag:"A new chapter is on the way",icon:BookOpen,art:"books"},
+  audiobooks:{eyebrow:"LISTEN YOUR WAY",title:"Great stories, without the page.",description:"Take your library with you. Audiobooks will bring full-length stories and performances into the Lumen listening experience.",detail:"A dedicated listening space for stories that move with you.",features:[["Your listening library","Keep your audiobooks together and easy to revisit."],["Seamless listening","Resume where you stopped and keep track of your progress."],["Made for life on the move","A focused player designed for listening at your pace."]],tag:"The next chapter is coming",icon:Headphones,art:"audiobooks"},
+  podcasts:{eyebrow:"THE CONVERSATION CONTINUES",title:"Ideas, voices, and stories.",description:"A dedicated home for the shows you follow, the conversations you love, and new voices worth discovering.",detail:"Follow your favorite shows and make every listen feel effortless.",features:[["Follow your shows","Keep the podcasts you love close and see new episodes in one place."],["A smarter queue","Save episodes for later and shape your own listening lineup."],["Discover new voices","Find conversations and series across the topics you care about."]],tag:"Something worth listening to is coming",icon:Podcast,art:"podcasts"}
+};
+function MediaLibraryLanding({type}:{type:MediaLandingType}){
+  const data=mediaLandingData[type],Icon=data.icon;
+  return <main className={"media-landing media-landing-"+data.art}>
+    <section className="media-landing-hero">
+      <div className="media-landing-copy"><span className="eyebrow">{data.eyebrow}</span><h1>{data.title}</h1><p>{data.description}</p><div className="media-landing-status"><span className="media-landing-status-dot"/>{data.tag}</div><p className="media-landing-detail">{data.detail}</p></div>
+      <div className="media-landing-art" aria-hidden="true"><div className="media-art-orbit media-art-orbit-one"/><div className="media-art-orbit media-art-orbit-two"/><div className="media-art-core"><Icon size={58} strokeWidth={1.15}/></div><span className="media-art-caption">LUMEN / {type.toUpperCase()}</span></div>
+    </section>
+    <section className="media-landing-features"><div className="media-landing-section-heading"><span className="eyebrow">BUILT INTO LUMEN</span><h2>A more considered experience.</h2><p>Each part of Lumen is designed to feel connected, simple, and unmistakably yours.</p></div><div className="media-landing-feature-grid">{data.features.map(([title,description],index)=><article className="media-landing-feature" key={title}><span className="media-feature-index">0{index+1}</span><h3>{title}</h3><p>{description}</p></article>)}</div></section>
+    <section className="media-landing-footer"><div><span className="eyebrow">ONE PLACE FOR WHAT YOU LOVE</span><h2>Your world, all in Lumen.</h2><p>Explore the rest of your library while we prepare this experience.</p></div><Link className="primary-button" to="/">Explore Lumen <ArrowRight size={16}/></Link></section>
+  </main>;
+}
 function NotFound(){return <main className="not-found"><span className="eyebrow">404 · LUMEN</span><h1>This scene isn’t here.</h1><p>The title or page may have moved.</p><Link className="primary-button" to="/">Return home<ArrowRight size={16}/></Link></main>}
 function DiscordPage(){return <main className="product-page community-page"><span className="eyebrow">THE LUMEN COMMUNITY</span><h1>Join us on Discord.</h1><p>Connect with the Lumen community, follow updates, and join the conversation.</p><a className="primary-button" href="https://discord.gg/waA4KNWAfa" target="_blank" rel="noreferrer">Join the Lumen Discord <ArrowUpRight size={16}/></a></main>}
 
