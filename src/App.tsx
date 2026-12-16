@@ -858,7 +858,7 @@ function BooksLibraryPage(){
  const [query,setQuery]=useState(""),[genre,setGenre]=useState(""),[sort,setSort]=useState("newest"),[uploadedBooks,setUploadedBooks]=useState<UploadedBook[]>([]);
  const [hiddenBuiltins,setHiddenBuiltins]=useState<string[]>([]);
  useEffect(()=>{fetch("/api/books/catalog-visibility").then(r=>r.ok?r.json():null).then(d=>setHiddenBuiltins(d?.hidden||[])).catch(()=>{})},[]);
- useEffect(()=>{let active=true;Promise.all([fetch("/api/reading-library?type=book"),fetch("/api/library/uploads?type=book",{credentials:"same-origin"})]).then(async responses=>{const data=await Promise.all(responses.map(r=>r.ok?r.json():{items:[]}));if(active)setUploadedBooks([...new Map([...(data[0].items||[]),...(data[1].items||[])].map((item:any)=>[item.slug,item])).values()] as UploadedBook[])}).catch(()=>{});return()=>{active=false}},[]);
+ useEffect(()=>{let active=true;fetch("/api/reading-library?type=book").then(r=>r.ok?r.json():{items:[]}).then(data=>{if(active)setUploadedBooks((data.items||[]) as UploadedBook[])}).catch(()=>{});return()=>{active=false}},[]);
  const items:any[]=[...LUMEN_BOOKS.filter(book=>!hiddenBuiltins.includes(book.slug)).map(book=>({...book,creator:book.author,cover:"https://www.gutenberg.org/cache/epub/"+book.id+"/pg"+book.id+".cover.medium.jpg",isBuiltin:true})),...uploadedBooks.map(book=>({...book,creator:book.author,cover:book.coverUrl,isBuiltin:false}))];
  const genres=[...new Set(items.map(item=>item.genre).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b)));
  const term=query.trim().toLowerCase();
