@@ -1337,7 +1337,7 @@ app.get("/api/books/custom/:slug/file",requireUser,async(req:AuthRequest,res)=>{
   try{await streamPrivateBookObject(book.filepath,req,res,"application/pdf")}catch(error){console.error("[books] Private PDF stream failed:",error);if(!res.headersSent)res.status(502).json({ok:false,error:"Unable to open this book right now."})}
 });
 app.get("/api/books/custom/:slug/cover",requireUser,async(req:AuthRequest,res)=>{
-  const book=db.prepare("SELECT cover_path AS coverpath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=? OR ?='admin')").get(req.params.slug,req.user!.id,req.user!.role) as {coverpath:string}|undefined;
+  const book=db.prepare("SELECT cover_path AS coverpath FROM lumen_books WHERE slug=? AND (visibility='public' OR uploaded_by=? OR ?='admin' OR slug IN (SELECT book_slug FROM lumen_book_shares WHERE recipient_id=? AND status='accepted'))").get(req.params.slug,req.user!.id,req.user!.role,req.user!.id) as {coverpath:string}|undefined;
   if(!book?.coverpath)return res.status(404).end();
   try{await streamPrivateBookObject(book.coverpath,req,res,book.coverpath.endsWith(".png")?"image/png":book.coverpath.endsWith(".webp")?"image/webp":"image/jpeg")}catch(error){console.error("[books] Cover stream failed:",error);if(!res.headersSent)res.status(502).end()}
 });
