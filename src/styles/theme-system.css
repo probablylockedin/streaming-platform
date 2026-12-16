@@ -68,7 +68,7 @@ a:hover{color:#ffffff}
   backdrop-filter:blur(16px);
   box-shadow:0 12px 32px rgba(0,0,0,.35)!important;
 }
-.auth-star-mark{width:30px!important;height:30px!important}
+.auth-star-mark{width:25px!important;height:25px!important}
 
 /* Primary pure-white pills & frosted-glass secondary controls */
 .primary-button,.modal-play,.music-control-buttons .music-play-button,
