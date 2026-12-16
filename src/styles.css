@@ -139,3 +139,47 @@
  .visual-reader-open-pdf{padding:9px 11px;font-size:12px}
  .visual-reader-pdf{width:100%;height:calc(100svh - 180px);min-height:620px}
 }
+
+
+/* Lumen's native illustrated-book reader */
+.native-reader{width:100%;max-width:1800px;margin:0 auto;color:#e9edf4}
+.native-reader-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px 16px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:linear-gradient(145deg,rgba(19,24,34,.96),rgba(9,12,18,.96))}
+.native-reader-toolbar-meta{display:flex;min-width:0;flex-direction:column;gap:4px}
+.native-reader-format{color:#8995a8;font-size:9px;font-weight:800;letter-spacing:.17em}
+.native-reader-toolbar-meta strong{overflow:hidden;color:#e9edf4;font-size:13px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.native-reader-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px}
+.native-reader-tools button,.native-reader-message button{min-height:34px;padding:7px 11px;border:1px solid rgba(255,255,255,.12);border-radius:7px;background:rgba(255,255,255,.045);color:#cbd3df;font:600 11px inherit;cursor:pointer}
+.native-reader-tools button:hover,.native-reader-message button:hover{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.09);color:#fff}
+.native-reader-stage{display:grid;min-height:62vh;place-items:center;margin-top:13px;padding:22px 12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:radial-gradient(ellipse at 50% 28%,rgba(255,255,255,.045),transparent 58%),#080b11;overflow:hidden}
+.native-reader-pages{display:flex;width:100%;align-items:center;justify-content:center;gap:0}
+.native-reader-pages.is-spread{gap:0}
+.native-reader-pages.is-rtl.is-spread{flex-direction:row-reverse}
+.native-reader-page-canvas{display:block;max-width:100%;height:auto!important;background:#fff;box-shadow:0 18px 65px rgba(0,0,0,.42)}
+.native-reader-pages.is-spread .native-reader-page-canvas{width:calc(50% - 2px)!important;object-fit:contain}
+.native-reader-pages.is-single .native-reader-page-canvas{width:auto!important;max-width:min(100%,980px);max-height:calc(100vh - 300px);object-fit:contain}
+.native-reader-message{display:flex;min-height:44vh;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.native-reader-message strong{color:#edf1f7;font-size:16px}
+.native-reader-message p{margin:9px 0 0;color:#8994a5;font-size:12px}
+.native-reader-error p{max-width:420px;line-height:1.6}
+.native-reader-spinner{width:25px;height:25px;margin-bottom:17px;border:2px solid rgba(255,255,255,.16);border-top-color:#d4dce8;border-radius:50%;animation:lumen-reader-spin .8s linear infinite}
+@keyframes lumen-reader-spin{to{transform:rotate(360deg)}}
+.native-reader-navigation{display:grid;grid-template-columns:1fr minmax(130px,240px) 1fr;align-items:center;gap:15px;margin-top:13px;padding:11px 13px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(14,18,26,.94)}
+.native-reader-navigation>button{display:inline-flex;min-height:38px;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.035);color:#dce2eb;font:600 12px inherit;cursor:pointer}
+.native-reader-navigation>button:last-child{justify-self:end}
+.native-reader-navigation>button:disabled{opacity:.32;cursor:not-allowed}
+.native-reader-progress{display:flex;flex-direction:column;align-items:center;gap:8px}
+.native-reader-progress strong{color:#dfe5ee;font-size:11px;font-variant-numeric:tabular-nums}
+.native-reader-progress i{padding:0 3px;color:#687487;font-style:normal}
+.native-reader-progress>div{width:100%;height:3px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.1)}
+.native-reader-progress>div span{display:block;height:100%;border-radius:99px;background:#c7d0dd;transition:width .2s ease}
+@media(max-width:700px){
+ .native-reader-toolbar{align-items:flex-start;flex-direction:column;padding:12px}
+ .native-reader-tools{width:100%;justify-content:flex-start}
+ .native-reader-tools button{font-size:10px}
+ .native-reader-stage{min-height:55vh;margin-top:9px;padding:10px 4px}
+ .native-reader-pages.is-single .native-reader-page-canvas{width:100%!important;max-height:none}
+ .native-reader-pages.is-spread .native-reader-page-canvas{width:50%!important}
+ .native-reader-navigation{grid-template-columns:1fr auto 1fr;gap:6px;padding:8px}
+ .native-reader-navigation>button{gap:3px;padding:7px;font-size:11px}
+ .native-reader-progress{min-width:76px}
+}
