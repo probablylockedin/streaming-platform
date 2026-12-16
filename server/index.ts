@@ -1365,7 +1365,7 @@ app.post("/api/books/:slug/share",requireUser,rateLimit(20,60*1000),(req:AuthReq
  res.status(201).json({ok:true});
 });
 app.get("/api/book-shares/inbox",requireUser,(req:AuthRequest,res)=>{
- const items=db.prepare("SELECT s.id,b.title,b.slug,COALESCE(NULLIF(p.display_name,''),u.name) AS senderName,COALESCE(p.avatar,'spark') AS senderAvatar,s.created_at AS createdAt FROM lumen_book_shares s JOIN lumen_books b ON b.slug=s.book_slug JOIN users u ON u.id=s.owner_id LEFT JOIN profiles p ON p.user_id=u.id WHERE s.recipient_id=? AND s.status='pending' ORDER BY s.created_at DESC").all(req.user!.id);
+ const items=db.prepare("SELECT s.id,b.title,b.slug,u.name AS senderUsername,COALESCE(NULLIF(p.display_name,''),u.name) AS senderName,COALESCE(p.avatar,'spark') AS senderAvatar,s.created_at AS createdAt FROM lumen_book_shares s JOIN lumen_books b ON b.slug=s.book_slug JOIN users u ON u.id=s.owner_id LEFT JOIN profiles p ON p.user_id=u.id WHERE s.recipient_id=? AND s.status='pending' ORDER BY s.created_at DESC").all(req.user!.id);
  res.json({ok:true,items});
 });
 app.patch("/api/book-shares/:id",requireUser,rateLimit(30,60*1000),(req:AuthRequest,res)=>{
