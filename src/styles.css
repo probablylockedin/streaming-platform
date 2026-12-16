@@ -369,3 +369,21 @@
 
 @media(max-width:760px){.uploads-page{width:calc(100% - 32px);padding:98px 0 60px}.uploads-workspace{grid-template-columns:1fr}.uploads-sidebar{position:static;display:grid;grid-template-columns:1fr 1fr}.uploads-page-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.uploads-section-heading{align-items:flex-start;flex-direction:column}}
 @media(max-width:480px){.uploads-sidebar{grid-template-columns:1fr}.uploads-heading h1{font-size:36px}}
+
+
+/* Personal library: private editions open through their normal details page before the reader. */
+.uploads-personal-library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:15px;margin-top:18px}
+.uploads-personal-book-card{min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.075);border-radius:7px;background:linear-gradient(150deg,rgba(25,29,38,.92),rgba(13,16,22,.98));color:inherit;text-decoration:none;transition:border-color .18s ease,transform .18s ease,background .18s ease}
+.uploads-personal-book-card:hover{border-color:rgba(198,168,120,.4);transform:translateY(-2px);background:linear-gradient(150deg,rgba(31,35,44,.98),rgba(15,18,24,.98))}
+.uploads-personal-book-cover{height:220px;overflow:hidden;background:#11151c}
+.uploads-personal-book-cover>img{width:100%;height:100%;object-fit:cover;display:block}
+.uploads-personal-book-cover .book-uploaded-cover-art{height:100%;min-height:0}
+.uploads-personal-book-copy{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:13px}
+.uploads-personal-book-copy>.eyebrow{color:#c6a878;font-size:8px;letter-spacing:.1em}
+.uploads-personal-book-copy h3{margin:0;color:#edf0f5;font:700 17px var(--font-display);line-height:1.2}
+.uploads-personal-book-copy p{margin:0;color:#969daa;font-size:10px}
+.uploads-personal-book-link{display:inline-flex;align-items:center;gap:7px;margin-top:8px;color:#d5bd99;font-size:10px;font-weight:600}
+.uploads-library-empty{display:flex;min-height:180px;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin-top:18px;padding:25px;border:1px dashed rgba(255,255,255,.12);border-radius:7px;color:#9298a5;text-align:center}
+.uploads-library-empty h3{margin:0;color:#e9edf4;font:700 19px var(--font-display)}
+.uploads-library-empty p{max-width:470px;margin:0;font-size:11px;line-height:1.7}
+@media(max-width:520px){.uploads-personal-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.uploads-personal-book-cover{height:190px}.uploads-personal-book-copy{padding:10px}.uploads-personal-book-copy h3{font-size:15px}}
