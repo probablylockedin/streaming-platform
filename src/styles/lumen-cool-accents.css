@@ -1,0 +1,97 @@
+/* Lumen global cool-neutral accent system.
+   Replaces legacy tan, bronze and orange accents without changing layout. */
+:root{--lumen-accent:#aebbd0;--lumen-accent-strong:#d5deeb;--lumen-accent-soft:rgba(174,187,208,.12);--lumen-accent-line:rgba(174,187,208,.28)}
+.app-shell input,.app-shell select,.app-shell textarea{accent-color:var(--lumen-accent)}
+/* Brand, navigation and shared controls */
+.brand-mark{background:#aebbd0!important;box-shadow:0 5px 22px rgba(174,187,208,.18)!important}
+.nav-link.selected:after{background:#aebbd0!important}.nav-link.admin-link{color:#d5deeb!important}
+.search-box:focus-within{border-color:#aebbd0!important}
+.sign-in:hover{border-color:#aebbd0!important;color:#d5deeb!important}
+.avatar{background:#aebbd0!important;color:#10151e!important}
+.avatar-choice.selected{background:#aebbd0!important;color:#10151e!important;border-color:#aebbd0!important}
+.profile-button:hover,.profile-button[aria-expanded=true]{border-color:rgba(174,187,208,.28)!important}
+.profile-dropdown-link svg,.profile-dropdown>button svg{color:#aebbd0!important}
+.profile-dropdown-link:hover,.profile-dropdown>button:hover{background:rgba(174,187,208,.12)!important;color:#edf2f8!important}
+.notification-button:hover,.notification-button[aria-expanded=true]{border-color:rgba(174,187,208,.42)!important;color:#d5deeb!important}
+.notification-tabs button.active:after{background:#aebbd0!important}
+.nav-dropdown-link:hover,.nav-dropdown-link.active{background:rgba(174,187,208,.12)!important;color:#edf2f8!important}
+.nav-dropdown-soon small,.support-page-heading .eyebrow{color:#b9c7da!important}
+.support-status-pill,.support-option-coming,.support-search-coming{border-color:rgba(174,187,208,.2)!important;background:rgba(174,187,208,.07)!important;color:#c5d0e0!important}
+.support-history-icon{background:rgba(174,187,208,.14)!important;color:#c5d0e0!important}
+.avatar-level-progress{stroke:#aebbd0!important}.profile-dropdown-actions button svg{color:#aebbd0!important}
+.profile-dropdown-actions button:hover{background:rgba(174,187,208,.12)!important;border-color:rgba(174,187,208,.25)!important;color:#edf2f8!important}
+/* Member uploads and personal library */
+.uploads-heading .eyebrow,.uploads-upload-heading .eyebrow,.uploads-personal-book-copy>.eyebrow,.private-edition-cover span{color:#b9c7da!important}
+.uploads-upload-panel{border-color:rgba(174,187,208,.2)!important}
+.uploads-upload-form input:focus,.uploads-upload-form select:focus,.uploads-upload-form textarea:focus{border-color:rgba(174,187,208,.62)!important}
+.uploads-upload-file{border-color:rgba(174,187,208,.35)!important;background:rgba(174,187,208,.045)!important}
+.uploads-upload-rights input{accent-color:#aebbd0!important}
+.uploads-upload-list article,.uploads-upload-list article>span{color:#c5d0e0!important}
+.uploads-apply-button,.studio-apply-button{border-color:rgba(174,187,208,.32)!important;background:rgba(174,187,208,.07)!important;color:#d5deeb!important}
+.uploads-personal-book-card:hover{border-color:rgba(174,187,208,.4)!important}
+.uploads-personal-book-link,.studio-review-file{color:#d5deeb!important}
+.uploads-page .uploads-section-heading .eyebrow{color:#b9c7da!important}
+/* Studio and administrative workspaces */
+.studio-upload-panel{border-color:rgba(174,187,208,.2)!important}
+.studio-upload-heading .eyebrow,.studio-upload-list article,.studio-upload-list article>span,.private-edition-cover span{color:#b9c7da!important}
+.studio-upload-form input:focus,.studio-upload-form select:focus,.studio-upload-form textarea:focus{border-color:rgba(174,187,208,.62)!important}
+.studio-upload-file{border-color:rgba(174,187,208,.35)!important;background:rgba(174,187,208,.045)!important}
+.studio-upload-rights input{accent-color:#aebbd0!important}
+.studio-apply-button{color:#d5deeb!important}
+.studio-submission-main blockquote{border-left-color:rgba(174,187,208,.45)!important}
+.studio-review-file:hover{color:#edf2f8!important}
+.admin-heading .eyebrow,.admin-book-heading .eyebrow,.admin-group-buy-heading .eyebrow{color:#b9c7da!important}
+.admin-studio-link{border-color:rgba(174,187,208,.32)!important;color:#d5deeb!important}
+.admin-studio-link:hover,.admin-access-button:hover{border-color:#aebbd0!important;color:#d5deeb!important}
+.admin-stat>span svg,.admin-shortcut-icon,.admin-book-private-note svg{color:#c5d0e0!important}
+.admin-role{color:#d5deeb!important;border-color:rgba(174,187,208,.27)!important;background:rgba(174,187,208,.09)!important}
+.admin-shortcuts>a:hover{border-color:rgba(174,187,208,.35)!important}
+.admin-shortcut-icon{border-color:rgba(174,187,208,.2)!important;background:rgba(174,187,208,.08)!important}
+.admin-group-buys,.admin-book-library{border-color:rgba(174,187,208,.18)!important}
+.admin-group-buy-heading .eyebrow,.admin-book-heading .eyebrow{color:#b9c7da!important}
+.admin-group-buy-form-title,.admin-book-form-title{color:#d5deeb!important}
+.admin-group-buy-form input:focus,.admin-group-buy-form textarea:focus,.admin-book-fields input:focus,.admin-book-fields textarea:focus{border-color:rgba(174,187,208,.62)!important;box-shadow:0 0 0 3px rgba(174,187,208,.08)!important}
+.admin-book-file{border-color:rgba(174,187,208,.35)!important;background:rgba(174,187,208,.045)!important;color:#d5deeb!important}
+.admin-book-rights input{accent-color:#aebbd0!important}
+.admin-book-item-icon{border-color:rgba(174,187,208,.2)!important;color:#c5d0e0!important;background:rgba(174,187,208,.07)!important}
+.admin-book-private{border-color:rgba(174,187,208,.2)!important;color:#b9c7da!important}
+/* Account, profile and membership */
+.account-signout:hover,.secondary-button:hover{border-color:#aebbd0!important;color:#d5deeb!important}
+.account-tab.active{color:#d5deeb!important;background:rgba(174,187,208,.12)!important;box-shadow:inset 2px 0 #aebbd0!important}
+.account-panel-heading .eyebrow,.membership-copy .eyebrow,.premium-kicker,.premium-action>span{color:#b9c7da!important}
+.membership-banner,.premium-card{border-color:rgba(174,187,208,.25)!important;background:linear-gradient(110deg,rgba(174,187,208,.1),rgba(25,27,33,.96) 62%)!important}
+.membership-emblem,.settings-icon{border-color:rgba(174,187,208,.2)!important;background:rgba(174,187,208,.09)!important;color:#d5deeb!important}
+.plan-status{border-color:rgba(174,187,208,.3)!important;color:#d5deeb!important}
+.settings-card input:focus{border-color:#aebbd0!important;box-shadow:0 0 0 3px rgba(174,187,208,.1)!important}
+.settings-icon,.premium-benefits svg{color:#c5d0e0!important}
+.premium-action button{border-color:rgba(174,187,208,.35)!important;background:rgba(174,187,208,.12)!important;color:#d5deeb!important}
+.public-profile-back:hover,.public-profile-banner-copy>span,.public-profile-member-tag,.public-profile-level-summary small{color:#c5d0e0!important}
+.public-profile-banner-glow{background:rgba(174,187,208,.11)!important}
+.public-profile-avatar{background:linear-gradient(145deg,#d5deeb,#7f91ad)!important;box-shadow:0 0 0 1px rgba(174,187,208,.4)!important}
+.public-profile-edit,.public-profile-share{border-color:rgba(174,187,208,.34)!important;background:rgba(174,187,208,.07)!important;color:#d5deeb!important}
+.public-profile-edit:hover,.public-profile-share:hover{background:rgba(174,187,208,.15)!important;border-color:rgba(174,187,208,.6)!important;color:#edf2f8!important}
+.public-profile-meta span:before,.public-profile-level-track span{background:#aebbd0!important}
+.public-profile-level-pill,.public-profile-badge-count{border-color:rgba(174,187,208,.25)!important;color:#d5deeb!important}
+.public-profile-badge{border-color:rgba(174,187,208,.18)!important;background:linear-gradient(135deg,rgba(174,187,208,.075),rgba(255,255,255,.015))!important}
+.public-profile-badge-icon{border-color:rgba(174,187,208,.3)!important;background:rgba(174,187,208,.1)!important;color:#d5deeb!important}
+/* Reading, playback and product surfaces */
+.player-placeholder svg,.native-player-label{color:#c5d0e0!important}
+.player-back:hover,.player-heading>a:hover,.media-credit a,.player-attribution a{color:#d5deeb!important}
+.book-star-filled{color:#cbd5e1!important}.book-star-empty{color:rgba(203,213,225,.28)!important}
+.book-admin-visibility.is-private{color:#d5deeb!important;background:rgba(174,187,208,.09)!important;border-color:rgba(174,187,208,.24)!important}
+.book-admin-primary{border-color:rgba(174,187,208,.28)!important;background:rgba(174,187,208,.16)!important;color:#e5edf9!important}
+.book-admin-editor{border-color:rgba(174,187,208,.2)!important;background:linear-gradient(145deg,rgba(91,111,143,.09),rgba(255,255,255,.018))!important}
+.products-hero .eyebrow,.product-status{color:#c5d0e0!important}
+.product-status{border-color:rgba(174,187,208,.22)!important}
+.product-icon{border-color:rgba(174,187,208,.2)!important;background:rgba(174,187,208,.07)!important;color:#d5deeb!important}
+.products-release-banner{border-color:rgba(174,187,208,.2)!important;background:linear-gradient(110deg,rgba(174,187,208,.1),rgba(255,255,255,.018))!important}
+/* Communications and social accents */
+.communications-page .server-avatar,.communications-page .calls-start-icon,.communications-page .friend-plus-button{border-color:rgba(174,187,208,.3)!important;background:rgba(174,187,208,.1)!important;color:#d5deeb!important}
+.communications-page .server-channel-list>a,.communications-page .server-chat-empty>a,.communications-page .server-live-heading .eyebrow,.communications-page>.communications-context .eyebrow{color:#c5d0e0!important}
+.communications-page .server-live-pill.pending,.communications-page .status-dot.pending{border-color:rgba(174,187,208,.2)!important;background:rgba(174,187,208,.1)!important;color:#d5deeb!important}
+.communications-page .server-message-compose button,.communications-page .message-compose button,.communications-page .friend-plus-button:hover,.communications-page .messages-sidebar .messages-section-heading button,.communications-page .conversation-panel .message-compose button,.communications-page .conversation-panel .message-bubble.mine,.communications-page .communications-new{border-color:#aebbd0!important;background:#aebbd0!important;color:#111722!important}
+.communications-page .message-bubble.mine{border-color:rgba(174,187,208,.25)!important;background:linear-gradient(140deg,#d5deeb,#91a2bb)!important;color:#17202b!important}
+.communications-page .conversation-row.active{border-color:rgba(174,187,208,.25)!important;background:rgba(174,187,208,.07)!important}
+.communications-page .conversation-row .social-avatar,.communications-page .conversation-panel>.conversation-empty svg{color:#d5deeb!important}
+.communications-page .conversation-panel>.conversation-empty svg{background:rgba(174,187,208,.08)!important;border-color:rgba(174,187,208,.2)!important}
+.communications-page .friend-popup-content .social-person button,.communications-page .messages-sidebar .social-person button{border-color:rgba(174,187,208,.22)!important;background:rgba(174,187,208,.08)!important;color:#d5deeb!important}
