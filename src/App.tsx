@@ -120,12 +120,12 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
         <div className="nav-dropdown">
           <span className="nav-dropdown-heading">READ</span>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/books" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Books</NavLink>
-          <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/audiobooks" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Audiobooks</NavLink>
+          <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/comics" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Comics</NavLink>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/manga" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Manga</NavLink>
         </div>
       </div>
       <div className={"nav-group "+(openNavMenu==="listen"?"open":"")} onMouseEnter={()=>{if(openNavMenu!==null&&openNavMenu!=="listen")setOpenNavMenu("listen")}}>
-        <button type="button" className={"nav-link nav-group-trigger "+(location.pathname==="/music"?"selected":"")} aria-expanded={openNavMenu==="listen"} onClick={()=>setOpenNavMenu(v=>v==="listen"?null:"listen")}>Listen <ChevronDown size={13}/></button>
+        <button type="button" className={"nav-link nav-group-trigger "+(["/music","/podcasts","/audiobooks"].includes(location.pathname)?"selected":"")} aria-expanded={openNavMenu==="listen"} onClick={()=>setOpenNavMenu(v=>v==="listen"?null:"listen")}>Listen <ChevronDown size={13}/></button>
         <div className="nav-dropdown">
           <span className="nav-dropdown-heading">LISTEN</span>
           <NavLink className={({isActive})=>isActive?"nav-dropdown-link active":"nav-dropdown-link"} to="/music" onClick={()=>{setOpenNavMenu(null);setMobile(false)}}>Music</NavLink>
