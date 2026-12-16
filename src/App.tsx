@@ -802,7 +802,7 @@ function BookInfoPage(){
  const [uploaded,setUploaded]=useState<any>(null),[loading,setLoading]=useState(!builtin);
  const [reviews,setReviews]=useState<any[]>([]),[reviewSummary,setReviewSummary]=useState({average:0,count:0}),[reviewsLoading,setReviewsLoading]=useState(true);
  const [comment,setComment]=useState(""),[rating,setRating]=useState(0),[showRating,setShowRating]=useState(true),[posting,setPosting]=useState(false),[reviewError,setReviewError]=useState("");
- const [viewer,setViewer]=useState<any>(null),[adminOverride,setAdminOverride]=useState<any>(null),[editionVisibility,setEditionVisibility]=useState("public"),[accessDenied,setAccessDenied]=useState(false);
+ const [viewer,setViewer]=useState<any>(null),[shareOpen,setShareOpen]=useState(false),[shareEmail,setShareEmail]=useState(""),[shareBusy,setShareBusy]=useState(false),[shareError,setShareError]=useState(""),[adminOverride,setAdminOverride]=useState<any>(null),[editionVisibility,setEditionVisibility]=useState("public"),[accessDenied,setAccessDenied]=useState(false);
  const [editOpen,setEditOpen]=useState(false),[adminSaving,setAdminSaving]=useState(false),[adminError,setAdminError]=useState(""),[coverFile,setCoverFile]=useState<File|null>(null);
  const [adminForm,setAdminForm]=useState({title:"",author:"",genre:"",description:""}),[editingReviewId,setEditingReviewId]=useState<number|null>(null),[editingReviewText,setEditingReviewText]=useState(""),[adminBusy,setAdminBusy]=useState(false);
  useEffect(()=>{fetch("/api/me").then(r=>r.ok?r.json():null).then(d=>setViewer(d?.user||null)).catch(()=>setViewer(null))},[]);
