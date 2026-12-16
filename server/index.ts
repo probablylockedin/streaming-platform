@@ -1220,9 +1220,9 @@ async function streamPrivateBookObject(objectPath:string,req:Request,res:Respons
   res.status(upstream.status);
   if(upstream.body)Readable.fromWeb(upstream.body as any).pipe(res);else res.end();
 }
-const bookSelect=`SELECT slug,title,author,genre,description,cover_path AS "coverPath",visibility,created_at AS "createdAt" FROM lumen_books`;
+const bookSelect=`SELECT slug,title,author,genre,description,cover_path AS "coverPath",visibility,media_type AS "mediaType",created_at AS "createdAt" FROM lumen_books`;
 app.get("/api/books/library",requireUser,(req:AuthRequest,res)=>{
-  const rows=db.prepare(bookSelect+" WHERE visibility='public' OR uploaded_by=? ORDER BY created_at DESC").all(req.user!.id);
+  const rows=db.prepare(bookSelect+" WHERE media_type='book' AND (visibility='public' OR uploaded_by=?) ORDER BY created_at DESC").all(req.user!.id);
   res.json({ok:true,books:rows.map((book:any)=>({...book,coverUrl:book.coverPath?"/api/books/custom/"+encodeURIComponent(book.slug)+"/cover":""}))});
 });
 app.get("/api/books/custom/:slug",requireUser,(req:AuthRequest,res)=>{
