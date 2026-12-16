@@ -1,0 +1,23 @@
+/* Private book sharing */
+.book-detail-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.book-share-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 18px;border:1px solid rgba(174,187,208,.28);border-radius:10px;background:rgba(174,187,208,.08);color:#d5deeb;font:600 14px inherit;cursor:pointer;transition:background .18s,border-color .18s}
+.book-share-button:hover{background:rgba(174,187,208,.15);border-color:rgba(174,187,208,.48)}
+.book-share-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:20px;background:rgba(3,7,14,.76);backdrop-filter:blur(10px)}
+.book-share-dialog{position:relative;width:min(100%,460px);padding:30px;border:1px solid rgba(174,187,208,.2);border-radius:18px;background:#111925;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.book-share-dialog h2{margin:9px 0 8px;color:#f3f6fb;font-size:25px}
+.book-share-dialog>p{margin:0 0 22px;color:#9eabbc;font-size:14px;line-height:1.65}
+.book-share-dialog>label{display:grid;gap:8px;color:#d5deeb;font-size:13px;font-weight:600}
+.book-share-dialog input{width:100%;min-height:44px;padding:0 12px;border:1px solid rgba(174,187,208,.2);border-radius:9px;background:#0b111b;color:#f3f6fb;font:inherit}
+.book-share-close{position:absolute;top:16px;right:16px;display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(174,187,208,.18);border-radius:9px;background:transparent;color:#aebbd0;cursor:pointer}
+.book-share-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.notification-share-list{max-height:360px;overflow:auto}
+.notification-share-request{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 16px;border-bottom:1px solid rgba(174,187,208,.12)}
+.notification-share-request>div:first-child{min-width:0}
+.notification-share-request strong{display:block;color:#e8edf5;font-size:12px;line-height:1.45}
+.notification-share-request p{margin:5px 0;color:#aebbd0;font-size:12px}
+.notification-share-request span{display:block;color:#8290a3;font-size:11px;overflow-wrap:anywhere}
+.notification-share-actions{display:flex;flex:none;gap:7px}
+.notification-share-actions button{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(174,187,208,.2);border-radius:9px;background:rgba(174,187,208,.07);color:#cbd5e1;cursor:pointer}
+.notification-share-actions button:hover{background:rgba(174,187,208,.16)}
+.notification-share-actions button:disabled{opacity:.45;cursor:wait}
+@media(max-width:600px){.book-share-dialog{padding:25px 20px}.book-detail-actions>*{flex:1}.notification-share-request{align-items:flex-start}.notification-share-actions button{width:32px;height:32px}}
