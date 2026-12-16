@@ -224,46 +224,10 @@
 
 
 
-/* Uploaded PDF editions use document scrolling; the built-in EPUB-style reader remains full-screen. */
+/* Let uploaded PDF readers participate in normal document scrolling. Keep the reader's existing sizing and toolbar styles unchanged. */
 .wizard-reader.uploaded-book-reader{
   position:relative;
   inset:auto;
-  z-index:1;
-  display:flex;
-  flex-direction:column;
-  width:100%;
-  min-height:100vh;
-  height:auto;
-  padding:88px clamp(12px,3vw,36px) 48px;
-  overflow:visible;
-}
-.wizard-reader.uploaded-book-reader .wizard-reader-bar{
-  position:relative;
-  flex:none;
-  margin:0 calc(clamp(12px,3vw,36px) * -1) 16px;
-}
-.wizard-reader.uploaded-book-reader .native-reader{
-  flex:1 0 auto;
-  min-height:0;
-  overflow:visible;
-}
-.wizard-reader.uploaded-book-reader .native-reader-stage{
-  display:flex;
-  min-height:55vh;
-  height:auto;
-  align-items:flex-start;
-  justify-content:center;
-  overflow:visible;
-}
-.wizard-reader.uploaded-book-reader .native-reader-pages{
   height:auto;
   overflow:visible;
-}
-.wizard-reader.uploaded-book-reader .native-reader-page-canvas{
-  max-height:none!important;
-}
-@media(max-width:760px){
-  .wizard-reader.uploaded-book-reader{min-height:100dvh;padding:76px 10px 32px}
-  .wizard-reader.uploaded-book-reader .wizard-reader-bar{margin:0 -10px 12px}
-  .wizard-reader.uploaded-book-reader .native-reader-stage{min-height:48vh;padding:10px 2px}
 }
