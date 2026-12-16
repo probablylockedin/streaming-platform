@@ -102,7 +102,7 @@ function AppRoutes(){
       <Route path="/play/:slug" element={user?<PlayerPage/>:<Navigate to="/login"/>}/>
       <Route path="/admin" element={user?.role==="admin"?<AdminDashboard currentUserId={user.id} onToast={setToast}/>:<Navigate to={user?"/uploads":"/login"} replace/>}/>
       <Route path="/studio/*" element={user?(user.role==="admin"?<Studio onToast={setToast} onUpdated={loadTitles}/>:<Navigate to="/uploads" replace/>):<Navigate to="/login"/>}/>
-      <Route path="/uploads/*" element={user?(user.role==="admin"?<Navigate to="/studio" replace/>:<UploadsPage onToast={setToast}/>):<Navigate to="/login"/>}/>
+      <Route path="/uploads/*" element={user?<UploadsPage onToast={setToast}/>:<Navigate to="/login"/>}/>
       <Route path="/library/*" element={<Navigate to={user?(user.role==="admin"?"/studio":"/uploads"):"/login"} replace/>}/>
       <Route path="/creator-studio/*" element={<Navigate to={user?(user.role==="admin"?"/studio":"/uploads"):"/login"} replace/>}/>
       <Route path="*" element={<NotFound/>}/>
