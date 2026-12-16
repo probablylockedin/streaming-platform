@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, CreditCard, Crown, Film, Info, BookOpen, LogOut, Menu, Play, Plus, Search, Settings, Shield, Trash2, Tv, UserRound, X } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
-import LibraryPage from "./Library";
+import UploadsPage from "./UploadsPage";
 import MusicPage from "./MusicPage";
 import { api } from "./api";
 import { MessagesPage, WatchTogetherPage, WatchPartyRoom } from "./SocialPages";
@@ -100,10 +100,11 @@ function AppRoutes(){
       <Route path="/title/:slug/episode/:episodeId" element={<EpisodeDetail onToggle={toggleList}/>}/>
       <Route path="/title/:slug" element={<TitleDetail user={user} onToggle={toggleList} onToast={setToast}/>}/>
       <Route path="/play/:slug" element={user?<PlayerPage/>:<Navigate to="/login"/>}/>
-      <Route path="/admin" element={user?.role==="admin"?<AdminDashboard currentUserId={user.id} onToast={setToast}/>:<Navigate to="/"/>}/>
-      <Route path="/studio/*" element={user?(user.role==="admin"?<Studio onToast={setToast} onUpdated={loadTitles}/>:<Navigate to="/library" replace/>):<Navigate to="/login"/>}/>
-      <Route path="/library/*" element={user?(user.role==="admin"?<Navigate to="/studio" replace/>:<LibraryPage onToast={setToast}/>):<Navigate to="/login"/>}/>
-      <Route path="/creator-studio/*" element={<Navigate to="/library" replace/>}/>
+      <Route path="/admin" element={user?.role==="admin"?<AdminDashboard currentUserId={user.id} onToast={setToast}/>:<Navigate to={user?"/uploads":"/login"} replace/>}/>
+      <Route path="/studio/*" element={user?(user.role==="admin"?<Studio onToast={setToast} onUpdated={loadTitles}/>:<Navigate to="/uploads" replace/>):<Navigate to="/login"/>}/>
+      <Route path="/uploads/*" element={user?(user.role==="admin"?<Navigate to="/studio" replace/>:<UploadsPage onToast={setToast}/>):<Navigate to="/login"/>}/>
+      <Route path="/library/*" element={<Navigate to={user?(user.role==="admin"?"/studio":"/uploads"):"/login"} replace/>}/>
+      <Route path="/creator-studio/*" element={<Navigate to={user?(user.role==="admin"?"/studio":"/uploads"):"/login"} replace/>}/>
       <Route path="*" element={<NotFound/>}/>
     </Routes>}
     <Footer user={user}/>
@@ -166,7 +167,7 @@ function Header({user,onAuth,onSwitchAccounts,onSignOut,onOpenMessages,mobile,se
         </div>}
       </div>}      {user?<div className="profile-menu-wrap">
         <button className="profile-button" type="button" aria-label="Open account menu" aria-expanded={profileOpen} onClick={()=>setProfileOpen(v=>!v)}><span className="avatar-level-ring" title="Level progress"><svg viewBox="0 0 44 44" aria-hidden="true"><circle className="avatar-level-track" cx="22" cy="22" r="19" pathLength="100"/><circle className="avatar-level-progress" cx="22" cy="22" r="19" pathLength="100" strokeDasharray="0 100"/></svg><span className="avatar">{user.avatar==="spark"?"L":user.displayName.charAt(0).toUpperCase()}</span></span><ChevronDown size={14}/></button>
-        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to={"/profile/"+user.id} onClick={()=>setProfileOpen(false)}><UserRound size={15}/>View profile</Link><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><Link className="profile-dropdown-link" to={user.role==="admin"?"/studio":"/library"} onClick={()=>setProfileOpen(false)}><Film size={15}/>{user.role==="admin"?"Lumen Studio":"My Library"}</Link><button className="profile-dropdown-link" type="button" onClick={()=>{setProfileOpen(false);onOpenMessages()}}><UserRound size={15}/>Messages</button><Link className="profile-dropdown-link" to="/watch-together" onClick={()=>setProfileOpen(false)}><Tv size={15}/>Watch Together</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><div className="profile-dropdown-actions"><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button><button type="button" onClick={()=>{setProfileOpen(false);onSwitchAccounts()}}><UserRound size={15}/>Switch accounts</button></div></div>}
+        {profileOpen&&<div className="profile-dropdown"><div className="profile-dropdown-user"><strong>{user.displayName}</strong><span>{user.email}</span></div><Link className="profile-dropdown-link" to={"/profile/"+user.id} onClick={()=>setProfileOpen(false)}><UserRound size={15}/>View profile</Link><Link className="profile-dropdown-link" to="/account/overview" onClick={()=>setProfileOpen(false)}><Settings size={15}/>Account settings</Link><Link className="profile-dropdown-link" to={user.role==="admin"?"/studio":"/uploads"} onClick={()=>setProfileOpen(false)}><Film size={15}/>{user.role==="admin"?"Lumen Studio":"My Uploads"}</Link><button className="profile-dropdown-link" type="button" onClick={()=>{setProfileOpen(false);onOpenMessages()}}><UserRound size={15}/>Messages</button><Link className="profile-dropdown-link" to="/watch-together" onClick={()=>setProfileOpen(false)}><Tv size={15}/>Watch Together</Link><Link className="profile-dropdown-link" to="/group-buy" onClick={()=>setProfileOpen(false)}><CreditCard size={15}/>Group buy</Link><div className="profile-dropdown-actions"><button type="button" onClick={()=>{setProfileOpen(false);onSignOut()}}><LogOut size={15}/>Sign out</button><button type="button" onClick={()=>{setProfileOpen(false);onSwitchAccounts()}}><UserRound size={15}/>Switch accounts</button></div></div>}
       </div>:<button className="sign-in" onClick={onAuth}>Sign in</button>}
       <button className="mobile-toggle icon-button" type="button" onClick={()=>setMobile(!mobile)} aria-label={mobile?"Close navigation menu":"Open navigation menu"} aria-expanded={mobile} aria-controls="primary-navigation">{mobile?<X size={20}/>:<Menu size={20}/>}</button>
     </div>
@@ -194,7 +195,7 @@ function Home({titles,user,onToggle}:{titles:Title[];user:User|null;onToggle:(t:
     finally{setLoadingMore(false)}
   };
   const feature=titles.filter(t=>t.featured),hero=feature[featuredIndex%Math.max(feature.length,1)]??titles[0];
-  if(!titles.length)return <main className="catalog-page"><SkeletonHero/><EmptyState title="Your personal library starts here" detail="Add your own direct video files or HLS streams in Lumen Studio. They will play here in the built-in player."/><div className="empty-catalog-action"><Link className="primary-button" to={user?"/studio":"/login"}>{user?"Open your Studio":"Sign in"} <ArrowUpRight size={15}/></Link></div></main>;
+  if(!titles.length)return <main className="catalog-page"><SkeletonHero/><EmptyState title="Your personal library starts here" detail="The Lumen team is preparing the first titles for this library. Check back soon."/><div className="empty-catalog-action"><Link className="primary-button" to={user?"/uploads":"/login"}>{user?"My Uploads":"Sign in"} <ArrowUpRight size={15}/></Link></div></main>;
   if(rawQuery)return <main className="catalog-page"><div className="catalog-heading"><div><span className="eyebrow">DISCOVER</span><h1>Search results</h1><p>Search for "{rawQuery}"</p></div></div>{searchError?<p className="provider-error" role="alert">{searchError}</p>:searchLoading?<div className="poster-grid">{[1,2,3,4,5,6].map(i=><div className="skeleton-card" key={i}/>)}</div>:searchResults.length?<><div className="poster-grid">{searchResults.map(t=><PosterCard key={t.id} title={t} onToggle={onToggle}/>)}</div>{searchPage.page<searchPage.pages&&<button className="outline-button load-more" onClick={()=>void loadMoreSearch()} disabled={loadingMore}>{loadingMore?"Loading...":"Load more titles"}</button>}</>:<EmptyState title="No titles found" detail="Try another title, genre, or keyword"/>}</main>;
   return <>
     {hero&&<Hero title={hero} onToggle={onToggle} onPrevious={()=>setFeaturedIndex(v=>v<=0?feature.length-1:v-1)} onNext={()=>setFeaturedIndex(v=>(v+1)%feature.length)} index={feature.length>1?featuredIndex%feature.length:-1}/>}
@@ -250,7 +251,7 @@ function Catalog({kind,titles,onToggle}:{kind:"movie"|"series"|"anime"|"manga"|"
     ) : rows.length ? (
       <div className="poster-grid">{rows.map(t=><PosterCard key={t.id} title={t} onToggle={toggleCatalogTitle}/>)}</div>
     ) : (
-      <><EmptyState title={kind==="watchlist"?"Your list is waiting":"No titles found"} detail={kind==="watchlist"?"Save a title and it’ll appear here":kind==="anime"?"Add anime titles and their direct video streams in Lumen Studio.":kind==="manga"?"Manga titles will appear here when they are added to the library.":"Try clearing filters or searching another keyword"}/>{kind==="anime"&&<div className="empty-catalog-action"><Link className="primary-button" to="/studio">Open your Studio <ArrowUpRight size={15}/></Link></div>}</>
+      <><EmptyState title={kind==="watchlist"?"Your list is waiting":"No titles found"} detail={kind==="watchlist"?"Save a title and it’ll appear here":kind==="anime"?"Anime titles will appear here as the Lumen catalog grows.":kind==="manga"?"Manga titles will appear here when they are added to the library.":"Try clearing filters or searching another keyword"}/></>
     )}
     {!loading&&page<pages&&<button className="outline-button load-more" onClick={()=>setPage(value=>value+1)}>Load more titles</button>}
   </main>
