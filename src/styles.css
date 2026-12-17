@@ -1,3 +1,4 @@
+@import "./styles/development-notice.css";
 @import "./styles/global.css";
 @import "./styles/navigation.css";
 @import "./styles/home.css";
@@ -390,5 +391,3 @@
 .uploads-library-empty p{max-width:470px;margin:0;font-size:11px;line-height:1.7}
 @media(max-width:520px){.uploads-personal-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.uploads-personal-book-cover{height:190px}.uploads-personal-book-copy{padding:10px}.uploads-personal-book-copy h3{font-size:15px}}
 
-
-@import "./styles/development-notice.css";
